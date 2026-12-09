@@ -44,6 +44,10 @@ function pickTitle(log, ending, rate) {
   if (rate <= 15 && ending === 'success') return 'allround';
   if (allYes(of('bonus'), 3)) return 'pantry';
   if (ending === 'success' && rate >= 20 && rate < 55) return 'veteran';
+  if (ending === 'burnout' && of('big').filter(l => l.choice === 'yes').length >= 3) return 'martyr';
+  if (ending === 'burnout') return rate < 40 ? 'cortisol' : 'metafail';
+  if (ending === 'marked') return rate < 30 ? 'unlucky' : 'pariah';
+  if (ending === 'success' && rate >= 55) return 'escape';
   if (rate >= 50) return 'mz';
   return rate < 20 ? 'yesman' : 'survivor';
 }
