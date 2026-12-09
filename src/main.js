@@ -8,6 +8,7 @@ import { optimizeScene } from './scene/optimize.js';
 import { createGame } from './game.js';
 import { createHud, createAsk } from './ui.js';
 import { createEnding, ENDING } from './ending.js';
+import { createRank } from './rank.js';
 import { createSound } from './sound.js';
 import { makePortraits } from './scene/portraits.js';
 
@@ -92,7 +93,8 @@ let clockMin = -1;
 
 const portraits = makePortraits(renderer, cast);   // 결과 화면 동료 한 줄 평에 쓸 얼굴 (시작할 때 한 번 찍어 둠)
 resize();
-const ending = createEnding({ look, cam, canvas, cast, portraits });
+const rank = createRank();
+const ending = createEnding({ look, cam, canvas, cast, portraits, onCard: r => rank.offer(r) });
 
 function finish(kind) {
   mode = 'end'; endIn = -1; hideAskIn = -1;
@@ -105,7 +107,7 @@ function finish(kind) {
   } else sound.play(ending.kind);
 }
 function start() {
-  ending.reset(); talk.reset(); ask.hide(); look.reset();
+  ending.reset(); rank.reset(); talk.reset(); ask.hide(); look.reset();
   sound.unlock(); sound.stop(); sound.room(true);
   game = createGame(); card = null; forced = null;
   nextTalk = FIRST_TALK; endIn = hideAskIn = -1; dread = 0;

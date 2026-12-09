@@ -42,6 +42,7 @@
     <span class="yes">수락 <kbd>→</kbd></span>
   </div>
   <button type="button" class="go" id="bStart">출근하기</button>
+  <button type="button" class="rank-open" data-rank data-rank-open>🏆 전체 랭킹</button>
   <a class="home" href="https://k060721sss-byte.github.io/">← 5분만 다른 게임</a>
 </main>
 <section class="screen result-screen" id="result" aria-label="결과" hidden>
@@ -63,12 +64,25 @@
       <h2>동료들의 한 줄 평 <span>4</span></h2>
       <ul id="rComments"></ul>
     </div>
+    <div class="rankbar" id="rankBar" data-rank hidden>
+      <input id="rankNick" type="text" maxlength="12" placeholder="닉네임 (12자까지)" autocomplete="off" aria-label="랭킹에 올릴 닉네임">
+      <button type="button" id="rankSend">랭킹 등록</button>
+      <span class="msg" id="rankMsg" role="status"></span>
+    </div>
     <div class="actions">
       <button type="button" class="go" id="bAgain">다시 출근하기</button>
       <button type="button" id="bSave">이미지 저장</button>
       <button type="button" id="bShare">친구에게 공유</button>
     </div>
     <a class="home" href="https://k060721sss-byte.github.io/">← 5분만 다른 게임</a>
+  </div>
+</section>
+<section class="screen rank-screen" id="rankScreen" aria-label="전체 랭킹" data-rank hidden>
+  <div class="board">
+    <h2>전체 랭킹 <span>오래 버틴 순</span></h2>
+    <p class="stats" id="rankStats"></p>
+    <ol id="rankList"></ol>
+    <button type="button" class="go" id="rankClose">닫기</button>
   </div>
 </section>
 <script type="module" src="/src/main.js"></script>

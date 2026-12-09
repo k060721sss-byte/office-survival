@@ -154,7 +154,7 @@ export function createGame() {
       const no = s.log.filter(l => l.choice === 'no');
       const pick = no.reduce((a, l) => (!a || (l.level || 1) >= (a.level || 1) ? l : a), null);
       return {
-        ending, ...endings[ending], rate, hour: this.hour, asked: s.asked,
+        ending, ...endings[ending], rate, hour: this.hour, t: s.t, margin: 200 - s.work - s.eye, asked: s.asked,
         type: titles[pickTitle(s.log, ending, rate)],
         accepted: s.log.filter(l => l.choice === 'yes').length, refused: s.refused,
         comments: pickComments(s.log, ending, rate),

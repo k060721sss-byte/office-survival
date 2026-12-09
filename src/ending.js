@@ -28,7 +28,7 @@ const WAY = [[0.75, 0.75], [1.45, 0.9], [1.98, 1.7], [2.08, 3.6], [2.1, 5.4], [D
 const NECK = { x: 0, y: 1.1, z: 0.53 };
 const $ = id => document.getElementById(id);
 
-export function createEnding({ look, cam, canvas, cast, portraits }) {
+export function createEnding({ look, cam, canvas, cast, portraits, onCard }) {
   let kind = null, left = 0, res = null, shot = null, image = null, wantShot = false;
   const crowd = [];
   const box = $('result'), bShare = $('bShare'), shareLabel = bShare.textContent;
@@ -101,6 +101,7 @@ export function createEnding({ look, cam, canvas, cast, portraits }) {
     box.hidden = false;
     document.body.classList.add('result');
     $('bAgain').focus({ preventScroll: true });
+    onCard?.(res);
     if (shot) buildImage(); else wantShot = true;     // 다음 화면을 그린 직후 장면을 찍어 저장용 그림을 만듦
   }
 

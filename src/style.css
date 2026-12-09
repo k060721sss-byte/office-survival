@@ -229,3 +229,35 @@ body.burnout #c { filter: blur(7px) brightness(.45) saturate(.35); transition: f
 body.success .result-screen { background: none; animation-duration: 1.2s; }
 /* 낮은 화면: 축하 문구까지 버튼이 한 화면에 들어오게 */
 @media (max-height: 700px) { .cheer { margin-bottom: 6px; font-size: 24px; } }
+
+/* 전체 랭킹: 시작 화면 버튼 / 결과 카드의 등록 줄 / 랭킹 보드 */
+.title-screen .rank-open { margin-top: 10px; background: transparent; color: #d9d5cc; text-decoration: underline; text-underline-offset: 4px; font-size: 17px; }
+.card .rankbar { grid-column: 1 / -1; display: flex; flex-wrap: wrap; align-items: center; gap: 8px; padding: 10px 12px; background: #fff; border-radius: 12px; }
+.card .rankbar[hidden] { display: none; }
+.card .rankbar input { flex: 1 1 140px; min-width: 0; padding: 10px 12px; border: 2px solid #1d1d1f; border-radius: 10px; background: #fff; color: #1d1d1f; font: 700 15px 'Noto Sans KR', sans-serif; }
+.card .rankbar input:focus-visible { outline: 3px solid #2F5BD3; outline-offset: 1px; }
+.card .rankbar button { background: #2F5BD3; color: #fff; }
+.card .rankbar button:disabled { opacity: .6; cursor: default; }
+.card .rankbar .msg { flex: 1 1 100%; font-size: 13px; font-weight: 700; color: #4a4640; }
+@media (max-height: 600px) and (min-width: 681px) { .card .rankbar { padding: 6px 10px; } .card .rankbar .msg { flex-basis: auto; } }
+.rank-screen { z-index: 8; background: rgba(10, 9, 8, .78); animation: fadeIn .3s both; }
+.rank-screen .board { width: min(100%, 520px); flex: none; background: #f4f1eb; color: #1d1d1f; border-radius: 18px; padding: 22px 22px 18px; box-shadow: 0 20px 50px rgba(0,0,0,.5); word-break: keep-all; }
+.rank-screen h2 { margin: 0; font: 400 28px/1.2 'Do Hyeon', 'Noto Sans KR', sans-serif; }
+.rank-screen h2 span { margin-left: 8px; font: 700 13px 'Noto Sans KR', sans-serif; color: #6b665e; }
+.rank-screen .stats { margin: 6px 0 12px; font-size: 12px; font-weight: 700; color: #6b665e; min-height: 1em; }
+.rank-screen ol { list-style: none; margin: 0 0 14px; padding: 0; background: #fff; border-radius: 12px; max-height: 52vh; overflow: auto; }
+.rank-screen li { display: grid; grid-template-columns: 32px minmax(0, 1fr) auto auto; align-items: center; gap: 2px 10px; padding: 9px 12px; }
+.rank-screen li + li { border-top: 1px solid rgba(0,0,0,.09); }
+.rank-screen li.me { background: #e8eefc; }
+.rank-screen li.empty { display: block; text-align: center; font-weight: 700; color: #6b665e; padding: 22px; }
+.rank-screen .no { font: 22px 'Do Hyeon', sans-serif; text-align: center; }
+.rank-screen li:nth-child(-n+3) .no { color: #d9652b; }
+.rank-screen .nick { font-weight: 700; font-size: 15px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.rank-screen .end { font-size: 11px; font-weight: 700; padding: 2px 7px; border-radius: 5px; background: #DAD6CF; }
+.rank-screen .end.success { background: #2F5BD3; color: #fff; }
+.rank-screen .end.marked { background: #4B4FB8; color: #fff; }
+.rank-screen .end.burnout { background: #D9652B; color: #fff; }
+.rank-screen .at { font: 17px 'Do Hyeon', sans-serif; }
+.rank-screen li small { grid-column: 2 / -1; color: #8a857c; font-size: 11px; }
+.rank-screen .go { background: #1d1d1f; color: #fbf8f2; width: 100%; }
+body.ranking .choices, body.ranking .hud { visibility: hidden; }
