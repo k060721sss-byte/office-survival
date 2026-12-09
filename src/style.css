@@ -1,0 +1,231 @@
+:root { color-scheme: dark; }
+* { box-sizing: border-box; min-width: 0; }
+html, body { height: 100%; margin: 0; }
+body {
+  background: #121316; color: #f2efe9;
+  font: 15px/1.5 'Noto Sans KR', system-ui, sans-serif;
+  overflow: hidden; touch-action: none; user-select: none;
+  -webkit-user-select: none; -webkit-touch-callout: none; -webkit-tap-highlight-color: transparent;
+}
+#c { position: fixed; inset: 0; width: 100%; height: 100%; display: block; cursor: default; }
+.hint {
+  position: fixed; left: 50%; transform: translateX(-50%);
+  bottom: calc(env(safe-area-inset-bottom, 0px) + 20px);
+  background: rgba(18, 19, 22, .72); padding: 10px 16px; border-radius: 12px;
+  font-weight: 700; pointer-events: none; white-space: nowrap;
+  transition: opacity .6s;
+}
+.hint.gone { opacity: 0; }
+/* 렉 감지 안내 (main.js perfTip): 오른쪽 위에 잠깐 떴다 사라짐 (아래는 말풍선·버튼 자리) */
+.perf { position: fixed; right: max(3vw, 14px); top: calc(env(safe-area-inset-top, 0px) + 64px);
+  max-width: min(78vw, 320px); padding: 10px 14px; border-radius: 10px; background: rgba(16, 17, 20, .82);
+  font: 13px/1.5 'Noto Sans KR', sans-serif; color: #d9d5cc; pointer-events: none; transition: opacity .6s; }
+.perf b { display: block; color: #fbf8f2; font-size: 14px; margin-bottom: 2px; }
+.perf em { font-style: normal; color: #fbf8f2; }
+.perf.gone { opacity: 0; }
+/* 비네트: 화면 가장자리를 어둡게 (실사 톤) */
+.vignette { position: fixed; inset: 0; pointer-events: none;
+  background: radial-gradient(ellipse at 50% 45%, rgba(0,0,0,0) 55%, rgba(10,8,6,.42) 100%); }
+#load { position: fixed; inset: 0; display: grid; place-items: center; color: #c9c5bd; }
+
+/* ---------- 말 걸기 (talk.js) ---------- */
+:root { --talk: 0; }
+/* 휙 돌 때 가로 모션 블러 */
+#c.whip { filter: url(#whipFx); }
+/* 마주볼 때: 서 있는 사람 뒤 천장 조명이 위에서 번지고, 가장자리가 더 어두워짐 */
+.glare { position: fixed; inset: 0; pointer-events: none; opacity: var(--talk);
+  background:
+    radial-gradient(ellipse 60% 38% at 60% -6%, rgba(255,232,196,.20), rgba(255,232,196,0) 72%),
+    radial-gradient(ellipse at 50% 42%, rgba(0,0,0,0) 45%, rgba(8,6,5,.38) 100%),
+    linear-gradient(to bottom, rgba(14,11,9,0) 45%, rgba(14,11,9,.25) 100%); }
+/* 부름 자막: 말풍선과 같은 자리(아래 가운데, 얼굴 밑)에서 툭 튀어나옴. 반응 한마디(.side)는 얼굴 옆 */
+.call { position: fixed; left: 50%; translate: -50% 0; bottom: calc(env(safe-area-inset-bottom, 0px) + 112px);
+  width: max-content; text-align: center;
+  display: flex; flex-direction: column; gap: 2px; max-width: min(88vw, 460px);
+  background: rgba(16, 17, 20, .82); border-bottom: 3px solid #f2efe9; padding: 10px 16px 12px; border-radius: 4px;
+  pointer-events: none; opacity: 0; transform: translateY(6px); transition: opacity .25s, transform .25s; }
+.call .who { font: 13px/1.3 'Noto Sans KR', sans-serif; font-weight: 700; color: #b9b4aa; letter-spacing: .02em; }
+.call .line { font: 26px/1.25 'Do Hyeon', 'Noto Sans KR', sans-serif; color: #fbf8f2; }
+.call.on { opacity: 1; transform: none; animation: callPop .32s cubic-bezier(.2,1.6,.4,1); }
+.call.gone { opacity: 0; transform: translateY(6px); }
+@keyframes callPop { 0% { transform: translate(0, 10px) scale(.92); opacity: 0; } 100% { transform: none; opacity: 1; } }
+/* 얼굴 오른쪽 옆 말풍선 (얼굴 크기가 화면 높이를 따라가므로 vh 기준) */
+.call.side { left: min(50% + 42vh, 100% - 230px); translate: none; top: 34%; bottom: auto; max-width: 216px;
+  background: #f4f1eb; border: 0; border-radius: 14px; padding: 12px 20px 14px; text-align: left; box-shadow: 0 10px 30px rgba(0,0,0,.35); }
+.call.side::before { content: ''; position: absolute; right: 100%; top: 50%; margin-top: -9px;
+  border: 9px solid transparent; border-left: 0; border-right-color: #f4f1eb; }
+.call.side .who { color: #6b665e; }
+.call.side .line { color: #1d1d1f; word-break: keep-all; }
+/* 세로 화면은 얼굴 옆에 자리가 없어 머리 위에 */
+@media (max-aspect-ratio: 1/1) {
+  .call.side { left: 50%; translate: -50% 0; top: 19%; max-width: 88vw; text-align: center; }
+  .call.side::before { right: auto; left: 50%; top: 100%; margin: 0 0 0 -9px; border: 9px solid transparent; border-bottom: 0; border-top-color: #f4f1eb; }
+}
+/* 반응 자막이 뜨면 같은 자리의 말풍선은 바로 비켜 줌 */
+.call.on ~ .ask { opacity: 0; transition: none; }
+@media (prefers-reduced-motion: reduce) { .call.on { animation: none; } #c.whip { filter: none; } }
+
+/* ---------- HUD: 시계 + 게이지 (ui.js) ---------- */
+.hud { position: fixed; left: max(3vw, 14px); top: calc(env(safe-area-inset-top, 0px) + 14px);
+  width: min(220px, 42vw); padding: 10px 14px 12px; border-radius: 10px;
+  background: rgba(16, 17, 20, .62); pointer-events: none; }
+.hud .clock { font: 30px/1 'Do Hyeon', sans-serif; letter-spacing: .02em; margin-bottom: 8px; color: #fbf8f2; }
+.gauge { display: grid; grid-template-columns: 3.2em 1fr; align-items: center; gap: 8px; font-size: 12px; font-weight: 700; color: #c9c5bd; }
+.gauge + .gauge { margin-top: 6px; }
+.gauge b { height: 8px; border-radius: 4px; background: rgba(255,255,255,.12); overflow: hidden; }
+.gauge i { display: block; height: 100%; transform-origin: left; transform: scaleX(0); transition: transform .35s ease-out; }
+.gauge.work i { background: #D9652B; }
+.gauge.eye i { background: #4B4FB8; }
+.gauge.high b { animation: gaugeHigh 1.1s ease-in-out infinite; }
+@keyframes gaugeHigh { 50% { background: rgba(255,255,255,.26); } }
+
+/* ---------- 말풍선 (얼굴 아래, 버튼 위) ---------- */
+.ask { position: fixed; left: 50%; bottom: calc(env(safe-area-inset-bottom, 0px) + 112px);
+  width: min(88vw, 460px); transform: translate(-50%, 10px); opacity: 0;
+  background: #f4f1eb; color: #1d1d1f; border-radius: 14px; padding: 12px 18px 14px;
+  box-shadow: 0 10px 30px rgba(0,0,0,.35); pointer-events: none; transition: opacity .2s, transform .2s; }
+.ask::after { content: ''; position: absolute; left: 50%; top: -9px; margin-left: -9px;
+  border: 9px solid transparent; border-top: 0; border-bottom-color: #f4f1eb; }
+.ask.on { opacity: 1; transform: translate(-50%, 0); }
+.ask .who { display: block; font-size: 12px; font-weight: 700; color: #6b665e; }
+.ask .text { margin: 2px 0 10px; font: 25px/1.3 'Do Hyeon', 'Noto Sans KR', sans-serif; word-break: keep-all; }
+.ask .time { display: block; height: 5px; border-radius: 3px; background: rgba(0,0,0,.1); overflow: hidden; }
+.ask .time i { display: block; height: 100%; background: #3a3a3e; transform-origin: left; }
+
+/* ---------- 좌우 버튼 (왼쪽 거절 회색 / 오른쪽 수락 파랑, 위치·색 고정) ---------- */
+.choices { position: fixed; left: 50%; bottom: calc(env(safe-area-inset-bottom, 0px) + 22px);
+  width: min(94vw, 620px); transform: translate(-50%, 16px); opacity: 0; pointer-events: none;
+  display: grid; grid-template-columns: 1fr 1fr; gap: 12px; transition: opacity .2s, transform .2s; }
+.choices.on { opacity: 1; transform: translate(-50%, 0); pointer-events: auto; }
+.choices.done { pointer-events: none; }
+.choices button { display: flex; align-items: center; justify-content: center; gap: 10px;
+  min-height: 64px; padding: 10px 14px; border: 0; border-radius: 12px; cursor: pointer;
+  font: 21px/1.2 'Do Hyeon', 'Noto Sans KR', sans-serif; word-break: keep-all;
+  box-shadow: 0 6px 18px rgba(0,0,0,.3); transition: transform .12s, opacity .25s; }
+.choices button:active { transform: scale(.97); }
+.choices .no { background: #DAD6CF; color: #2a2926; }
+.choices .yes { background: #2F5BD3; color: #fff; }
+.choices kbd { font: 700 13px/1 'Noto Sans KR', sans-serif; padding: 4px 6px; border-radius: 5px; background: rgba(0,0,0,.12); }
+.choices .yes kbd { background: rgba(255,255,255,.18); }
+.choices.done button { opacity: .35; }
+.choices.done button.picked { opacity: 1; transform: scale(.96); }
+.choices button:focus-visible { outline: 3px solid #fbf8f2; outline-offset: 3px; }
+@media (pointer: coarse) { .choices kbd { display: none; } }
+@media (max-height: 480px) { .ask, .call { bottom: 88px; } .ask .text { font-size: 20px; } .choices button { min-height: 52px; font-size: 18px; } }
+
+/* 소리 켜기/끄기 (sound.js): 오른쪽 위, 모든 화면에서 */
+.sound { position: fixed; z-index: 6; right: calc(env(safe-area-inset-right, 0px) + 12px); top: calc(env(safe-area-inset-top, 0px) + 12px);
+  width: 42px; height: 42px; padding: 0; border: 0; border-radius: 50%; background: rgba(16, 17, 20, .62); font-size: 18px; cursor: pointer; }
+body.result .sound { display: none; }   /* 결과 카드를 가리지 않게 */
+.sound:focus-visible { outline: 3px solid #fbf8f2; outline-offset: 2px; }
+/* 5분만 사이트로 돌아가기 */
+.home { color: inherit; font-size: 13px; font-weight: 700; text-decoration: none; opacity: .75; padding: 8px; }
+.home:hover { opacity: 1; text-decoration: underline; }
+.card .home { grid-column: 1 / -1; justify-self: center; margin-block: -8px -10px; }
+
+/* ---------- 시작 화면·결과 카드 (HANDOFF 6장) ---------- */
+body.title .hud, body.title .hint, body.ending .hint, body.result .hud { display: none; }
+.screen { position: fixed; inset: 0; z-index: 5; overflow: auto; display: flex; flex-direction: column; align-items: center;
+  padding: calc(env(safe-area-inset-top, 0px) + 16px) 16px calc(env(safe-area-inset-bottom, 0px) + 16px); touch-action: pan-y; }
+.screen[hidden] { display: none; }
+.screen > :first-child { margin-top: auto; }
+.screen > :last-child { margin-bottom: auto; }
+.screen button { border: 0; border-radius: 12px; cursor: pointer; font: 18px/1.2 'Do Hyeon', 'Noto Sans KR', sans-serif; padding: 12px 14px; }
+.screen button:focus-visible { outline: 3px solid #fbf8f2; outline-offset: 3px; }
+.screen .go { background: #f4f1eb; color: #1d1d1f; font-size: 24px; min-height: 58px; width: min(80vw, 280px); }
+.title-screen { text-align: center; background: radial-gradient(ellipse at 50% 50%, rgba(12,11,10,.72), rgba(12,11,10,.45)); }
+.title-screen h1 { margin-block: 0 14px; font: 400 clamp(38px, 8vmin, 72px)/1.12 'Do Hyeon', 'Noto Sans KR', sans-serif; }
+.title-screen h1 span { display: block; }
+.title-screen .home { margin-top: 12px; }
+.title-screen > .go { margin-bottom: 0; flex: none; }
+/* 낮은 화면(가로로 눕힌 폰) */
+@media (max-height: 480px) {
+  .title-screen h1 { font-size: 34px; margin-bottom: 8px; }
+  .title-screen p { margin-bottom: 10px; font-size: 13px; }
+  .keys { margin-bottom: 8px; }
+  .title-screen .go { min-height: 46px; font-size: 20px; }
+  .title-screen .home { margin-top: 2px; }
+  .hud { width: 180px; padding: 6px 10px 8px; }
+  .hud .clock { font-size: 22px; margin-bottom: 4px; }
+}
+.title-screen h1 span:first-child { color: #DAD6CF; }
+.title-screen h1 span:last-child { color: #7f9ff2; }
+.title-screen p { margin: 0 0 18px; font-weight: 700; color: #d9d5cc; word-break: keep-all; }
+.keys { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; width: min(80vw, 280px); margin-bottom: 14px; font: 18px/1 'Do Hyeon', sans-serif; }
+.keys span { padding: 11px 8px; border-radius: 10px; }
+.keys .no { background: #DAD6CF; color: #2a2926; }
+.keys .yes { background: #2F5BD3; color: #fff; }
+.keys kbd { font: 700 13px/1 'Noto Sans KR', sans-serif; }
+@media (pointer: coarse) { .keys kbd { display: none; } }
+
+.result-screen { background: rgba(10, 9, 8, .55); animation: fadeIn .5s both; }
+/* 왼쪽 = 내 칭호(크게), 오른쪽 = 동료들의 한 줄 평(댓글창 모양), 아래 = 버튼 */
+.result-screen .card { width: min(100%, 880px); flex: none; background: #f4f1eb; color: #1d1d1f; border-radius: 18px; padding: 26px 28px 20px;
+  box-shadow: 0 20px 50px rgba(0,0,0,.5); user-select: text; word-break: keep-all;
+  display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 18px 28px; }
+.card p, .card dl, .card dd, .card h2, .card ul { margin: 0; padding: 0; }
+.card .mine { display: flex; flex-direction: column; justify-content: center; }
+.card .time-at { font-size: 14px; font-weight: 700; color: #6b665e; }
+.card .type { display: block; margin: 8px 0 10px; font: 400 54px/1.12 'Do Hyeon', 'Noto Sans KR', sans-serif; }
+.card .type-line { font-size: 19px; font-weight: 700; line-height: 1.4; }
+.card .line { margin-top: 6px; color: #6b665e; font-size: 13px; }
+.card .stats { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; margin-top: 18px; padding-top: 14px; border-top: 1px solid rgba(0,0,0,.14); }
+.card dt { font-size: 12px; font-weight: 700; color: #6b665e; }
+.card dd { font: 32px/1.2 'Do Hyeon', sans-serif; }
+.card .refused { margin-top: 12px; font-size: 13px; font-weight: 700; }
+.card .talks { background: #fff; border-radius: 12px; padding: 12px 14px 4px; }
+.card .talks h2 { font: 400 19px/1.3 'Do Hyeon', 'Noto Sans KR', sans-serif; padding-bottom: 8px; border-bottom: 2px solid #1d1d1f; }
+.card .talks h2 span { color: #2F5BD3; }
+.card .talks ul { list-style: none; }
+.card .talks li { display: grid; grid-template-columns: 48px minmax(0, 1fr); gap: 10px; padding: 10px 0; }
+.card .talks li + li { border-top: 1px solid rgba(0,0,0,.09); }
+.card .talks img, .card .talks .face { width: 48px; height: 48px; border-radius: 50%; background: #c9c4ba; }
+.card .talks .who { display: block; font-size: 12px; font-weight: 700; color: #6b665e; }
+.card .talks .who b { margin-right: 6px; padding: 1px 5px; border-radius: 4px; background: #1d1d1f; color: #fff; font-size: 10px; }
+.card .talks .text { font-size: 14px; font-weight: 700; line-height: 1.45; }
+.card .talks small { display: block; margin-top: 2px; font-size: 11px; color: #8a857c; }
+.card .actions { grid-column: 1 / -1; display: grid; grid-template-columns: 2fr 1fr 1fr; gap: 8px; }
+.card .actions button { background: #DAD6CF; color: #2a2926; }
+.card .actions .go { width: 100%; background: #1d1d1f; color: #fbf8f2; min-height: 52px; font-size: 21px; }
+.card button:focus-visible { outline-color: #2F5BD3; }
+/* 좁은 화면(세로 폰): 위아래로 쌓음 */
+@media (max-width: 680px) {
+  .result-screen .card { grid-template-columns: minmax(0, 1fr); max-width: 420px; padding: 18px 18px 16px; gap: 14px; }
+  .card .type { font-size: 38px; }
+  .card .type-line { font-size: 16px; }
+  .card .stats { margin-top: 12px; padding-top: 10px; }
+  .card dd { font-size: 26px; }
+  .card .actions { grid-template-columns: 1fr 1fr; }
+  .card .actions .go { grid-column: 1 / -1; }
+}
+/* 낮은 화면(가로로 눕힌 폰·작은 창): 두 칸 그대로 촘촘하게 */
+@media (max-height: 600px) and (min-width: 681px) {
+  .result-screen .card { padding: 12px 18px; gap: 8px 18px; }
+  .card .type { font-size: 34px; margin: 2px 0 4px; }
+  .card .type-line { font-size: 14px; }
+  .card .line, .card .refused { display: none; }
+  .card .stats { margin-top: 8px; padding-top: 6px; }
+  .card dd { font-size: 22px; }
+  .card .talks { padding: 6px 12px 0; }
+  .card .talks h2 { font-size: 15px; padding-bottom: 4px; }
+  .card .talks li { grid-template-columns: 34px minmax(0, 1fr); padding: 5px 0; }
+  .card .talks img, .card .talks .face { width: 34px; height: 34px; }
+  .card .talks .text { font-size: 12px; }
+  .card .talks small { display: none; }
+  .card .actions .go, .card .actions button { min-height: 40px; padding-block: 8px; font-size: 17px; }
+}
+@keyframes fadeIn { from { opacity: 0; } }
+
+/* 번아웃: 화면이 서서히 흐려지고 어두워짐 */
+body.burnout #c { filter: blur(7px) brightness(.45) saturate(.35); transition: filter 3.4s ease-in; }
+
+/* 퇴근: 문밖 저녁 햇빛이 화면을 채움 → 그 위에 축하 화면 (색종이 없이 조용하게) */
+.exit-light { position: fixed; inset: 0; z-index: 4; pointer-events: none; opacity: 0;
+  background: radial-gradient(ellipse at 50% 42%, #fff6e2 0%, #f6d199 38%, #d98f5c 72%, #7d5566 100%); }
+.cheer { flex: none; margin-block: 0 12px; text-align: center; color: #fffaf0; word-break: keep-all;
+  font: 400 clamp(26px, 5vmin, 40px)/1.2 'Do Hyeon', 'Noto Sans KR', sans-serif; text-shadow: 0 2px 14px rgba(90,45,40,.55); }
+.cheer[hidden] { display: none; }
+.cheer:not([hidden]) + .card { margin-top: 0; }
+body.success .result-screen { background: none; animation-duration: 1.2s; }
+/* 낮은 화면: 축하 문구까지 버튼이 한 화면에 들어오게 */
+@media (max-height: 700px) { .cheer { margin-bottom: 6px; font-size: 24px; } }

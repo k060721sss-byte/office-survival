@@ -1,0 +1,9 @@
+node_modules/
+dist/
+graphify-out/
+.claude/
+HANDOFF.md
+CLAUDE.md
+site/
+office3d-prototype.html
+layout.html

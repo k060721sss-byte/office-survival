@@ -1,0 +1,186 @@
+// 배경 동료들: 자리에 앉아 일하는 사람, 복도를 걸어가는 사람.
+// 핸드오프 기준 "뒷모습·멀리 있는 실루엣" 수준이라 얼굴은 코·눈썹 정도만 단순하게 넣는다.
+// 기준 방향: 사람은 로컬 -z 를 바라본다. 원점 = 의자(앉은 사람) / 발밑(걷는 사람).
+import * as THREE from 'three';
+import { M, box, cyl, sph, add, seeded } from './helpers.js';
+
+const Y = new THREE.Vector3(0, 1, 0);
+
+// a → b 를 잇는 원기둥 (팔·다리)
+function limb(parent, a, b, r1, r2, mat) {
+  const dir = new THREE.Vector3().subVectors(b, a);
+  const m = add(cyl(r2, r1, dir.length(), 14), mat, 0, 0, 0, parent);
+  m.position.copy(a).addScaledVector(dir, 0.5);
+  m.quaternion.setFromUnitVectors(Y, dir.normalize());
+  return m;
+}
+const v = (x, y, z) => new THREE.Vector3(x, y, z);
+
+/* ---------- 머리 + 머리카락 ---------- */
+// hairStyle: 'short' | 'bob' | 'long' | 'pony' | 'thin'
+function buildHead(parent, o) {
+  const R = 0.105 * (o.headScale || 1);
+  const skin = M(o.skin, 0.62);
+  const head = new THREE.Group(); parent.add(head);
+  const h = add(sph(R, 32, 24), skin, 0, 0, 0, head); h.scale.set(0.82, 1, 0.92);
+  for (const s of [-1, 1]) { const ear = add(sph(R * 0.2, 12, 8), skin, R * 0.82 * s, -0.005, 0.005, head); ear.scale.set(0.35, 1, 0.7); }
+  // 얼굴은 아주 단순하게 (옆·멀리서 볼 때 덩어리처럼 보이지 않을 정도)
+  add(sph(R * 0.16, 12, 8), skin, 0, -0.012, -R * 0.94, head).scale.set(0.7, 1, 1.1);       // 코
+  const dark = M(0x2a1f1a, 0.6);
+  for (const s of [-1, 1]) {
+    add(sph(R * 0.07, 8, 6), dark, R * 0.3 * s, 0.012, -R * 0.83, head);                    // 눈
+    add(box(R * 0.36, R * 0.06, R * 0.06), M(o.hair, 0.9), R * 0.32 * s, 0.035, -R * 0.83, head); // 눈썹
+  }
+  const hairM = M(o.hair, 0.88);
+  const cap = (r, thetaLen, tilt, phiStart = 0, phiLen = Math.PI * 2) => {
+    const m = add(new THREE.SphereGeometry(r, 32, 16, phiStart, phiLen, 0, thetaLen), hairM, 0, 0.004, 0.006, head);
+    m.rotation.x = tilt; m.scale.set(0.86, 1, 0.97); return m;
+  };
+  // phi: 0=-x(왼), π/2=+z(뒤), π=+x(오른) → 앞(얼굴)을 비운 뒷머리 덮개
+  const back = (thetaLen) => cap(R * 1.1, thetaLen, 0.15, -0.35, Math.PI + 0.7);
+  switch (o.hairStyle) {
+    case 'short': cap(R * 1.06, 1.75, 0.45); break;
+    case 'bob': cap(R * 1.08, 1.5, 0.5); back(2.35); break;
+    case 'long': {
+      cap(R * 1.08, 1.5, 0.5); back(2.2);
+      const p = add(box(R * 1.5, R * 2.6, R * 0.35), hairM, 0, -R * 1.25, R * 0.6, head); p.rotation.x = 0.12;
+      break;
+    }
+    case 'pony': cap(R * 1.06, 1.7, 0.5); add(sph(R * 0.42, 16, 12), hairM, 0, R * 0.05, R * 1.08, head).scale.set(0.8, 1.2, 1); break;
+    case 'thin': cap(R * 1.04, 1.1, 0.8).material = M(o.hair, 0.95); back(1.95).material = M(o.hair, 0.95); break;
+  }
+  if (o.glasses) {
+    const metal = M(0x1f2124, 0.3, 0.6);
+    for (const s of [-1, 1]) add(new THREE.TorusGeometry(R * 0.19, R * 0.025, 6, 20), metal, R * 0.3 * s, 0.01, -R * 0.95, head).scale.set(1.2, 0.85, 1);
+  }
+  return head;
+}
+
+/* ---------- 앉아서 일하는 사람 ---------- */
+// o: { skin, hair, hairStyle, shirt, pants, build(0.9~1.15), glasses, seed }
+export function seatedPerson(parent, o) {
+  const rnd = seeded(o.seed || 11);
+  const root = new THREE.Group(); root.userData.dynamic = true; parent.add(root);
+  const W = o.build || 1;
+  const shirt = M(o.shirt, 0.85), pants = M(o.pants || 0x2b2d33, 0.85), skin = M(o.skin, 0.6);
+
+  // 다리 (고정)
+  for (const s of [-1, 1]) {
+    limb(root, v(0.09 * s, 0.52, 0.05), v(0.1 * s, 0.53, -0.36), 0.08 * W, 0.066 * W, pants);
+    limb(root, v(0.1 * s, 0.5, -0.38), v(0.1 * s, 0.06, -0.42), 0.058, 0.048, pants);
+    add(box(0.1, 0.06, 0.24), M(0x1a1a1c, 0.5), 0.1 * s, 0.03, -0.47, root);
+  }
+
+  // 상체 (엉덩이를 중심으로 기울어짐)
+  const body = new THREE.Group(); body.position.set(0, 0.55, 0.06); root.add(body);
+  const torso = add(cyl(0.17 * W, 0.15 * W, 0.52, 20), shirt, 0, 0.27, 0, body); torso.scale.z = 0.62;
+  for (const s of [-1, 1]) add(sph(0.075 * W, 16, 12), shirt, 0.17 * W * s, 0.49, 0, body);
+  add(cyl(0.045, 0.05, 0.09, 12), skin, 0, 0.57, 0, body);
+
+  // 팔 (어깨를 중심으로 돌림 → 타자 칠 때 살짝 들썩)
+  const arms = [];
+  for (const s of [-1, 1]) {
+    const arm = new THREE.Group(); arm.position.set(0.18 * W * s, 0.48, 0); body.add(arm);
+    limb(arm, v(0, 0, 0), v(0.02 * s, -0.26, -0.16), 0.056 * W, 0.048 * W, shirt);
+    limb(arm, v(0.02 * s, -0.26, -0.16), v(-0.06 * s, -0.27, -0.46), 0.046 * W, 0.038, shirt);
+    add(sph(0.036, 12, 8), skin, -0.065 * s, -0.27, -0.5, arm).scale.set(1, 0.6, 1.3);
+    arms.push(arm);
+  }
+
+  const head = buildHead(body, o); head.position.set(0, 0.71, 0.0);
+
+  // 가만히 있으면 마네킹 같아서: 타자 ↔ 잠깐 쉬기(기대기·두리번)를 번갈아 함
+  let mode = 'type', timer = 2 + rnd() * 6, ph = rnd() * 10;
+  let lean = 0, look = 0, lookT = 0;
+  return {
+    root,
+    update(dt, t) {
+      timer -= dt;
+      if (timer < 0) {
+        mode = mode === 'type' ? (rnd() < 0.5 ? 'lean' : 'look') : 'type';
+        timer = mode === 'type' ? 4 + rnd() * 9 : 1.5 + rnd() * 3;
+        lookT = (rnd() - 0.5) * 1.1;
+      }
+      const tl = mode === 'lean' ? -0.12 : 0.06;           // + = 모니터 쪽으로 숙임
+      const tk = mode === 'look' ? lookT : Math.sin(t * 0.4 + ph) * 0.06;
+      lean += (tl - lean) * Math.min(1, dt * 2.5);
+      look += (tk - look) * Math.min(1, dt * 3);
+      body.rotation.x = -lean;
+      head.rotation.y = look; head.rotation.x = mode === 'type' ? -0.03 : 0.05;
+      const typing = mode === 'type' ? 1 : 0;
+      arms[0].rotation.x = typing * Math.sin(t * 17 + ph) * 0.025;
+      arms[1].rotation.x = typing * Math.sin(t * 15 + ph + 1) * 0.025;
+      if (mode === 'lean') { arms[0].rotation.x = -0.5; arms[1].rotation.x = -0.5; }  // 손 내려놓고 기댐
+    },
+  };
+}
+
+/* ---------- 걸어 다니는 사람 ---------- */
+export function walkingPerson(parent, o) {
+  const root = new THREE.Group(); root.userData.dynamic = true; parent.add(root);
+  const W = o.build || 1;
+  const shirt = M(o.shirt, 0.85), pants = M(o.pants || 0x2b2d33, 0.85), skin = M(o.skin, 0.6);
+  const legs = [], arms = [];
+  for (const s of [-1, 1]) {
+    const leg = new THREE.Group(); leg.position.set(0.1 * s, 0.9, 0); root.add(leg);
+    limb(leg, v(0, 0, 0), v(0, -0.86, 0), 0.085 * W, 0.062, pants);
+    add(box(0.1, 0.06, 0.25), M(0x1a1a1c, 0.5), 0, -0.87, -0.05, leg);
+    legs.push(leg);
+  }
+  const torso = add(cyl(0.2 * W, 0.175 * W, 0.62, 20), shirt, 0, 1.2, 0, root); torso.scale.z = 0.62;
+  for (const s of [-1, 1]) {
+    add(sph(0.09 * W, 16, 12), shirt, 0.2 * W * s, 1.46, 0, root);
+    const arm = new THREE.Group(); arm.position.set(0.235 * W * s, 1.45, 0); root.add(arm);
+    limb(arm, v(0, 0, 0), v(0.02 * s, -0.56, 0), 0.06 * W, 0.05, shirt);
+    add(sph(0.04, 12, 8), skin, 0.02 * s, -0.6, 0, arm).scale.set(0.8, 1.3, 0.9);
+    arms.push(arm);
+  }
+  add(cyl(0.048, 0.054, 0.1, 12), skin, 0, 1.54, 0, root);
+  if (o.carry) add(box(0.22, 0.3, 0.012), M(0xeeeeea, 0.9), -0.12, 1.05, -0.2, root).rotation.set(-0.6, 0, 0.1); // 서류
+  const head = buildHead(root, o); head.position.set(0, 1.68, 0);
+
+  // 경로: 점들을 순서대로 걸어가고, 끝나면 숨었다가 다시 처음부터.
+  // 점 = [x, z] 또는 [x, z, 멈춤초] → 그 자리에 서서 잠깐 볼일(커피·복사)을 봄
+  const path = o.path.map(([x, z]) => new THREE.Vector3(x, 0, z));
+  const holds = o.path.map(q => q[2] || 0);
+  const speed = o.speed || 1.1;
+  let seg = 0, wait = o.delay || 0, phase = 0, hold = 0, holdT = 0;
+  root.position.copy(path[0]); root.visible = false;
+  const dir = new THREE.Vector3();
+  return {
+    root,
+    update(dt) {
+      if (wait > 0) { wait -= dt; root.visible = false; return; }
+      root.visible = true;
+      if (hold > 0) {                                              // 서서 손을 앞으로 (컵·종이 만지작)
+        hold -= dt; holdT += dt;
+        const k = Math.min(1, dt * 6);
+        for (const l of legs) l.rotation.x += (0 - l.rotation.x) * k;
+        arms[0].rotation.x += (0.35 - arms[0].rotation.x) * k;
+        arms[1].rotation.x += (0.75 + Math.sin(holdT * 3) * 0.08 - arms[1].rotation.x) * k;
+        root.position.y = 0;
+        return;
+      }
+      const b = path[seg + 1];
+      dir.subVectors(b, root.position); dir.y = 0;
+      const d = dir.length(), step = speed * dt;
+      if (d <= step) {
+        root.position.copy(b); seg++;
+        hold = holds[seg]; holdT = 0;
+        if (seg >= path.length - 1) { seg = 0; hold = 0; root.position.copy(path[0]); wait = o.rest || 10; }
+        return;
+      }
+      dir.multiplyScalar(1 / d);
+      root.position.addScaledVector(dir, step);
+      const want = Math.atan2(-dir.x, -dir.z);                 // -z 를 앞으로 보도록
+      let diff = want - root.rotation.y; diff = Math.atan2(Math.sin(diff), Math.cos(diff));
+      root.rotation.y += diff * Math.min(1, dt * 8);
+      phase += dt * speed * 5.2;
+      const sw = Math.sin(phase);
+      legs[0].rotation.x = sw * 0.45; legs[1].rotation.x = -sw * 0.45;
+      arms[0].rotation.x = o.carry ? 0.5 : -sw * 0.35; arms[1].rotation.x = sw * 0.35;
+      root.position.y = Math.abs(Math.cos(phase)) * 0.025;
+    },
+  };
+}
+
