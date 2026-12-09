@@ -121,12 +121,12 @@ export const STYLES = {
 // 지금 표정 상태를 부드럽게 따라가게 하는 도우미. 인물 파일에서 만들어 매 프레임 update.
 export function createExpression(style) {
   const cur = { ...NEUTRAL };
-  let kind = null, t = 0, fade = 0;
+  let kind = null, t = 0, fade = 0, power = 1;
   return {
     cur,
     get kind() { return kind; },
-    // kind = 'yes' | 'no' | 'timeout' | null(평소 얼굴로)
-    set(k) { if (k) { kind = k; t = 0; fade = 1; } else fade = 0; },
+    // kind = 'yes' | 'no' | 'timeout' | null(평소 얼굴로). pow = 세기 0~1 (0.3 = 가볍게 / 1 = 최대. 거절이 눈치에 미치는 정도만큼 표정이 썩음)
+    set(k, pow = 1) { if (k) { kind = k; t = 0; fade = 1; power = pow; } else fade = 0; },
     update(dt) {
       t += dt;
       const strong = kind === 'yes' || kind === 'no';
@@ -134,7 +134,7 @@ export function createExpression(style) {
       const target = kind ? STYLES[style][kind](at) : NEUTRAL;
       const k = fade ? 1 : Math.min(1, dt * 3);                     // 나타날 땐 중간 과정 없이 툭, 돌아올 땐 서서히
       for (const key in cur) {
-        let v = (target[key] ?? 0) * (FEEL.scale[key] ?? 1);
+        let v = (target[key] ?? 0) * (FEEL.scale[key] ?? 1) * (strong ? 0.4 + 0.6 * power : 1);
         if (key === 'squint' && v < 0) v *= FEEL.wide;
         if (key === 'off') v = strong && at > 0 ? FEEL.off * (Math.floor(at / FEEL.step) % 5 === 3 ? 0.55 : 1) : 0;  // 가끔 제자리로 튀었다 다시 어긋남
         cur[key] += (v * fade - cur[key]) * k;

@@ -10,6 +10,7 @@ import DATA from './cards.json';
 export const RULES = {
   length: 300,        // 게임 길이 (초)
   startHour: 9, endHour: 18,
+  relief: 1,          // 수락하면 눈치가 조금 내려감 (그 사람 눈치 배율을 곱함: 대표 부탁을 받아주면 더 많이)
   workDecay: 0.6,     // 업무량이 저절로 줄어드는 빠르기 (%/초)
   // 시간대별 흐름 (HANDOFF 5-4). until = 이 시각(초)까지, gap = 돌아선 뒤 다음 말 걸기까지(초), limit = 고르는 제한시간(초),
   // react = 고른 뒤 반응을 보여주는 시간(초), who = 말 거는 사람이 나오는 비율,
@@ -121,7 +122,7 @@ export function createGame() {
         call: card.call || calls[Math.random() * calls.length | 0],
         no: card.no || type.no || DATA.types.half.no,
         yes: card.yes || type.yes || DATA.types.half.yes,
-        fx: { yes: { ...fx.yes, ...card.fx?.yes }, no: { ...fx.no, ...card.fx?.no } },
+        fx: { yes: { eye: -RULES.relief, ...fx.yes, ...card.fx?.yes }, no: { ...fx.no, ...card.fx?.no } },
       };
     },
 
@@ -131,6 +132,26 @@ export function createGame() {
       if (own) return own;
       const list = DATA.reacts?.[card.who]?.[choice];
       return list ? list[Math.random() * list.length | 0] : '';
+    },
+
+    // 반응의 세기·한마디: 고른 쪽이 눈치(거절)·업무(수락)를 얼마나 움직이는지에 따라 달라진다. 정답 표시가 아니라 그 사람 기분일 뿐
+    //   거절: 눈치가 조금 오름 = 가벼운 서운함("이 정도는 해줄 수 있는 거 아냐?") → 많이 오름 = 확 썩은 표정
+    //   수락: 일이 크게 늘어날수록 더 크게 반김
+    feel(card, choice) {
+      const w = card.person?.weight ?? {};
+      let tier = '', power = 0.8;
+      if (choice === 'no') {
+        const up = (card.fx.no.eye || 0) * (w.eye ?? 1);
+        tier = up < 8 ? 'Mild' : up >= 15 ? 'Hard' : '';
+        power = up < 8 ? 0.35 : up >= 15 ? 1 : 0.7;
+      } else if (choice === 'yes') {
+        const load = (card.fx.yes.work || 0) * (w.work ?? 1);
+        tier = load >= 20 ? 'Big' : '';
+        power = load >= 20 ? 1 : load >= 10 ? 0.7 : 0.45;
+      }
+      const list = DATA.reacts?.[card.who]?.[choice + tier];
+      const own = choice === 'yes' ? card.reactYes : choice === 'no' ? card.reactNo : null;
+      return { power, line: own || (list ? pickOne(list) : this.reactLine(card, choice)) };
     },
 
     // 고른 결과 반영. choice = 'yes' | 'no' | 'timeout'

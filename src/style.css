@@ -261,3 +261,10 @@ body.success .result-screen { background: none; animation-duration: 1.2s; }
 .rank-screen li small { grid-column: 2 / -1; color: #8a857c; font-size: 11px; }
 .rank-screen .go { background: #1d1d1f; color: #fbf8f2; width: 100%; }
 body.ranking .choices, body.ranking .hud { visibility: hidden; }
+
+/* 눈치 분위기: 눈치가 오를수록 가장자리가 어둡고 차갑게 가라앉음 (--unease 0~1, main.js) */
+:root { --unease: 0; }
+.unease { position: fixed; inset: 0; pointer-events: none; opacity: var(--unease);
+  background:
+    radial-gradient(ellipse at 50% 46%, rgba(0,0,0,0) 38%, rgba(6,8,16,.62) 100%),
+    linear-gradient(rgba(40,52,80,.16), rgba(40,52,80,.16)); }

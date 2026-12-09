@@ -9,6 +9,7 @@ import { createGame } from './game.js';
 import { createHud, createAsk } from './ui.js';
 import { createEnding, ENDING } from './ending.js';
 import { createRank } from './rank.js';
+import { EYES } from './scene/people.js';
 import { createSound } from './sound.js';
 import { makePortraits } from './scene/portraits.js';
 
@@ -79,7 +80,8 @@ const ask = createAsk(choice => {
   sound.play(choice);                                  // yes = 한숨, no = 도장 쾅, timeout = 삐
   if (choice !== 'yes') sound.play('stare', { delay: 0.3 });
   game.answer(card, choice);
-  talk.react(choice, game.reactLine(card, choice), game.react);   // 표정·한마디 → 잠시 뒤 돌아서 감
+  const feel = game.feel(card, choice);                               // 눈치가 얼마나 오르내리나에 따라 표정 세기·한마디가 달라짐
+  talk.react(choice, feel.line, game.react, feel.power);              // 표정·한마디 → 잠시 뒤 돌아서 감
   if (game.ending) endIn = game.react - 0.05;
   hideAskIn = 0.35;       // 고른 버튼을 잠깐 보여준 뒤 말풍선을 치움
 }, () => sound.play('tick'));
@@ -123,7 +125,7 @@ document.getElementById('bAgain').addEventListener('click', start);
 const blur = document.getElementById('whipBlur');
 const blurOk = !matchMedia('(pointer: coarse)').matches;   // 폰에선 캔버스 필터가 버벅일 수 있어 끔
 const fx = document.documentElement.style;
-let blurOn = false, lastTalkFx = '', dread = 0;   // dread: 반응하는 동안 주변이 어두워지는 정도 0~1
+let blurOn = false, lastTalkFx = '', dread = 0, unease = 0, lastUnease = '';   // dread: 반응하는 동안 주변이 어두워지는 정도 0~1
 
 /* 렉 줄이기: 그림자는 말 거는 사람이 있을 땐 매 프레임, 아니면 3프레임에 한 번 (멀리 걷는 동료 그림자용)
    해상도는 최근 프레임 시간을 보고 자동 조절 (느리면 낮추고, 한참 여유 있으면 조금 올림) */
@@ -193,7 +195,15 @@ function tick(dt) {
   office.lights.rim.intensity = base.rim + (1.3 + 0.2 * dread) * f;
   office.lights.fill.intensity = base.fill * (1 - 0.6 * f) * (1 - 0.3 * dread);   // 내 쪽(앞)에서 오는 빛을 줄여 얼굴이 살짝 어둡게
   office.lights.key.intensity = base.key * (1 - 0.4 * f) * (1 - 0.2 * dread);    // 머리 위 빛도 줄여 이마가 덜 번쩍이게 (역광)
-  renderer.toneMappingExposure = 1.05 - 0.1 * dread;
+  // 눈치 분위기: 눈치 40%부터 서서히 시작해 100%에 가까울수록 조명이 가라앉고 가장자리가 어둡고 차가워지며, 동료들이 힐끔거림
+  const want = mode === 'play' ? Math.max(0, Math.min(1, (game.eye - 40) / 60)) : 0;
+  unease += (want - unease) * Math.min(1, dt * 1.5);
+  EYES.u = unease;
+  office.lights.fill.intensity *= 1 - 0.25 * unease;
+  office.lights.key.intensity *= 1 - 0.2 * unease;
+  renderer.toneMappingExposure = 1.05 - 0.1 * dread - 0.12 * unease;
+  const us = (unease * unease * (3 - 2 * unease)).toFixed(3);
+  if (us !== lastUnease) { lastUnease = us; fx.setProperty('--unease', us); }
   const fs = f.toFixed(3);
   if (fs !== lastTalkFx) { lastTalkFx = fs; fx.setProperty('--talk', fs); }   // 값이 그대로면 스타일 재계산을 건너뜀
   const b = Math.min(14, Math.max(0, look.speed - 2.5) * 2.2);

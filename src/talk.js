@@ -125,10 +125,10 @@ export function createTalk({ look, cam }) {
     },
 
     // 고른 뒤 반응: kind = 'yes' | 'no' | 'timeout', line = 그 사람의 한마디 (없으면 자막 없음)
-    react(kind, line, seconds = TALK.react) {
+    react(kind, line, seconds = TALK.react, power = 1) {
       if (state !== 'face') return;
       state = 'react'; t = 0; reactFor = seconds;
-      who.c.react?.(kind);
+      who.c.react?.(kind, power);
       look.jolt(kind);
       if (line) caption(who.c.name, line, true);
       else { ui.classList.remove('on'); ui.classList.add('gone'); }

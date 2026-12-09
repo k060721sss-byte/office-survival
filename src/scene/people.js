@@ -6,6 +6,15 @@ import { M, box, cyl, sph, add, seeded } from './helpers.js';
 
 const Y = new THREE.Vector3(0, 1, 0);
 
+// 눈치 분위기: u(0~1)가 오를수록 동료들이 자꾸 이쪽(내 자리)을 힐끔거리고 쳐다봄. main.js 가 매 프레임 u 를 정함
+export const EYES = { u: 0, pos: new THREE.Vector3(0, 1.15, 0.1) };
+const aim = new THREE.Vector3();
+// root 기준 "앞(-z)"에서 몇 라디안 돌려야 내 자리가 보이는지
+function toward(root, max) {
+  aim.copy(EYES.pos); root.worldToLocal(aim);
+  return Math.max(-max, Math.min(max, Math.atan2(-aim.x, -aim.z)));
+}
+
 // a → b 를 잇는 원기둥 (팔·다리)
 function limb(parent, a, b, r1, r2, mat) {
   const dir = new THREE.Vector3().subVectors(b, a);
@@ -97,17 +106,17 @@ export function seatedPerson(parent, o) {
     update(dt, t) {
       timer -= dt;
       if (timer < 0) {
-        mode = mode === 'type' ? (rnd() < 0.5 ? 'lean' : 'look') : 'type';
-        timer = mode === 'type' ? 4 + rnd() * 9 : 1.5 + rnd() * 3;
+        mode = mode === 'type' ? (rnd() < EYES.u * 0.85 ? 'stare' : rnd() < 0.5 ? 'lean' : 'look') : 'type';   // 눈치가 높을수록 자주 쳐다봄
+        timer = mode === 'type' ? 4 + rnd() * 9 * (1 - EYES.u * 0.6) : mode === 'stare' ? 1.8 + rnd() * 2.5 : 1.5 + rnd() * 3;
         lookT = (rnd() - 0.5) * 1.1;
       }
       const tl = mode === 'lean' ? -0.12 : 0.06;           // + = 모니터 쪽으로 숙임
-      const tk = mode === 'look' ? lookT : Math.sin(t * 0.4 + ph) * 0.06;
+      const tk = mode === 'stare' ? toward(root, 1.5) : mode === 'look' ? lookT : Math.sin(t * 0.4 + ph) * 0.06;
       lean += (tl - lean) * Math.min(1, dt * 2.5);
       look += (tk - look) * Math.min(1, dt * 3);
       body.rotation.x = -lean;
-      head.rotation.y = look; head.rotation.x = mode === 'type' ? -0.03 : 0.05;
-      const typing = mode === 'type' ? 1 : 0;
+      head.rotation.y = look; head.rotation.x = mode === 'type' ? -0.03 : mode === 'stare' ? 0.02 : 0.05;
+      const typing = mode === 'type' ? 1 : mode === 'stare' ? 0.2 : 0;
       arms[0].rotation.x = typing * Math.sin(t * 17 + ph) * 0.025;
       arms[1].rotation.x = typing * Math.sin(t * 15 + ph + 1) * 0.025;
       if (mode === 'lean') { arms[0].rotation.x = -0.5; arms[1].rotation.x = -0.5; }  // 손 내려놓고 기댐
@@ -144,7 +153,7 @@ export function walkingPerson(parent, o) {
   const path = o.path.map(([x, z]) => new THREE.Vector3(x, 0, z));
   const holds = o.path.map(q => q[2] || 0);
   const speed = o.speed || 1.1;
-  let seg = 0, wait = o.delay || 0, phase = 0, hold = 0, holdT = 0;
+  let seg = 0, wait = o.delay || 0, phase = 0, hold = 0, holdT = 0, gaze = 0;
   root.position.copy(path[0]); root.visible = false;
   const dir = new THREE.Vector3();
   return {
@@ -152,6 +161,10 @@ export function walkingPerson(parent, o) {
     update(dt) {
       if (wait > 0) { wait -= dt; root.visible = false; return; }
       root.visible = true;
+      // 눈치가 높으면 지나가면서도 이쪽을 흘끔 (먼 사람은 그냥 걸음)
+      const near = root.position.distanceTo(EYES.pos) < 7;
+      gaze += ((near ? EYES.u : 0) * toward(root, 1.2) - gaze) * Math.min(1, dt * 3);
+      head.rotation.y = gaze;
       if (hold > 0) {                                              // 서서 손을 앞으로 (컵·종이 만지작)
         hold -= dt; holdT += dt;
         const k = Math.min(1, dt * 6);

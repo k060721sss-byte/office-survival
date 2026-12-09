@@ -294,7 +294,7 @@ export function buildCharacter(scene, spec) {
     },
     pose,
     // 반응 표정: 'yes' | 'no' | 'timeout' | null(평소 얼굴로 서서히)
-    react(kind) { expr.set(kind); },
+    react(kind, power) { expr.set(kind, power); },
     // 눈이 카메라를 따라본다
     update(cam, dt = 1 / 60) {
       cam.getWorldPosition(camWorld);
