@@ -10,11 +10,12 @@ import DATA from './cards.json';
 export const RULES = {
   length: 300,        // 게임 길이 (초)
   startHour: 9, endHour: 18,
-  relief: 1,          // 수락하면 눈치가 조금 내려감 (그 사람 눈치 배율을 곱함: 대표 부탁을 받아주면 더 많이)
-  workDecay: 0.6,     // 업무량이 저절로 줄어드는 빠르기 (%/초)
+  relief: 3,          // 수락하면 눈치가 조금 내려감 (그 사람 눈치 배율을 곱함: 대표 부탁을 받아주면 더 많이)
+  workDecay: 1.5,     // 업무량이 저절로 줄어드는 빠르기 (%/초)
   // 시간대별 흐름 (HANDOFF 5-4). until = 이 시각(초)까지, gap = 돌아선 뒤 다음 말 걸기까지(초), limit = 고르는 제한시간(초),
   // react = 고른 뒤 반응을 보여주는 시간(초), who = 말 거는 사람이 나오는 비율,
   // types = 나오는 카드 종류, levels = 단계별로 나오는 비율 (1 평범 / 2 짜증 / 3 빡침)
+  eyeDecay: 0.8,      // 눈치도 가만히 있으면 서서히 가라앉음 (%/초). 변화량이 큰 만큼 숨 돌릴 틈이 있어야 오르내림이 살아남
   phases: [
     { until: 60,  gap: [5, 8],     limit: 3,   react: 2.2, types: ['half', 'big', 'bonus'],
       levels: { 1: 1 }, who: { 팀장: 4, 대리: 3, 인턴: 3 } },
@@ -86,6 +87,7 @@ export function createGame() {
     update(dt) {
       s.t = Math.min(RULES.length, s.t + dt);
       s.work = clamp(s.work - RULES.workDecay * dt);
+      s.eye = clamp(s.eye - RULES.eyeDecay * dt);
     },
 
     // 이번에 말 걸 사람 (시간대별 비율대로)
@@ -142,12 +144,12 @@ export function createGame() {
       let tier = '', power = 0.8;
       if (choice === 'no') {
         const up = (card.fx.no.eye || 0) * (w.eye ?? 1);
-        tier = up < 8 ? 'Mild' : up >= 15 ? 'Hard' : '';
-        power = up < 8 ? 0.35 : up >= 15 ? 1 : 0.7;
+        tier = up < 14 ? 'Mild' : up >= 30 ? 'Hard' : '';
+        power = up < 14 ? 0.35 : up >= 30 ? 1 : 0.7;
       } else if (choice === 'yes') {
         const load = (card.fx.yes.work || 0) * (w.work ?? 1);
-        tier = load >= 20 ? 'Big' : '';
-        power = load >= 20 ? 1 : load >= 10 ? 0.7 : 0.45;
+        tier = load >= 38 ? 'Big' : '';
+        power = load >= 38 ? 1 : load >= 20 ? 0.7 : 0.45;
       }
       const list = DATA.reacts?.[card.who]?.[choice + tier];
       const own = choice === 'yes' ? card.reactYes : choice === 'no' ? card.reactNo : null;

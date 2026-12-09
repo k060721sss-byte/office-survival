@@ -67,11 +67,12 @@ body {
 
 /* ---------- HUD: 시계 + 게이지 (ui.js) ---------- */
 .hud { position: fixed; left: max(3vw, 14px); top: calc(env(safe-area-inset-top, 0px) + 14px);
-  width: min(220px, 42vw); padding: 10px 14px 12px; border-radius: 10px;
+  width: max(184px, min(230px, 42vw)); padding: 10px 14px 12px; border-radius: 10px;
   background: rgba(16, 17, 20, .62); pointer-events: none; }
 .hud .clock { font: 30px/1 'Do Hyeon', sans-serif; letter-spacing: .02em; margin-bottom: 8px; color: #fbf8f2; }
-.gauge { display: grid; grid-template-columns: 3.2em 1fr; align-items: center; gap: 8px; font-size: 12px; font-weight: 700; color: #c9c5bd; }
+.gauge { display: grid; grid-template-columns: 3.2em 1fr 2.9em; align-items: center; gap: 8px; font-size: 12px; font-weight: 700; color: #c9c5bd; }
 .gauge + .gauge { margin-top: 6px; }
+.gauge em { font: 700 12px/1 'Noto Sans KR', sans-serif; font-style: normal; text-align: right; font-variant-numeric: tabular-nums; }
 .gauge b { height: 8px; border-radius: 4px; background: rgba(255,255,255,.12); overflow: hidden; }
 .gauge i { display: block; height: 100%; transform-origin: left; transform: scaleX(0); transition: transform .35s ease-out; }
 .gauge.work i { background: #D9652B; }

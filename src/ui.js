@@ -1,5 +1,5 @@
 // 화면 위 글자·버튼 (HANDOFF 6장)
-//   HUD : 왼쪽 위 시계 + 업무량/눈치 게이지 (숫자 없이 바만)
+//   HUD : 왼쪽 위 시계 + 업무량/눈치 게이지 (바 + 퍼센트)
 //   ask : 마주봤을 때 말풍선(이름·소속·부탁·제한시간 바) + 아래 좌우 버튼 (왼쪽 거절 회색 / 오른쪽 수락 파랑, 위치·색 고정)
 // 정답·오답 표시는 절대 없음 (HANDOFF 2-4): 고른 뒤 바뀌는 건 게이지뿐.
 
@@ -12,12 +12,15 @@ export function formatTime(hour) {
 }
 
 export function createHud() {
-  const clock = $('hudClock'), work = $('gWork'), eye = $('gEye');
-  let shown = '';
+  const clock = $('hudClock'), work = $('gWork'), eye = $('gEye'), pWork = $('pWork'), pEye = $('pEye');
+  let shown = '', shownW = -1, shownE = -1;
   return {
     update(hour, workV, eyeV) {
       const txt = formatTime(hour);
       if (txt !== shown) { clock.textContent = txt; shown = txt; }
+      const w = Math.round(workV), e = Math.round(eyeV);        // 숫자는 퍼센트로도 보여 줌 (사용자 확정: 바만 있던 걸 바꿈)
+      if (w !== shownW) { pWork.textContent = `${w}%`; shownW = w; }
+      if (e !== shownE) { pEye.textContent = `${e}%`; shownE = e; }
       work.style.transform = `scaleX(${(workV / 100).toFixed(4)})`;
       eye.style.transform = `scaleX(${(eyeV / 100).toFixed(4)})`;
       work.parentElement.classList.toggle('high', workV > 75);
