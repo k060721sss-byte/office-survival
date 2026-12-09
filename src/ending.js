@@ -123,7 +123,7 @@ export function createEnding({ look, cam, canvas, cast, portraits }) {
   /* 저장·공유용 그림 (1080×1350): 위 = 엔딩 장면, 가운데 = 칭호, 아래 = 동료들의 한 줄 평 */
   async function makeImage() {
     // 한글 글꼴은 글자 묶음별로 나눠 받으므로, 그림에 쓸 글자를 모두 알려 줘야 중간에 다른 글꼴이 섞이지 않음
-    const used = [res.title, res.type.name, res.type.line, ...res.comments.map(m => m.name + m.text), '동료들의 한 줄 평 안 하겠습니다 / 하겠습니다 · 5분만 게임 거절률 오전 오후'].join('');
+    const used = [res.title, res.type.name, res.type.line, ...res.comments.map(m => m.name + m.text), '동료들의 한 줄 평 하겠습니다 · 5분만 게임 거절률 오전 오후'].join('');
     await Promise.all([document.fonts.load('80px "Do Hyeon"', used), document.fonts.load('700 30px "Noto Sans KR"', used)]).catch(() => {});
     const c = document.createElement('canvas'); c.width = 1080; c.height = 1350;
     const g = c.getContext('2d');
@@ -156,7 +156,7 @@ export function createEnding({ look, cam, canvas, cast, portraits }) {
       write(`${i ? '' : 'BEST · '}${m.name}  👍 ${m.likes}`, 190, y + 44, 26, '#6b665e', 'Noto Sans KR');
       write(m.text, 190, y + 88, 32, '#1d1d1f', 'Noto Sans KR');
     });
-    write('안 하겠습니다 / 하겠습니다 · 5분만 게임', 70, 1318, 32, '#8a857c');
+    write('하겠습니다 · 5분만 게임', 70, 1318, 32, '#8a857c');
     return new Promise(done => c.toBlob(done, 'image/png'));
   }
 
@@ -168,7 +168,7 @@ export function createEnding({ look, cam, canvas, cast, portraits }) {
     setTimeout(() => URL.revokeObjectURL(a.href), 1000);
   });
   bShare.addEventListener('click', async () => {
-    const text = `[안 하겠습니다 / 하겠습니다] ${formatTime(res.hour)} ${res.title} · 나는 “${res.type.name}” (거절률 ${res.rate}%)`;
+    const text = `[하겠습니다] ${formatTime(res.hour)} ${res.title} · 나는 “${res.type.name}” (거절률 ${res.rate}%)`;
     const url = location.origin + location.pathname;
     try {
       const file = image && new File([image], FILE, { type: 'image/png' });
