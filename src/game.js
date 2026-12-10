@@ -20,6 +20,17 @@ export const RULES = {
   //   busy  = 업무량이 높을수록 거절해도 눈치가 덜 오름 ("바쁜 거 다 아니까"). 업무 100%면 눈치 상승 × (1 - busy)
   //   soothe = 눈치가 높을수록 수락하면 눈치가 더 많이 풀림 ("그래도 해 주네"). 눈치 100%면 relief + soothe
   busy: 0.3, soothe: 8,
+  // 협상 (가운데 버튼): 통할 확률은 사람마다 (cards.json people 의 deal). 통하면 일을 덜 받고 눈치는 조금만,
+  // 안 통하면 눈치가 바로 오르고 그 사람이 화난 얼굴로 더 세게 다시 묻는다 (짧은 제한시간, 버튼 둘뿐)
+  deal: {
+    work: 0.4,        // 통했을 때 받는 일 = 수락할 때 업무량 × 이 값
+    eye: 4,           // 통했을 때도 눈치는 조금 오름 (× 그 사람 눈치 배율)
+    fail: 8,          // 안 통하면 바로 오르는 눈치 (× 그 사람 눈치 배율)
+    wait: 0.9,        // 안 통한 뒤 화난 얼굴을 보여주고 다시 묻기까지 (초)
+    limit: 0.75,      // 다시 물을 때 제한시간 = 지금 제한시간 × 이 값
+    minLimit: 0.9,
+    no: 1.1,          // 협상이 안 통했는데 끝내 거절하면 눈치 상승 × 이 값
+  },
   // 오프닝 각본: 첫 부탁 몇 개는 사람·종류를 정해 둔다 (첫 30초 안에 대표까지 나와서 바로 긴장되게)
   openingLimit: 4.5, // 각본 부탁은 고르는 시간을 넉넉히 (읽으면서 공감하고 웃을 틈)
   opening: [
@@ -102,6 +113,8 @@ export function createGame() {
     // 지금 시각 (9.0 ~ 18.0)
     get hour() { return RULES.startHour + (RULES.endHour - RULES.startHour) * Math.min(1, s.t / RULES.length); },
     get limit() { return opened <= RULES.opening.length ? RULES.openingLimit : phase().limit; },   // opened 는 뽑을 때 올라감 → 각본 카드 3장 동안
+    // 협상이 안 통해 다시 물을 때 제한시간
+    get pressLimit() { return Math.max(RULES.deal.minLimit, phase().limit * RULES.deal.limit); },
     nextGap() { const [a, b] = phase().gap; return a + Math.random() * (b - a); },
 
     update(dt) {
@@ -150,6 +163,7 @@ export function createGame() {
         call: card.call || calls[Math.random() * calls.length | 0],
         no: card.no || type.no || DATA.types.half.no,
         yes: card.yes || type.yes || DATA.types.half.yes,
+        deal: card.deal === undefined ? (type.deal || null) : card.deal,   // 협상 버튼 문구 (없으면 버튼이 안 나옴)
         fx: { yes: { ...fx.yes, ...card.fx?.yes }, no: { ...fx.no, ...card.fx?.no } },
       };
     },
@@ -168,9 +182,15 @@ export function createGame() {
     // 이 선택이 지금 상태에서 게이지를 실제로 얼마나 움직이나 (인물 배율 + 엇갈림 보정 포함)
     effect(card, choice) {
       if (choice === 'timeout') return { work: DATA.timeout.work || 0, eye: DATA.timeout.eye || 0 };
-      const fx = card.fx[choice], w = card.person?.weight ?? {};
+      const w = card.person?.weight ?? {};
+      if (choice === 'deal') {
+        const yes = card.fx.yes;
+        return { work: Math.max(0, (yes.work || 0) * (w.work ?? 1) * RULES.deal.work), eye: RULES.deal.eye * (w.eye ?? 1) };
+      }
+      const fx = card.fx[choice];
       let work = (fx.work || 0) * (w.work ?? 1), eye = (fx.eye || 0) * (w.eye ?? 1);
       if (choice === 'no' && eye > 0) eye *= 1 - RULES.busy * s.work / 100;
+      if (choice === 'no' && card.pressed) eye *= RULES.deal.no;
       if (choice === 'yes' && card.type !== 'trap') eye -= (RULES.relief + RULES.soothe * s.eye / 100) * (w.eye ?? 1);
       return { work, eye };
     },
@@ -191,14 +211,34 @@ export function createGame() {
       return { power, heavy: power >= 1 && choice !== 'timeout', line: own || (list ? pickOne(list) : this.reactLine(card, choice)) };
     },
 
+    // 협상 시도: 통할 확률 = 그 사람의 deal. 반환 { ok, fx, line, press }
+    //   ok    = 통함 → fx 만큼 반영하고 끝 (line = 그 사람 한마디)
+    //   !ok   = 안 통함 → 눈치가 바로 오르고, line = 화난 한마디, press = 다시 물을 카드 (버튼 둘뿐, pressed)
+    failEye(card) { return RULES.deal.fail * (card.person?.weight?.eye ?? 1); },
+    deal(card) {
+      const chance = card.person?.deal ?? 0.5;
+      const ok = Math.random() < chance;
+      const fx = ok ? this.effect(card, 'deal') : { work: 0, eye: this.failEye(card) };
+      s.work = clamp(s.work + fx.work);
+      s.eye = clamp(s.eye + fx.eye);
+      s.asked++;
+      s.log.push({ id: card.id, type: card.type, level: card.level, text: card.text, who: card.who, choice: ok ? 'deal' : 'dealFail', hour: this.hour });
+      if (s.eye >= 100) s.fail = 'marked'; else if (s.work >= 100) s.fail = 'burnout';
+      const D = DATA.deal || {}, lines = k => D[k]?.[card.who] || D[k]?.팀장 || [''];
+      if (ok) return { ok, fx, line: pickOne(lines('ok')) };
+      return { ok, fx, line: pickOne(lines('angry')),
+        press: { ...card, text: pickOne(lines('press')), deal: null, pressed: true, no: D.buttons?.no || '그래도 안 됩니다', yes: D.buttons?.yes || '…하겠습니다' } };
+    },
+
     // 고른 결과 반영. choice = 'yes' | 'no' | 'timeout'
     // 반환값 = 실제로 움직인 양 (feel 에 그대로 넘기면 반응 세기가 맞음)
     answer(card, choice) {
       const fx = this.effect(card, choice);
       s.work = clamp(s.work + fx.work);
       s.eye = clamp(s.eye + fx.eye);
-      s.asked++; if (choice === 'no') s.refused++;
-      s.log.push({ id: card.id, type: card.type, level: card.level, text: card.text, who: card.who, choice, hour: this.hour });
+      if (choice === 'no') s.refused++;
+      if (card.pressed && s.log.length) s.log[s.log.length - 1].choice = choice;   // 협상 뒤 다시 물은 것: 같은 부탁 한 번으로 셈
+      else { s.asked++; s.log.push({ id: card.id, type: card.type, level: card.level, text: card.text, who: card.who, choice, hour: this.hour }); }
       // 100%에 닿으면 바로 확정 (반응을 보여주는 동안 업무량이 줄어도 번복되지 않게)
       if (s.eye >= 100) s.fail = 'marked'; else if (s.work >= 100) s.fail = 'burnout';
       return fx;

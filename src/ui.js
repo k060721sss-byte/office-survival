@@ -1,6 +1,7 @@
 // 화면 위 글자·버튼 (HANDOFF 6장)
 //   HUD : 왼쪽 위 시계 + 업무량/눈치 게이지 (바 + 퍼센트)
-//   ask : 마주봤을 때 말풍선(이름·소속·부탁·제한시간 바) + 아래 좌우 버튼 (왼쪽 거절 회색 / 오른쪽 수락 파랑, 위치·색 고정)
+//   ask : 마주봤을 때 말풍선(이름·소속·부탁·제한시간 바) + 아래 버튼 (왼쪽 거절 회색 / 가운데 협상 노랑 / 오른쪽 수락 파랑, 위치·색 고정)
+//         협상 버튼은 카드에 deal 문구가 있을 때만 (협상이 안 통해 다시 물을 땐 버튼 둘뿐)
 // 정답·오답 표시는 절대 없음 (HANDOFF 2-4): 고른 뒤 바뀌는 건 게이지뿐.
 
 const $ = id => document.getElementById(id);
@@ -74,25 +75,29 @@ export function createHud() {
 // onTick: 제한시간이 얼마 안 남았을 때 째깍 (효과음용)
 export function createAsk(onChoose, onTick) {
   const box = $('ask'), who = box.querySelector('.who'), text = box.querySelector('.text'), bar = box.querySelector('.time i');
-  const btns = $('choices'), bNo = $('bNo'), bYes = $('bYes');
+  const btns = $('choices'), bNo = $('bNo'), bYes = $('bYes'), bDeal = $('bDeal');
+  const button = { no: bNo, yes: bYes, deal: bDeal };
   let active = false, left = 0, limit = 1, age = 0, tickAt = 0;
 
   function choose(choice) {
     if (!active || (choice !== 'timeout' && age < 0.15)) return;   // 뜨자마자 실수로 눌리는 것 방지
+    if (choice === 'deal' && bDeal.hidden) return;
     active = false;
     btns.classList.add('done');
-    if (choice !== 'timeout') (choice === 'no' ? bNo : bYes).classList.add('picked');
+    if (choice !== 'timeout') button[choice].classList.add('picked');
     onChoose(choice);
   }
 
   bNo.addEventListener('click', () => choose('no'));
   bYes.addEventListener('click', () => choose('yes'));
+  bDeal.addEventListener('click', () => choose('deal'));
   addEventListener('keydown', e => {
     if (e.repeat) return;
     if (e.key === 'ArrowLeft') choose('no');
     else if (e.key === 'ArrowRight') choose('yes');
+    else if (e.key === 'ArrowDown' || e.key === 'ArrowUp') choose('deal');
   });
-  // 폰: 화면을 왼쪽/오른쪽으로 쓸어 넘겨도 고를 수 있음 (HANDOFF 5-1)
+  // 폰: 화면을 왼쪽/오른쪽으로 쓸어 넘겨도 고를 수 있음 (HANDOFF 5-1). 위로 쓸어 올리면 협상
   let swipe = null;
   addEventListener('pointerdown', e => { swipe = active && e.pointerType !== 'mouse' ? { id: e.pointerId, x: e.clientX, y: e.clientY } : null; });
   addEventListener('pointerup', e => {
@@ -100,6 +105,7 @@ export function createAsk(onChoose, onTick) {
     const dx = e.clientX - swipe.x, dy = e.clientY - swipe.y;
     swipe = null;
     if (Math.abs(dx) > 60 && Math.abs(dx) > Math.abs(dy) * 1.5) choose(dx < 0 ? 'no' : 'yes');
+    else if (dy < -60 && -dy > Math.abs(dx) * 1.5) choose('deal');
   });
   addEventListener('pointercancel', () => { swipe = null; });
 
@@ -110,7 +116,11 @@ export function createAsk(onChoose, onTick) {
       text.textContent = card.text;
       bNo.querySelector('.label').textContent = card.no;
       bYes.querySelector('.label').textContent = card.yes;
-      bNo.classList.remove('picked'); bYes.classList.remove('picked');
+      bDeal.hidden = !card.deal;
+      if (card.deal) bDeal.querySelector('.label').textContent = card.deal;
+      btns.classList.toggle('three', !!card.deal);
+      box.classList.toggle('press', !!card.pressed);
+      for (const b of [bNo, bYes, bDeal]) b.classList.remove('picked');
       btns.classList.remove('done');
       limit = left = seconds; age = 0; active = true;
       tickAt = Math.min(1.2, seconds * 0.6);

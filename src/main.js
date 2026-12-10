@@ -2,10 +2,11 @@ import * as THREE from 'three';
 import { buildOffice } from './scene/office.js';
 import { buildCast } from './scene/cast.js';
 import { buildFloor, DOOR } from './scene/floor.js';
-import { createLook } from './look.js';
+import { createLook, WHIP } from './look.js';
 import { createTalk } from './talk.js';
 import { optimizeScene } from './scene/optimize.js';
-import { createGame } from './game.js';
+import { createGame, RULES } from './game.js';
+import DATA from './cards.json';
 import { createHud, createAsk } from './ui.js';
 import { createEnding, ENDING } from './ending.js';
 import { createRank } from './rank.js';
@@ -73,32 +74,136 @@ let mode = 'title';
 let endIn = -1;       // 게이지가 꽉 찬 뒤 마지막 반응을 보여주고 엔딩으로 넘어가기까지
 const hud = createHud();
 const callUi = document.getElementById('call');
-const FLICKER = [[0.12, 0.17], [0.24, 0.3], [1.05, 1.12], [1.6, 1.63]];   // 거절 직후 조명이 뚝 꺼지는 구간 (초)
+const FLICKER = [];   // 거절 직후 조명이 뚝 꺼지는 구간 (초). 호러 느낌이라 뺌 (무서움은 정적·시선으로)
+// 거절하면 모두가 날 쳐다봄: 그 사람 표정이 썩음 → 사무실이 정적에 빠지고, 컷·컷·컷 동료들 얼굴(의자째 돌아보고 칸막이 위로 고개를 듦)
+// → 사무실 전체를 휙 훑음(전부 날 보고 있음) → 다시 그 사람 얼굴 바짝 → 그제야 한마디. 이 동안 근무 시계·게이지는 멈춤 (난이도 영향 X)
+export const STARE = {
+  first: 0.5,               // 거절 뒤 첫 컷까지 (초)
+  shots: 3, each: 0.3,      // 동료 얼굴 컷 개수·길이
+  frame: 0.9,               // 동료 얼굴 컷에 담기는 높이 (m). 멀수록 더 당김
+  pan: 0.85, panFov: 50,    // 사무실 훑기 (왼쪽 박 대리 자리 → 앞 칸막이 → 오른쪽 블록. 그 사람은 안 지나가게)
+  panFrom: new THREE.Vector3(-2.6, 1.35, 0.3), panTo: new THREE.Vector3(3.6, 1.3, -1.0),
+  back: 0.55,               // 다시 그 사람 얼굴 (줌 = WHIP.fov × back)
+  after: 1.0,               // 돌아온 뒤 한마디를 보여주는 시간
+};
+// 소름 뒤 웃음 한 박자: 장면이 끝나면 다들 아무 일 없었다는 듯 동시에 홱 돌아 타자, 가끔 사내 메신저 알림.
+// 그 사람은 가끔 아무렇지 않은 척 웃으며 한마디 (reacts 의 noSmile)
+export const AFTER = {
+  smile: 0.4,               // 다시 얼굴을 잡을 때 웃는 척할 확률
+  dm: { boss: 1, other: 0.6, delay: 0.7, show: 3.2, cool: 8 },   // 메신저: 대표·팀장 거절이면 늘, 나머지는 60%. 연달아 너무 자주 오지 않게 cool초
+};
+// 거절이 쌓이면 장면이 끝나도 계속 이쪽을 보고 있는 동료가 하나씩 늘어남
+export const GRUDGE = { every: 2, max: 4 };
+const stareLen = () => STARE.first + STARE.shots * STARE.each + STARE.pan + STARE.after;
 const REACT_HOLD = 0.8; // 고른 뒤 표정을 더 보여주는 시간 (초). 이 동안은 근무 시계·게이지가 멈춰 난이도엔 영향 없음
 let hold = 0;
 const FIRST_TALK = 2.5; // 출근 후 첫 부탁까지 (초). 짧게: 시작하자마자 바로 말 걸림
 let nextTalk = FIRST_TALK, card = null, hideAskIn = -1, forced = null;
+let pressIn = -1, pressCard = null;   // 협상이 안 통함 → 화난 얼굴을 잠깐 보여주고 더 세게 다시 물음
+let stare = null;                     // 거절 뒤 모두가 쳐다보는 장면 진행 상태
+let refusals = 0, dmAt = -99;
+const dmUi = document.getElementById('dm');
+const pick = list => list[Math.random() * list.length | 0];
+function showDm(who) {
+  const G = DATA.gossip; if (!G) return;
+  const now = simNow / 1000;
+  const chance = who === '대표' || who === '팀장' ? AFTER.dm.boss : AFTER.dm.other;
+  if (now - dmAt < AFTER.dm.cool || Math.random() > chance) return;
+  dmAt = now;
+  const own = G[who] || [], lines = [...own, ...own, ...G.any];    // 그 사람 얘기를 조금 더 자주
+  dmUi.querySelector('.from').textContent = pick(G.from);
+  dmUi.querySelector('.msg').textContent = pick(lines);
+  setTimeout(() => { if (mode !== 'play') return; dmUi.classList.add('on'); sound.ding(); }, AFTER.dm.delay * 1000);
+  setTimeout(() => dmUi.classList.remove('on'), (AFTER.dm.delay + AFTER.dm.show) * 1000);
+}
+const headAt = new THREE.Vector3();
 const sound = createSound(document.getElementById('bSound'));
 const ask = createAsk(choice => {
+  if (choice === 'deal') return negotiate();
   sound.play(choice);                                  // yes = 한숨, no = 도장 쾅, timeout = 삐
   if (choice !== 'yes') sound.play('stare', { delay: 0.3 });
   const moved = game.answer(card, choice);
   const feel = game.feel(card, choice, moved);                               // 눈치가 얼마나 오르내리나에 따라 표정 세기·한마디가 달라짐
-  const shown = game.react + REACT_HOLD;
-  refused = choice === 'no' ? feel.power : 0; refuseT = 0;
-  talk.react(choice, feel.line, shown, feel.power);              // 표정·한마디 → 잠시 뒤 돌아서 감
+  const no = choice === 'no';
+  const shown = no ? Math.max(game.react + REACT_HOLD, stareLen()) : game.react + REACT_HOLD;
+  refused = no ? feel.power : 0; refuseT = 0;
+  talk.react(choice, no ? null : feel.line, shown, feel.power);  // 표정·한마디 → 잠시 뒤 돌아서 감 (거절은 한마디를 모두가 쳐다본 뒤에)
+  if (no) {
+    stare = { t: 0, step: 0, line: feel.line, who: card.who, shots: pickStares() }; sound.hush(true);
+    if (++refusals % GRUDGE.every === 0 && floor.people.filter(p => p.watch).length < GRUDGE.max) {
+      const calm = floor.people.filter(p => !p.watch);
+      if (calm.length) pick(calm).watch = true;
+    }
+  }
   sound.mood(choice, feel.power, shown);                         // 표정에 깔리는 소리
   if (feel.heavy) { look.slam(choice); sound.slam(choice); }     // 큰 데미지: 줌 쾅·흔들림/눌림·낮은 쿵·화면 가장자리가 조여 듦
-  hold = game.ending ? 0 : REACT_HOLD;                           // 그동안 시계·게이지는 멈춤 (난이도는 그대로)
+  hold = game.ending ? 0 : shown - game.react;                   // 그동안 시계·게이지는 멈춤 (난이도는 그대로)
   if (game.ending) endIn = shown - 0.05;
   hideAskIn = 0.35;       // 고른 버튼을 잠깐 보여준 뒤 말풍선을 치움
 }, () => sound.play('tick'));
+// 협상: 통하면 일을 덜 받고 끝, 안 통하면 눈치가 바로 오르고 화난 얼굴로 더 세게 다시 물음 (버튼 둘, 짧은 제한시간)
+function negotiate() {
+  const r = game.deal(card);
+  hideAskIn = 0.35;
+  const shown = game.react + REACT_HOLD;
+  if (r.ok) {
+    sound.play('yes');
+    talk.react('yes', r.line, shown, 0.35);
+    sound.mood('yes', 0.35, shown);
+    hold = game.ending ? 0 : REACT_HOLD;
+    if (game.ending) endIn = shown - 0.05;
+    return;
+  }
+  sound.play('jolt'); look.slam('no'); sound.slam('no');
+  if (game.ending) {                       // 눈치가 꽉 참 → 다시 묻지도 않고 끝
+    refused = 1; refuseT = 0;
+    talk.react('no', r.line, shown, 1); sound.mood('no', 1, shown);
+    endIn = shown - 0.05;
+    return;
+  }
+  talk.press(r.line, 0.65);
+  pressCard = r.press; pressIn = RULES.deal.wait;
+}
+// 쳐다보는 장면에 쓸 동료 얼굴 몇 명 (무작위)
+function pickStares() {
+  const list = floor.people.filter(p => p.shot).sort(() => Math.random() - 0.5);
+  return list.slice(0, STARE.shots).map(p => p.head);
+}
+function runStare(dt) {
+  if (talk.state !== 'react') { stare = null; sound.hush(false); return; }
+  stare.t += dt;
+  const S = STARE, cuts = [];
+  for (let i = 0; i < S.shots; i++) cuts.push(S.first + i * S.each);
+  cuts.push(S.first + S.shots * S.each, S.first + S.shots * S.each + S.pan);
+  while (stare.step < cuts.length && stare.t >= cuts[stare.step]) {
+    const i = stare.step++;
+    if (i < S.shots) {
+      const h = stare.shots[i].getWorldPosition(headAt), d = Math.hypot(h.x, h.z - 0.45);
+      look.glance(h, THREE.MathUtils.radToDeg(2 * Math.atan(S.frame / 2 / d)), { roll: (i % 2 ? 1 : -1) * 0.07 });
+    }
+    else if (i === S.shots) look.glance(S.panFrom, S.panFov, { to: S.panTo, dur: S.pan, roll: 0.05 });
+    else {
+      const c = talk.caller;
+      if (c) look.cutTo(headAt.set(VISIT.spot.x, c.headY - 0.1, VISIT.spot.z), null, WHIP.fov * S.back);
+      const fake = DATA.reacts?.[stare.who]?.noSmile;
+      if (c && fake && Math.random() < AFTER.smile) { c.react?.('yes', 0.3); talk.say(pick(fake)); }   // 아무렇지 않은 척 웃음
+      else talk.say(stare.line);
+    }
+  }
+}
 talk.on('call', () => { sound.play('jolt'); sound.play('call', { delay: 0.08 }); });
 talk.on('face', () => {
   callUi.classList.remove('on'); callUi.classList.add('gone');   // 부름 자막 → 말풍선으로 바뀜
   ask.show(card, game.limit);
 });
-talk.on('leave', () => { nextTalk = game.nextGap(); });
+talk.on('leave', () => {
+  nextTalk = game.nextGap();
+  if (stare) {                             // 거절 장면 끝: 다들 동시에 홱 돌아 타자 → 메신저 알림
+    EYES.all = 0; EYES.snap = 0.9;
+    sound.typing(); showDm(stare.who);
+  }
+  stare = null; sound.hush(false);
+});
 let clockMin = -1;
 
 const portraits = makePortraits(renderer, cast);   // 결과 화면 동료 한 줄 평에 쓸 얼굴 (시작할 때 한 번 찍어 둠)
@@ -107,7 +212,7 @@ const rank = createRank();
 const ending = createEnding({ look, cam, canvas, cast, portraits, onCard: r => rank.offer(r) });
 
 function finish(kind) {
-  mode = 'end'; endIn = -1; hideAskIn = -1;
+  mode = 'end'; endIn = -1; hideAskIn = -1; pressIn = -1; stare = null; dmUi.classList.remove('on');
   ask.hide(); talk.reset(); hideHint();
   ending.start(game.result(kind));
   sound.stop(); sound.room(false);
@@ -120,7 +225,8 @@ function start() {
   ending.reset(); rank.reset(); talk.reset(); ask.hide(); look.reset();
   sound.unlock(); sound.stop(); sound.room(true);
   game = createGame(); card = null; forced = null; hud.reset();
-  nextTalk = FIRST_TALK; endIn = hideAskIn = -1; dread = 0; refused = 0; hold = 0; slam = 0;
+  nextTalk = FIRST_TALK; endIn = hideAskIn = pressIn = -1; stare = null;
+  refusals = 0; dmAt = -99; floor.people.forEach(p => { p.watch = false; }); dmUi.classList.remove('on'); dread = 0; refused = 0; hold = 0; slam = 0;
   mode = 'play';
   document.body.classList.remove('title');
   document.getElementById('title').hidden = true;
@@ -186,6 +292,12 @@ function tick(dt) {
   sound.heart(mode === 'play' ? Math.max(game.work, game.eye) / 100 : 0);   // 게이지 60%부터 심장박동, 찰수록 빨라짐
   ask.update(dt);
   if (hideAskIn >= 0 && (hideAskIn -= dt) < 0) ask.hide();
+  if (pressIn >= 0 && (pressIn -= dt) < 0 && mode === 'play' && talk.state === 'face') {
+    card = pressCard; sound.play('call');
+    callUi.classList.remove('on'); callUi.classList.add('gone');   // 화난 한마디 → 더 세게 묻는 말풍선으로
+    ask.show(card, game.pressLimit);
+  }
+  if (stare) runStare(dt);
   hud.update(game.hour, game.work, game.eye);
   const min = Math.floor(game.hour * 60);
   if (min !== clockMin) { clockMin = min; floor.clock.set(game.hour); }
@@ -216,6 +328,7 @@ function tick(dt) {
   const rf = talk.state === 'react' ? refused : 0;
   if (talk.state === 'react') refuseT += dt; else refused = 0;
   EYES.all += ((rf ? 1 : 0) - EYES.all) * Math.min(1, dt * (rf ? 6 : 1.5));
+  if (EYES.snap > 0) { EYES.snap -= dt; EYES.all = 0; }
   const flick = rf && FLICKER.some(([a, b]) => refuseT >= a && refuseT < b) ? 1 - 0.75 * rf : 1;
   office.lights.key.intensity *= flick * (1 - 0.35 * rf);
   office.lights.fill.intensity *= flick * (1 - 0.35 * rf);
@@ -244,7 +357,7 @@ function frame(now) {
 }
 // 개발 중 확인용 (빌드에는 안 들어감): 콘솔에서 __dev.start() 출근, __dev.call() 또는 __dev.call('대리') 로 바로 말 걸기, __dev.end('marked'|'burnout'|'success') 엔딩,
 // __dev.step(초) 로 시간 빨리 감기, __dev.paused = true 로 멈춤
-if (import.meta.env.DEV) window.__dev = { sound, talk, look, cast, get game() { return game; }, start, end: finish, get mode() { return mode; }, renderer, scene, showPerfTip, call: (who) => { forced = who || null; nextTalk = 0; },
+if (import.meta.env.DEV) window.__dev = { sound, talk, look, cast, floor, STARE, get game() { return game; }, start, end: finish, get mode() { return mode; }, renderer, scene, showPerfTip, call: (who) => { forced = who || null; nextTalk = 0; },
   step: (sec) => { for (let i = 0; i < sec * 60; i++) tick(1 / 60); renderer.shadowMap.needsUpdate = true; renderer.render(scene, cam); ending.afterRender(); },
   get res() { return { pixelRatio, slowAvg: +slowAvg.toFixed(1) }; } };
 renderer.compile(scene, cam);   // 숨어 있는 인물까지 미리 준비 → 처음 나타나는 순간 끊기지 않게

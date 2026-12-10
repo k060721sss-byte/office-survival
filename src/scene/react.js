@@ -25,10 +25,10 @@ export const FEEL = {
   // 아래는 STYLES 값에 곱하는 세기 (1 = 대놓고 무서움)
   scale: { grin: 0.5, shadow: 0.3, pin: 0.35, flush: 0.35, lunge: 0.65, hz: 0.85 },
   wide: 0.55,      // 눈 부릅뜨는 정도 (squint 음수에 곱함)
-  // 거절은 더 섬뜩하게 (사용자 요청): 거절 때만 위 scale·wide 대신 이 값
-  noScale: { grin: 0.8, shadow: 1, pin: 1, flush: 0.8, lunge: 1.25, hz: 1.15 },
-  noWide: 1,
-  noOff: 1.15,     // 거절 때 얼굴 어긋남
+  // 거절: 호러 얼굴이 아니라 "현실에서 저러면 소름" 수준 (사용자 확정: 무서움은 얼굴보다 상황에서). 거절 때만 위 scale·wide 대신 이 값
+  noScale: { grin: 0.6, shadow: 0.55, pin: 0.45, flush: 0.6, lunge: 1, hz: 1 },
+  noWide: 0.8,
+  noOff: 0.6,      // 거절 때 얼굴 어긋남
 };
 
 const ease = (t, a, b) => { const x = Math.max(0, Math.min(1, (t - a) / (b - a))); return x * x * (3 - 2 * x); };
@@ -50,10 +50,10 @@ export const STYLES = {
   // 대표: 거절 → 그늘진 얼굴로 미동 없이 응시하며 서서히 다가옴 / 수락 → 눈은 그대로인데 입만 천천히 길게 웃음
   ceo: {
     // 거절 → 웃음기 하나 없이 미동도 않고 응시, 눈이 서서히 새까맣게 차오르며 얼굴이 천천히 다가옴. 끝에 입꼬리만 비죽
+    // 거절 → 웃음기 없이 미동도 않고 한참 응시하다가, 끝에 입꼬리만 살짝 비죽 (화내지 않아서 더 소름)
     no: t => {
-      const k = ease(t, 0, 0.3), slow = ease(t, 0.2, 2.3), late = ease(t, 1.3, 2.2);
-      return { browIn: 0.35 * k, smile: -0.5 * k + 0.75 * late, squint: -0.9 * k, pin: k * (1 - slow), void: slow, shadow: k,
-        hx: 0.24 * k, hz: glitch(t, 0.18, 0.12, 0.9, 1), lunge: 0.16 * slow, stretch: 0.5 * slow };
+      const k = ease(t, 0, 0.3), late = ease(t, 1.4, 2.2);
+      return { browIn: 0.25 * k, smile: -0.35 * k + 0.6 * late, squint: -0.5 * k + 0.2 * late, shadow: 0.6 * k, hx: 0.12 * k, lunge: 0.06 * ease(t, 0.2, 2.2) };
     },
     yes: t => {
       const k = ease(t, 0.15, 1.4);
@@ -69,12 +69,10 @@ export const STYLES = {
   // 박 대리: 거절 → 표정이 싹 사라지고 고개가 천천히 옆으로 꺾임 / 수락 → 눈 크게 뜬 채 입만 웃으며 엄지척
   daeri: {
     // 거절 → 표정이 싹 지워지고, 목이 사람이 꺾일 수 없는 데까지 뚝뚝 끊기며 옆으로 꺾임. 꺾인 채 계속 응시
+    // 거절 → 웃던 얼굴이 싹 지워지고, 고개를 살짝 갸웃한 채 말없이 쳐다봄
     no: t => {
-      const k = pop(t, 0.12), snap = Math.min(1, Math.floor(ease(t, 0.25, 1.4) * 5) / 4);   // 네 번에 나눠 뚝, 뚝
-      return {
-        squint: -1 * k, cheek: -0.4 * k, pin: k, void: 0.55 * ease(t, 0.8, 1.8), shadow: k, smile: -0.1 * k, browUp: 0.2 * k,
-        hz: -0.95 * snap + twitch(t, 1.6, 0.2) + glitch(t, 0.12, 0.15, 1.5, 2), hx: 0.12 * snap, lunge: 0.1 * snap,
-      };
+      const k = pop(t, 0.12), tilt = ease(t, 0.3, 1);
+      return { squint: -0.5 * k, cheek: -0.2 * k, shadow: 0.5 * k, smile: -0.15 * k, browUp: 0.25 * k, hz: -0.22 * tilt, hx: 0.06 * tilt, lunge: 0.04 * tilt };
     },
     yes: t => {
       const k = ease(t, 0, 0.9);
@@ -90,12 +88,10 @@ export const STYLES = {
   // 인턴: 거절 → 고개를 떨군 채 눈만 치켜뜸, 입이 벌어진 채 굳음 / 수락 → 점점 커지는 과한 웃음으로 바짝 다가옴
   intern: {
     // 거절 → 고개를 떨군 채 눈만 치켜뜨고, 입이 턱이 빠진 듯 점점 크게 벌어짐. 얼굴이 아래로 늘어지며 부들부들
+    // 거절 → 고개를 떨군 채 눈만 치켜뜨고 입을 꾹 (울먹)
     no: t => {
-      const k = ease(t, 0, 0.35), slow = ease(t, 0.3, 2.1);
-      return {
-        browIn: -0.8 * k, smile: -0.9 * k, open: 0.3 * k + 1.5 * slow, squint: -k, cheek: -0.4 * k, pin: k, void: 0.7 * ease(t, 0.6, 2), shadow: k,
-        hx: 0.36 * slow, hz: 0.16 * slow + quake(t, 0.04) + glitch(t, 0.1, 0.18, 0.6, 3), lunge: 0.09 * slow, stretch: 0.8 * slow,
-      };
+      const k = ease(t, 0, 0.35), slow = ease(t, 0.3, 1.8);
+      return { browIn: -0.8 * k, smile: -0.6 * k, pout: 0.6 * slow, squint: -0.4 * k, shadow: 0.4 * k, hx: 0.3 * slow, hz: 0.08 * slow + quake(t, 0.015) };
     },
     yes: t => {
       const k = ease(t, 0.05, 1.3);
@@ -113,13 +109,10 @@ export const STYLES = {
   // 김 팀장: 거절 → 이를 악물고 눈을 부릅뜬 채 들이밂 / 수락 → 이를 전부 드러내며 천천히 씩
   boss: {
     // 거절 → 이를 으스러지게 악물고 눈을 부릅뜬 채, 고개가 경련하듯 튀며 코앞까지 들이밂
+    // 거절 → 이를 악물고 눈을 부릅뜬 채 노려보며 한 걸음 들이밂, 얼굴이 벌게짐
     no: t => {
       const k = pop(t), slow = ease(t, 0.1, 1.8);
-      return {
-        browIn: 1.35 * k, smile: -0.9 * k, grit: k, squint: -k, pin: k, void: 0.3 * slow, shadow: k, flush: 1.1 * slow,
-        hx: 0.2 * k + glitch(t, 0.12, 0.2, 0.4, 4), hz: quake(t, 0.08) + twitch(t, 1.1, 0.2) + glitch(t, 0.22, 0.22, 0.4, 5),
-        lunge: 0.06 * k + 0.12 * slow, stretch: 0.25 * slow,
-      };
+      return { browIn: 1.1 * k, smile: -0.7 * k, grit: k, squint: -0.6 * k, shadow: 0.6 * k, flush: 0.8 * slow, hx: 0.12 * k, hz: quake(t, 0.03), lunge: 0.05 * k + 0.06 * slow };
     },
     yes: t => {
       const k = ease(t, 0.1, 1.5);
@@ -140,56 +133,33 @@ export const STYLES = {
 };
 
 // 거절 반응 추가 조합. 거절할 때마다 STYLES.no 와 아래 것들 중 하나가 무작위로 나옴 (같은 사람이면 직전 것은 피함)
+// 전부 "현실에서 있을 법한" 표정: 웃다가 정색, 헛웃음, 한숨, 눈 피하기. 기괴한 얼굴 변형(흰자만·세로 동공·충혈 등)은 쓰지 않음
 const FAKE = { smile: 0.7, cheek: 0.6, squint: 0.25, browUp: 0.35, off: 0 };   // 웃는 척 (멀쩡한 얼굴)
+const blank = (t, from) => ({ smile: -0.1, squint: -0.45 * pop(t - from, 0.1), shadow: 0.5, browIn: 0.1 });   // 한 프레임에 정색
 export const NO_MORE = {
   ceo: [
-    // 허허 웃다가 한 프레임에 정색 → 한쪽 눈만 천천히 부풀어 오름
-    t => t < 0.55 ? { ...FAKE, hx: -0.05 } : {
-      smile: -0.15, squint: -1, pin: 1, shadow: 1, browIn: 0.2, swell: ease(t, 0.7, 2), hx: 0.16, lunge: 0.06 * ease(t, 0.55, 2),
-    },
-    // 눈동자가 위로 뒤집혀 흰자만 남은 채, 입만 천천히 웃음
-    t => {
-      const k = ease(t, 0, 0.3), r = ease(t, 0.35, 1.1);
-      return { squint: -0.6 * k, roll: r, smile: 0.4 * r, grin: 0.6 * ease(t, 0.9, 1.8), shadow: k, hx: 0.28 * k,
-        lunge: 0.12 * ease(t, 0.3, 2), stretch: 0.35 * r, hz: glitch(t, 0.12, 0.12, 0.8, 8) };
-    },
+    // 허허 웃다가 한 프레임에 정색, 그대로 응시
+    t => t < 0.6 ? { ...FAKE, hx: -0.05 } : { ...blank(t, 0.6), hx: 0.1, lunge: 0.05 * ease(t, 0.6, 2) },
+    // 어이없다는 듯 코웃음 → 고개를 천천히 돌려 외면
+    t => ({ smile: 0.3 * bump(t, 0, 0.7) - 0.2 * ease(t, 0.7, 1), browUp: 0.3, squint: 0.3, hy: 0.35 * ease(t, 0.6, 1.6), hx: -0.05, shadow: 0.4 }),
   ],
   boss: [
-    // 눈이 시뻘겋게 충혈되며 이를 악묾. 얼굴 그림이 영상 깨지듯 지직
-    t => {
-      const k = pop(t), slow = ease(t, 0.1, 1.6);
-      return { browIn: 1.2 * k, grit: k, smile: -0.8 * k, squint: -k, pin: k, blood: ease(t, 0, 0.8), shadow: 0.8 * k, flush: 0.9 * slow,
-        smear: Math.abs(glitch(t, 1, 0.45, 0.25, 6)), hz: quake(t, 0.06), lunge: 0.04 * k + 0.1 * slow };
-    },
-    // 이 악물고 노려보다가 갑자기 눈 부릅뜬 채 활짝 웃음 (눈썹은 화난 그대로)
-    t => t < 0.7
-      ? { browIn: 1.3 * pop(t), grit: 1, smile: -0.9, squint: -1, pin: 1, shadow: 0.9, flush: 0.6, hz: quake(t, 0.06), off: 0.5 }
-      : { grin: 1.1, smile: 1.1, squint: -1, pin: 1, blood: 0.7, browIn: 0.7, shadow: 0.9, lunge: 0.14, hz: 0.15 + twitch(t, 1.4, -0.15) },
+    // "허…" 헛웃음 → 고개를 뒤로 젖히며 한숨
+    t => ({ smile: 0.35 * bump(t, 0, 0.8), open: 0.45 * bump(t, 0.6, 1.6), browIn: -0.4, browUp: 0.5, squint: 0.2, hx: -0.18 * bump(t, 0.5, 1.8), hz: 0.08, flush: 0.4 * ease(t, 0, 1.2) }),
+    // 웃으며 듣다가 한 프레임에 정색 → 노려봄
+    t => t < 0.55 ? { ...FAKE, smile: 0.9 } : { ...blank(t, 0.55), browIn: 0.9, grit: 0.6, flush: 0.5, lunge: 0.06 },
   ],
   daeri: [
-    // 고개를 살짝 꺾은 채 눈동자가 뒤집혀 흰자만. 사이사이 찰나에 찢어진 웃음
-    t => (flash(t, 1.04) || flash(t, 1.69))
-      ? { grin: 1.3, smile: 1.2, squint: -1, pin: 1, void: 0.8, shadow: 1, hz: -0.45, lunge: 0.12, off: 1.3 }
-      : { squint: -0.8 * pop(t, 0.12), roll: ease(t, 0.3, 0.9), shadow: 1, smile: -0.1, hz: -0.45 * ease(t, 0.2, 0.8), hx: 0.08, lunge: 0.08 * ease(t, 0.2, 1.5) },
-    // 눈을 크게 뜬 채 동공이 짐승처럼 세로로 찢어지고, 입은 살짝 흐뭇
-    t => {
-      const k = ease(t, 0, 0.25);
-      return { squint: -0.7 * k, cheek: 0.9 * k, smile: 0.35 * k, slit: ease(t, 0.2, 0.8), blood: 0.35 * k, shadow: 0.8 * k, browUp: 0.5 * k,
-        hx: 0.1 * k, hz: -0.15 * k + glitch(t, 0.12, 0.15, 0.6, 9), lunge: 0.1 * ease(t, 0.2, 2), off: 0.5 };
-    },
+    // 해맑게 웃다가 한 프레임에 정색
+    t => t < 0.5 ? { ...FAKE, smile: 0.85, browUp: 0.6, hz: 0.1 } : { ...blank(t, 0.5), hz: -0.12 },
+    // 입은 웃는데 눈은 안 웃음 ("아~ 네네~")
+    t => { const k = ease(t, 0, 0.3); return { smile: 0.55 * k, cheek: -0.2 * k, squint: -0.35 * k, shadow: 0.4 * k, hz: 0.12 * k, hx: 0.05 * k }; },
   ],
   intern: [
-    // 반달눈으로 웃는데 입은 턱 빠진 듯 벌어지고, 한쪽 눈이 줄줄 흘러내렸다가 뚝 제자리로
-    t => {
-      const k = ease(t, 0, 0.3), sl = t < 1.6 ? ease(t, 0.3, 1.5) : t < 1.75 ? 0 : 0.6 * ease(t, 1.75, 2.6);
-      return { cheek: 1.2 * k, squint: 0.35 * k, open: 0.9 * ease(t, 0.2, 1.6), smile: 0.2 * k, slide: sl, shadow: 0.8 * k, browIn: -0.6 * k,
-        hx: 0.2 * k, hz: 0.12 * k + quake(t, 0.03), stretch: 0.5 * ease(t, 0.3, 1.8) };
-    },
-    // 해맑게 웃다가 한 프레임에 정색 → 한쪽 눈이 부풀고 얼굴이 지직거림
-    t => t < 0.5 ? { ...FAKE, smile: 0.85, browUp: 0.6, hz: 0.1 } : {
-      smile: -0.2, squint: -1, pin: 1, void: 0.5 * ease(t, 0.8, 2), swell: ease(t, 0.6, 1.8), shadow: 1,
-      smear: Math.abs(glitch(t, 0.8, 0.3, 0.6, 7)), hx: 0.25, lunge: 0.1 * ease(t, 0.5, 2),
-    },
+    // 해맑게 웃다가 한 프레임에 굳음
+    t => t < 0.5 ? { ...FAKE, smile: 0.85, browUp: 0.6, hz: 0.1 } : { ...blank(t, 0.5), browIn: -0.5, pout: 0.3 },
+    // 시선을 피하며 입술을 깨묾
+    t => { const k = ease(t, 0, 0.4); return { browIn: -0.7 * k, smile: -0.4 * k, pout: 0.5 * k, hy: -0.3 * ease(t, 0.3, 1), hx: 0.2 * k, squint: 0.2 * k }; },
   ],
 };
 

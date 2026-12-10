@@ -30,8 +30,10 @@
 <div class="ask" id="ask" role="dialog" aria-live="assertive"><span class="who"></span><p class="text"></p><span class="time"><i></i></span></div>
 <div class="choices" id="choices">
   <button type="button" class="no" id="bNo"><kbd>←</kbd><span class="label">안 하겠습니다</span></button>
+  <button type="button" class="deal" id="bDeal" hidden><span class="label">내일 해도 될까요?</span><kbd>↓</kbd></button>
   <button type="button" class="yes" id="bYes"><span class="label">하겠습니다</span><kbd>→</kbd></button>
 </div>
+<div class="dm" id="dm" role="status" aria-live="polite"><b class="app">사내 메신저</b><span class="from"></span><span class="msg"></span></div>
 <div class="perf gone" id="perfTip" role="status"><b>화면이 뚝뚝 끊긴다면</b>브라우저 설정 → 시스템 → <em>‘가능한 경우 그래픽 가속 사용’</em> 켜고 다시 실행해 보세요</div>
 <div class="hint" id="hint">마우스를 좌우로 움직여 둘러보기</div>
 <div class="exit-light" id="exitLight" aria-hidden="true"></div>
@@ -41,6 +43,7 @@
   <p>갑자기 말 거는 사람들의 부탁을 골라 가며<br>18시 칼퇴까지 5분을 버티세요.</p>
   <div class="keys" aria-label="조작">
     <span class="no"><kbd>←</kbd> 거절</span>
+    <span class="deal">협상 <kbd>↓</kbd></span>
     <span class="yes">수락 <kbd>→</kbd></span>
   </div>
   <button type="button" class="go" id="bStart">출근하기</button>

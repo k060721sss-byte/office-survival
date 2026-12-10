@@ -7,7 +7,9 @@ import { M, box, cyl, sph, add, seeded } from './helpers.js';
 const Y = new THREE.Vector3(0, 1, 0);
 
 // 눈치 분위기: u(0~1)가 오를수록 동료들이 자꾸 이쪽(내 자리)을 힐끔거리고 쳐다봄. main.js 가 매 프레임 u 를 정함
-export const EYES = { u: 0, all: 0, pos: new THREE.Vector3(0, 1.15, 0.1) };
+export const EYES = { u: 0, all: 0, snap: 0, pos: new THREE.Vector3(0, 1.15, 0.1) };   // snap > 0 이면 다들 홱 제자리로 (거절 장면 끝, 아무 일 없었다는 듯)
+// 거절하면(EYES.all) 고개만 돌리는 게 아니라 의자째 홱 돌아 나를 정면으로 보고, 칸막이 뒤 사람(peek)은 몸을 일으켜 칸막이 위로 쳐다봄
+export const STARE_POSE = { head: 1.1, rise: 0.28 };
 const aim = new THREE.Vector3();
 // root 기준 "앞(-z)"에서 몇 라디안 돌려야 내 자리가 보이는지
 function toward(root, max) {
@@ -101,9 +103,19 @@ export function seatedPerson(parent, o) {
   // 가만히 있으면 마네킹 같아서: 타자 ↔ 잠깐 쉬기(기대기·두리번)를 번갈아 함
   let mode = 'type', timer = 2 + rnd() * 6, ph = rnd() * 10;
   let lean = 0, look = 0, lookT = 0;
+  const baseRot = root.rotation.y, bodyY = body.position.y;
+  let turn = null, swivel = 0, rise = 0;      // turn = 나를 정면으로 보려면 돌아야 하는 각 (처음 한 번 계산: 사람·내 자리 둘 다 고정)
   return {
-    root,
+    root, head, shot: !!o.shot,    // shot = 거절 뒤 얼굴 컷에 나오는 사람 (내 자리에서 안 가리는 자리)
+    watch: false,                  // 거절이 쌓이면 몇 명은 장면이 끝나도 계속 이쪽을 보고 있음 (main.js GRUDGE)
     update(dt, t) {
+      if (turn === null) turn = toward(root, Math.PI);
+      const all = Math.max(EYES.all, this.watch ? 0.8 : 0), fast = EYES.snap > 0 && !this.watch;
+      const sw = Math.sign(turn) * Math.max(0, Math.abs(turn) - STARE_POSE.head) * all;   // 고개로 못 돌리는 만큼 의자째
+      swivel += (sw - swivel) * Math.min(1, dt * (fast ? 16 : all > 0.5 ? 8 : 2));
+      root.rotation.y = baseRot + swivel;
+      rise += ((o.peek ? STARE_POSE.rise : 0) * all - rise) * Math.min(1, dt * (fast ? 16 : all > 0.5 ? 7 : 2));
+      body.position.y = bodyY + rise;
       timer -= dt;
       if (timer < 0) {
         mode = mode === 'type' ? (rnd() < EYES.u * 0.85 ? 'stare' : rnd() < 0.5 ? 'lean' : 'look') : 'type';   // 눈치가 높을수록 자주 쳐다봄
@@ -112,9 +124,10 @@ export function seatedPerson(parent, o) {
       }
       const tl = mode === 'lean' ? -0.12 : 0.06;           // + = 모니터 쪽으로 숙임
       let tk = mode === 'stare' ? toward(root, 1.5) : mode === 'look' ? lookT : Math.sin(t * 0.4 + ph) * 0.06;
-      if (EYES.all) tk += (toward(root, 1.5) - tk) * EYES.all;   // 거절하면 사무실 사람들이 일제히 돌아봄
+      if (all) tk += (toward(root, 1.5) - tk) * all;   // 거절하면 사무실 사람들이 일제히 돌아봄
       lean += (tl - lean) * Math.min(1, dt * 2.5);
-      look += (tk - look) * Math.min(1, dt * (EYES.all > 0.5 ? 9 : 3));
+      look += (tk - look) * Math.min(1, dt * (fast ? 18 : all > 0.5 ? 9 : 3));
+      if (fast) { mode = 'type'; timer = Math.max(timer, 3); }        // 홱 돌아서 바로 타자
       body.rotation.x = -lean;
       head.rotation.y = look; head.rotation.x = mode === 'type' ? -0.03 : mode === 'stare' ? 0.02 : 0.05;
       const typing = mode === 'type' ? 1 : mode === 'stare' ? 0.2 : 0;

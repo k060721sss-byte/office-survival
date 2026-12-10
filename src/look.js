@@ -135,6 +135,20 @@ export function createLook(cam, canvas) {
       tween({ ...s, fov: fit(fov), roll: WHIP.roll }, CUT.settle, x => 1 - (1 - x) ** 3, done);
     },
 
+    // 거절 뒤 "모두가 날 본다" 장면: 컷으로 point 를 바로 봄 (망원 줌 fov). to 를 주면 dur 초 동안 거기로 천천히 훑음
+    glance(point, fov, { to = null, dur = 0, roll = 0 } = {}) {
+      locked = true; drag = null; anim = null; pun = 0;
+      const aimOf = p => { dir.subVectors(p, NECK); dir.y += WHIP.sink;
+        return { yaw: Math.atan2(-dir.x, -dir.z), pitch: Math.atan2(dir.y, Math.hypot(dir.x, dir.z)) - BASE_PITCH }; };
+      const a = aimOf(point);
+      Object.assign(s, { yaw: a.yaw, pitch: a.pitch, fov: fit(fov), roll });     // 컷이라 각을 감을 필요 없음
+      cutFrame = true; shake = reduce ? 0 : CUT.shake * 0.5;
+      if (to) {
+        const b = aimOf(to);   // atan2 값 그대로 (-π~π): 내 앞쪽을 지나며 훑음 (등 뒤로 돌지 않게)
+        tween({ ...s, yaw: b.yaw, pitch: b.pitch, roll: -roll }, dur, easeInOut);
+      }
+    },
+
     // 반응하는 동안 화면이 천천히 조여 듦 (수락·거절 똑같이. 색 번쩍임 없음: HANDOFF 2-4)
     jolt(kind) {
       if (reduce || !locked || (kind !== 'yes' && kind !== 'no')) return;

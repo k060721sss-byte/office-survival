@@ -156,10 +156,6 @@ export function createSound(button) {
           g.gain.setValueAtTime(0, now); g.gain.linearRampToValueAtTime(bv, now + 1.1); g.gain.linearRampToValueAtTime(0, now + 1.5);
           n.connect(bp).connect(g).connect(out); n.start(now); n.stop(now + 1.6);
           playing.add(n); n.onended = () => playing.delete(n);
-          for (const [a, b] of [[0.12, 0.17], [0.24, 0.3]]) {           // 조명 깜빡임(main.js FLICKER)에 맞춘 지직
-            const z = tone('square', 60, now - 0.12 + a, now - 0.12 + b, 0.1 * power);
-            z.setValueAtTime(0.1 * power, now - 0.12 + a); z.setValueAtTime(0, now - 0.12 + b);
-          }
         }
       }
     },
@@ -207,6 +203,27 @@ export function createSound(button) {
         if (room !== 'wanted') { room.gain.gain.setTargetAtTime(0, ctx.currentTime, 0.4); room.src.stop(ctx.currentTime + 2); }
         room = null;
       }
+    },
+    // 사내 메신저 알림음 "띠링" (합성)
+    ding(delay = 0) {
+      if (!ctx || muted) return;
+      const t0 = ctx.currentTime + delay;
+      [[1318.5, 0], [1760, 0.09]].forEach(([f, d]) => {
+        const o = ctx.createOscillator(), g = ctx.createGain();
+        o.type = 'sine'; o.frequency.value = f;
+        g.gain.setValueAtTime(0, t0 + d); g.gain.linearRampToValueAtTime(0.16, t0 + d + 0.01); g.gain.exponentialRampToValueAtTime(0.001, t0 + d + 0.35);
+        o.connect(g).connect(master); o.start(t0 + d); o.stop(t0 + d + 0.4);
+      });
+    },
+    // 다 같이 동시에 타자를 다시 치기 시작 (타닥타닥 몰아서)
+    typing(seconds = 1.4) {
+      if (!ctx || muted || !buffers.key) return;
+      for (let t = 0; t < seconds; t += 0.035 + Math.random() * 0.06) this.play('key', { delay: t, rate: 0.85 + Math.random() * 0.35, volume: 1.4 + Math.random() * 1.2 });
+    },
+    // 사무실이 정적에 빠짐 (on) / 다시 웅성거림. 거절하면 모두가 쳐다보는 동안
+    hush(on) {
+      if (!ctx || !room || room === 'wanted') return;
+      room.gain.gain.setTargetAtTime(on ? 0 : (SOUND.vol.room ?? 1), ctx.currentTime, on ? 0.02 : 0.7);
     },
     // 울리는 중이거나 예약된 효과음을 모두 끊음
     stop() { for (const src of playing) src.stop(); playing.clear(); beatAt = 0; },

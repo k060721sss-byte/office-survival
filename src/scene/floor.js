@@ -221,30 +221,30 @@ export function buildFloor(scene) {
 
   // A열 (내 줄): 박 대리(바로 왼쪽), 그 옆 동료
   P(workstation(scene, { x: -2.15, z: 0.45, seed: 2, screens, screen: 1,
-    person: { skin: skin[2], hair: 0x2a1c16, hairStyle: 'bob', shirt: 0xa89880, pants: 0x3a3a40, build: 0.92 } }));   // 박 대리 (가디건)
+    person: { skin: skin[2], hair: 0x2a1c16, hairStyle: 'bob', shirt: 0xa89880, pants: 0x3a3a40, build: 0.92, peek: true, shot: true } }));   // 박 대리 (가디건)
   P(workstation(scene, { x: -4.3, z: 0.45, seed: 3, screens,
-    person: { skin: skin[0], hair: 0x1b1612, hairStyle: 'short', shirt: 0x2e3a52, build: 1.08 } }));
+    person: { skin: skin[0], hair: 0x1b1612, hairStyle: 'short', shirt: 0x2e3a52, build: 1.08, peek: true } }));
   // B열 (칸막이 너머, 창가 쪽)
   P(workstation(scene, { x: 0, z: -1.75, seed: 4, screens, screen: 2,
-    person: { skin: skin[1], hair: 0x3a281c, hairStyle: 'pony', shirt: 0xe9e6e0, build: 0.9 } }));
+    person: { skin: skin[1], hair: 0x3a281c, hairStyle: 'pony', shirt: 0xe9e6e0, build: 0.9, peek: true } }));
   workstation(scene, { x: -2.15, z: -1.75, seed: 5, screens });                                                         // 빈자리
   P(workstation(scene, { x: -4.3, z: -1.75, seed: 6, screens, screen: 0,
-    person: { skin: skin[3], hair: 0x5a534c, hairStyle: 'thin', shirt: 0x6d6f74, build: 1.12 } }));
+    person: { skin: skin[3], hair: 0x5a534c, hairStyle: 'thin', shirt: 0x6d6f74, build: 1.12, peek: true } }));
   partition(scene, 'x', -5.4, 1.05, -0.75, 1.31);    // A열 앞 (내 앞 칸막이 포함)
   partition(scene, 'x', -5.4, 1.05, -2.95, 1.31);    // B열 앞
   for (const px of [-1.05, -3.2, -5.4]) { partition(scene, 'z', -0.75, 0.35, px, 1.2); partition(scene, 'z', -2.95, -1.85, px, 1.2); }
 
   // 오른쪽 블록: 책상이 오른쪽 벽을 향함 → 내 쪽에선 등이 보임
   const R1 = [
-    { skin: skin[0], hair: 0x16110e, hairStyle: 'short', shirt: 0x9fb6cf, build: 1.0 },
+    { skin: skin[0], hair: 0x16110e, hairStyle: 'short', shirt: 0x9fb6cf, build: 1.0, shot: true },
     { skin: skin[2], hair: 0x241813, hairStyle: 'long', shirt: 0x26272b, build: 0.9 },
     null,
-    { skin: skin[4], hair: 0x1d1714, hairStyle: 'short', shirt: 0x5b2f36, build: 1.1, glasses: true },
+    { skin: skin[4], hair: 0x1d1714, hairStyle: 'short', shirt: 0x5b2f36, build: 1.1, glasses: true, shot: true },
   ];
   const R2 = [
-    { skin: skin[1], hair: 0x6b4a32, hairStyle: 'bob', shirt: 0xd9d0c2, build: 0.9 },
-    { skin: skin[3], hair: 0x201a16, hairStyle: 'short', shirt: 0x4f5d6e, build: 1.05, glasses: true },
-    { skin: skin[0], hair: 0x8a8178, hairStyle: 'thin', shirt: 0xeceae6, build: 1.12 },
+    { skin: skin[1], hair: 0x6b4a32, hairStyle: 'bob', shirt: 0xd9d0c2, build: 0.9, peek: true },
+    { skin: skin[3], hair: 0x201a16, hairStyle: 'short', shirt: 0x4f5d6e, build: 1.05, glasses: true, peek: true },
+    { skin: skin[0], hair: 0x8a8178, hairStyle: 'thin', shirt: 0xeceae6, build: 1.12, peek: true, shot: true },
     null,
   ];
   const zs = [-2.05, -0.15, 1.75, 3.65];
@@ -320,6 +320,7 @@ export function buildFloor(scene) {
   let hideWalkers = false;   // 퇴근 길에 동료가 카메라를 뚫고 지나가지 않게
   return {
     clock,
+    people,      // 앉아 있는 동료들 ({ root, head }). 거절하면 일제히 쳐다보는 장면에 씀 (main.js STARE)
     set hideWalkers(v) { hideWalkers = v; },
     update(dt, t) {
       for (const p of people) p.update(dt, t);

@@ -134,6 +134,17 @@ export function createTalk({ look, cam }) {
       else { ui.classList.remove('on'); ui.classList.add('gone'); }
     },
 
+    // 협상이 안 통함: 그대로 선 채 화난 얼굴로 한마디하고 더 다가옴 (상태는 face 그대로 → 다시 물은 뒤 react)
+    press(line, power = 0.6) {
+      if (state !== 'face' || !who) return;
+      who.c.react?.('no', power);
+      look.jolt('no');
+      if (line) caption(who.c.name, line, true);
+    },
+
+    // 반응 중에 한마디를 늦게 띄움 (거절 뒤 모두가 쳐다보는 장면이 끝나고)
+    say(line) { if (who && line && state === 'react') caption(who.c.name, line, true); },
+
     // 반응 없이 바로 돌려보냄
     end,
 
