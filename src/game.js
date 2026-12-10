@@ -11,7 +11,7 @@ import DATA from './cards.json';
 
 export const RULES = {
   length: 300,        // 게임 길이 (초)
-  start: 20,          // 출근할 때 업무량·눈치가 이미 차 있는 정도 (%)
+  start: 30,        // 출근할 때 업무량·눈치가 이미 차 있는 정도 (%)
   startHour: 9, endHour: 18,
   relief: 5,          // 수락하면 눈치가 조금 내려감 (그 사람 눈치 배율을 곱함: 대표 부탁을 받아주면 더 많이)
   workDecay: 1.2,     // 업무량이 저절로 줄어드는 빠르기 (%/초)
