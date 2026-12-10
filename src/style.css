@@ -112,6 +112,15 @@ body {
 .choices.done button.picked { opacity: 1; transform: scale(.96); }
 .choices button:focus-visible { outline: 3px solid #fbf8f2; outline-offset: 3px; }
 @media (pointer: coarse) { .choices kbd { display: none; } }
+/* PC 큰 화면: 말풍선·버튼 글씨를 키워 멘트가 잘 보이게 */
+@media (min-width: 900px) and (min-height: 640px) {
+  .ask { width: min(60vw, 600px); padding: 16px 24px 18px; bottom: calc(env(safe-area-inset-bottom, 0px) + 132px); }
+  .ask .who { font-size: 15px; }
+  .ask .text { margin: 4px 0 12px; font-size: 34px; }
+  .choices { width: min(70vw, 780px); gap: 16px; }
+  .choices button { min-height: 80px; font-size: 28px; }
+  .choices kbd { font-size: 15px; }
+}
 @media (max-height: 480px) { .ask, .call { bottom: 88px; } .ask .text { font-size: 20px; } .choices button { min-height: 52px; font-size: 18px; } }
 
 /* 소리 켜기/끄기 (sound.js): 오른쪽 위, 모든 화면에서 */

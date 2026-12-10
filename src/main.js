@@ -73,6 +73,8 @@ let mode = 'title';
 let endIn = -1;       // 게이지가 꽉 찬 뒤 마지막 반응을 보여주고 엔딩으로 넘어가기까지
 const hud = createHud();
 const callUi = document.getElementById('call');
+const REACT_HOLD = 0.8; // 고른 뒤 표정을 더 보여주는 시간 (초). 이 동안은 근무 시계·게이지가 멈춰 난이도엔 영향 없음
+let hold = 0;
 const FIRST_TALK = 2.5; // 출근 후 첫 부탁까지 (초). 짧게: 시작하자마자 바로 말 걸림
 let nextTalk = FIRST_TALK, card = null, hideAskIn = -1, forced = null;
 const sound = createSound(document.getElementById('bSound'));
@@ -81,8 +83,11 @@ const ask = createAsk(choice => {
   if (choice !== 'yes') sound.play('stare', { delay: 0.3 });
   const moved = game.answer(card, choice);
   const feel = game.feel(card, choice, moved);                               // 눈치가 얼마나 오르내리나에 따라 표정 세기·한마디가 달라짐
-  talk.react(choice, feel.line, game.react, feel.power);              // 표정·한마디 → 잠시 뒤 돌아서 감
-  if (game.ending) endIn = game.react - 0.05;
+  const shown = game.react + REACT_HOLD;
+  talk.react(choice, feel.line, shown, feel.power);              // 표정·한마디 → 잠시 뒤 돌아서 감
+  sound.mood(choice, feel.power, shown);                         // 표정에 깔리는 소리
+  hold = game.ending ? 0 : REACT_HOLD;                           // 그동안 시계·게이지는 멈춤 (난이도는 그대로)
+  if (game.ending) endIn = shown - 0.05;
   hideAskIn = 0.35;       // 고른 버튼을 잠깐 보여준 뒤 말풍선을 치움
 }, () => sound.play('tick'));
 talk.on('call', () => { sound.play('jolt'); sound.play('call', { delay: 0.08 }); });
@@ -112,7 +117,7 @@ function start() {
   ending.reset(); rank.reset(); talk.reset(); ask.hide(); look.reset();
   sound.unlock(); sound.stop(); sound.room(true);
   game = createGame(); card = null; forced = null;
-  nextTalk = FIRST_TALK; endIn = hideAskIn = -1; dread = 0;
+  nextTalk = FIRST_TALK; endIn = hideAskIn = -1; dread = 0; hold = 0;
   mode = 'play';
   document.body.classList.remove('title');
   document.getElementById('title').hidden = true;
@@ -160,7 +165,8 @@ function tick(dt) {
   simNow += dt * 1000; const now = simNow;
 
   if (mode === 'play') {
-    if (!game.ending) game.update(dt);
+    if (hold > 0) hold -= dt;
+    else if (!game.ending) game.update(dt);
     if (endIn >= 0) { if ((endIn -= dt) < 0) finish(); }
     else if (game.ending === 'success') finish();          // 18:00 = 하던 말은 끊고 퇴근
     else if (talk.ready) {

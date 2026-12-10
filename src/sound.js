@@ -8,6 +8,7 @@ export const SOUND = {
   vol: {
     call: 0.9, jolt: 0.35, yes: 0.7, no: 0.65, stare: 0.55, timeout: 0.35, tick: 0.35,
     key: 0.09, room: 0.16, marked: 0.8, burnout: 0.8, success: 0.5, door: 0.6,
+    mood: 0.6,   // 반응 표정에 깔리는 합성음 (파일 없음)
   },
 };
 
@@ -69,7 +70,7 @@ export function createSound(button) {
         ctx = new AC();
         master = ctx.createGain(); master.connect(ctx.destination);
         paint();
-        Object.keys(SOUND.vol).forEach(load);
+        Object.keys(SOUND.vol).filter(n => n !== 'mood').forEach(load);
       }
       ctx.resume();
     },
@@ -80,6 +81,38 @@ export function createSound(button) {
       playing.add(s.src);
       s.src.onended = () => playing.delete(s.src);
       s.src.start(s.at);
+    },
+    // 고른 뒤 상대 표정에 깔리는 소리 (파일 없이 직접 합성). 정답·오답 소리가 아니라 "뭔가 어긋난" 느낌만.
+    // yes = 음이 살짝 틀어진 오르골 두 음 / no·timeout = 낮게 웅웅대는 불협 저음. power(0~1)가 클수록 진하게
+    mood(kind, power = 0.5, seconds = 2) {
+      if (!ctx || muted) return;
+      const now = ctx.currentTime + 0.12, end = now + seconds;
+      const out = ctx.createGain(); out.gain.value = SOUND.vol.mood; out.connect(master);
+      const tone = (type, freq, start, stop, peak, bend = 0, dest = out) => {
+        const o = ctx.createOscillator(), g = ctx.createGain();
+        o.type = type; o.frequency.setValueAtTime(freq, start);
+        if (bend) o.frequency.linearRampToValueAtTime(freq * bend, stop);
+        g.gain.setValueAtTime(0, start);
+        o.connect(g).connect(dest);
+        o.start(start); o.stop(stop + 0.05);
+        playing.add(o); o.onended = () => playing.delete(o);
+        return g.gain;
+      };
+      if (kind === 'yes') {
+        const v = 0.22 + 0.2 * power;
+        [[784, 0], [741, 0.32], [698 * (1 - 0.02 * power), 0.7]].forEach(([f, d]) => {   // 끝음이 점점 처짐
+          const g = tone('triangle', f, now + d, now + d + 1.1, v);
+          g.linearRampToValueAtTime(v, now + d + 0.015); g.exponentialRampToValueAtTime(0.001, now + d + 1.1);
+        });
+      } else {
+        const lp = ctx.createBiquadFilter(); lp.type = 'lowpass'; lp.frequency.value = 220 + 260 * power; lp.connect(out);
+        const v = 0.18 + 0.3 * power;
+        const freqs = power > 0.6 ? [49, 51.7, 69.3] : [49, 51.7];                     // 세게 썩으면 셋째 음(불협)까지
+        freqs.forEach(f => {
+          const g = tone('sawtooth', f, now, end, v, 0.94, lp);                          // 천천히 아래로 처짐
+          g.linearRampToValueAtTime(v, now + 0.35); g.setValueAtTime(v, end - 0.6); g.linearRampToValueAtTime(0, end);
+        });
+      }
     },
     // 사무실 배경음 켜기/끄기
     room(on) {
