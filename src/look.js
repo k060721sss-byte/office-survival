@@ -53,7 +53,7 @@ export function createLook(cam, canvas) {
   // 동작 줄이기 설정이면 휙 돌지 않고 바로 넘어감 (개발 중 주소 끝에 #motion 을 붙이면 무시)
   const reduce = matchMedia('(prefers-reduced-motion: reduce)').matches && !(import.meta.env.DEV && /motion/.test(location.search + location.hash));
   // 지금 상태 (yaw +: 왼쪽, pitch +: 위)
-  const s = { yaw: 0, pitch: 0, fov: BASE_FOV, roll: 0, lean: 0 };
+  const s = { yaw: 0, pitch: 0, fov: BASE_FOV, roll: 0, lean: 0 };   // fov는 아래 fit 뒤 update()가 대기 중 화면비에 맞춰 갱신
   let tYaw = 0, tPitch = 0;    // 마우스가 가려는 방향
   let locked = false;
   let anim = null;             // 강제 회전 중 { from, to, t, dur, ease, done }
@@ -174,7 +174,7 @@ export function createLook(cam, canvas) {
 
     // 바로 모니터 앞으로 (다시 시작)
     reset() {
-      Object.assign(s, { yaw: 0, pitch: 0, fov: BASE_FOV, roll: 0, lean: 0 });
+      Object.assign(s, { yaw: 0, pitch: 0, fov: fit(BASE_FOV), roll: 0, lean: 0 });
       pun = press = pressT = 0; slamT = -1;
       anim = null; locked = false; drag = null; shake = 0; tYaw = 0; tPitch = 0; cutFrame = true;
     },
@@ -182,7 +182,7 @@ export function createLook(cam, canvas) {
     // 모니터 쪽으로 천천히 돌아오고 입력을 푼다
     release(done) {
       pressT = 0; slamT = -1;
-      tween({ yaw: 0, pitch: 0, fov: BASE_FOV, roll: 0, lean: 0 }, WHIP.returnDur, easeInOut, () => {
+      tween({ yaw: 0, pitch: 0, fov: fit(BASE_FOV), roll: 0, lean: 0 }, WHIP.returnDur, easeInOut, () => {
         locked = false; tYaw = 0; tPitch = 0; done && done();
       });
     },
@@ -198,6 +198,7 @@ export function createLook(cam, canvas) {
         for (const k of ['fov', 'roll', 'lean']) s[k] = anim.from[k] + (anim.to[k] - anim.from[k]) * lin;
         if (anim.t >= 1) { const d = anim.done; anim = null; d && d(); }
       } else if (!locked) {
+        s.fov = fit(BASE_FOV);                                   // 폴드 커버처럼 아주 길쭉한 화면·접고 펼 때도 모니터가 안 잘리게
         const k = reduce ? 1 : 1 - Math.exp(-dt * LOOK.follow);
         s.yaw += (tYaw - s.yaw) * k;
         s.pitch += (tPitch - s.pitch) * k;

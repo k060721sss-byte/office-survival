@@ -155,14 +155,14 @@ body {
 @media (pointer: coarse) { .choices kbd { display: none; } }
 /* PC 큰 화면: 말풍선·버튼 글씨를 키워 멘트가 잘 보이게 */
 @media (min-width: 900px) and (min-height: 640px) {
-  .ask { width: min(60vw, 600px); padding: 16px 24px 18px; bottom: calc(env(safe-area-inset-bottom, 0px) + 132px); }
+  .ask { width: min(60vw, 600px); padding: 16px 24px 18px; bottom: calc(env(safe-area-inset-bottom, 0px) + 148px); }
   .ask .who { font-size: 15px; }
   .ask .text { margin: 4px 0 12px; font-size: 34px; }
   .choices { width: min(70vw, 780px); gap: 16px; }
   .choices button { min-height: 80px; font-size: 28px; }
   .choices kbd { font-size: 15px; }
 }
-@media (max-height: 480px) { .ask, .call { bottom: 88px; } .ask .text { font-size: 20px; } .choices button { min-height: 52px; font-size: 18px; } }
+@media (max-height: 520px) { .ask, .call { bottom: 88px; } .ask .text { font-size: 20px; } .choices button { min-height: 52px; font-size: 18px; } }
 
 /* 사내 메신저 알림 (거절 장면 뒤 웃음 한 박자): 오른쪽 아래에서 쓱 */
 .dm { position: fixed; z-index: 5; right: calc(env(safe-area-inset-right, 0px) + 16px); bottom: calc(env(safe-area-inset-bottom, 0px) + 24px);
