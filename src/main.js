@@ -73,14 +73,14 @@ let mode = 'title';
 let endIn = -1;       // 게이지가 꽉 찬 뒤 마지막 반응을 보여주고 엔딩으로 넘어가기까지
 const hud = createHud();
 const callUi = document.getElementById('call');
-const FIRST_TALK = 6;   // 출근 후 첫 부탁까지 (초)
+const FIRST_TALK = 2.5; // 출근 후 첫 부탁까지 (초). 짧게: 시작하자마자 바로 말 걸림
 let nextTalk = FIRST_TALK, card = null, hideAskIn = -1, forced = null;
 const sound = createSound(document.getElementById('bSound'));
 const ask = createAsk(choice => {
   sound.play(choice);                                  // yes = 한숨, no = 도장 쾅, timeout = 삐
   if (choice !== 'yes') sound.play('stare', { delay: 0.3 });
-  game.answer(card, choice);
-  const feel = game.feel(card, choice);                               // 눈치가 얼마나 오르내리나에 따라 표정 세기·한마디가 달라짐
+  const moved = game.answer(card, choice);
+  const feel = game.feel(card, choice, moved);                               // 눈치가 얼마나 오르내리나에 따라 표정 세기·한마디가 달라짐
   talk.react(choice, feel.line, game.react, feel.power);              // 표정·한마디 → 잠시 뒤 돌아서 감
   if (game.ending) endIn = game.react - 0.05;
   hideAskIn = 0.35;       // 고른 버튼을 잠깐 보여준 뒤 말풍선을 치움

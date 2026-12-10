@@ -1,6 +1,6 @@
 // 난이도 시뮬레이션: node tools/sim.mjs [판 수]
 // 실제 src/game.js 규칙과 src/cards.json 을 그대로 써서 플레이어 유형별 퇴근 성공률을 낸다.
-// 말 걸기 흐름 시간은 talk.js / main.js 기준 근사: 첫 부탁 6초 → 깜짝 등장 뒤 0.6초 말없이 → 고르기 → 반응 → 돌아섬 → max(쉬는 간격, 1초)
+// 말 걸기 흐름 시간은 talk.js / main.js 기준 근사: 첫 부탁 2.5초 → 깜짝 등장 뒤 0.6초 말없이 → 고르기 → 반응 → 돌아섬 → max(쉬는 간격, 1초)
 import { readFileSync } from 'node:fs';
 
 const root = new URL('../src/', import.meta.url);
@@ -15,8 +15,8 @@ const rand = (a, b) => a + Math.random() * (b - a);
 
 // 고른 뒤 게이지가 어떻게 될지 (인물 배율 포함)
 function after(g, card, choice) {
-  const fx = card.fx[choice], w = card.person?.weight ?? {};
-  return { work: g.work + (fx.work || 0) * (w.work ?? 1), eye: g.eye + (fx.eye || 0) * (w.eye ?? 1) };
+  const fx = g.effect(card, choice);
+  return { work: g.work + fx.work, eye: g.eye + fx.eye };
 }
 // 잘하는 판단: 고른 뒤 더 높은 쪽 게이지가 낮아지는 쪽 (업무는 저절로 빠지니 조금 덜 무섭게 봄)
 function wise(g, card) {
@@ -33,8 +33,14 @@ const PLAYERS = {
 
 function play(p) {
   const g = createGame();
-  const step = sec => { for (let t = 0; t < sec && !g.ending; t += 0.05) g.update(Math.min(0.05, sec - t)); };
-  step(6);
+  let peak60 = 0, asked60 = 0, close = 0, wasClose = false;   // 첫 1분 최고 게이지·부탁 수, 아슬아슬(85% 넘었다가 살아남) 횟수
+  const step = sec => { for (let t = 0; t < sec && !g.ending; t += 0.05) {
+    g.update(Math.min(0.05, sec - t));
+    const top = Math.max(g.work, g.eye);
+    if (g.t <= 60) peak60 = Math.max(peak60, top);
+    if (top >= 85) wasClose = true; else if (wasClose && top < 60) { close++; wasClose = false; }
+  } };
+  step(2.5);
   while (!g.ending) {
     const card = g.draw(g.pickWho());
     step(0.6);
@@ -48,16 +54,22 @@ function play(p) {
     }
     if (g.ending) break;
     g.answer(card, choice);
+    if (g.t <= 60) asked60++;
+    if (Math.max(g.work, g.eye) >= 85) wasClose = true;
     if (g.ending) break;
     step(g.react);
     step(Math.max(g.nextGap(), 1));
   }
-  return { ending: g.ending, t: g.t, asked: g.result().asked };
+  return { ending: g.ending, t: g.t, asked: g.result().asked, peak60, asked60, close };
 }
 
 for (const [name, p] of Object.entries(PLAYERS)) {
-  const c = { success: 0, marked: 0, burnout: 0 }; let tEnd = 0, asked = 0;
-  for (let i = 0; i < N; i++) { const r = play(p); c[r.ending]++; tEnd += r.t; asked += r.asked; }
+  const c = { success: 0, marked: 0, burnout: 0 }; let tEnd = 0, asked = 0, peak = 0, a60 = 0, close = 0, dead60 = 0;
+  for (let i = 0; i < N; i++) {
+    const r = play(p); c[r.ending]++; tEnd += r.t; asked += r.asked;
+    peak += r.peak60; a60 += r.asked60; close += r.close; if (r.t < 60) dead60++;
+  }
   const pct = k => (c[k] / N * 100).toFixed(1).padStart(5) + '%';
   console.log(`${name.padEnd(22)} 퇴근 ${pct('success')} · 찍힘 ${pct('marked')} · 번아웃 ${pct('burnout')} · 평균 ${(tEnd / N).toFixed(0)}초에 끝 · 부탁 ${(asked / N).toFixed(0)}번`);
+  console.log(`${''.padEnd(24)}첫 1분: 부탁 ${(a60 / N).toFixed(1)}번 · 최고 게이지 ${(peak / N).toFixed(0)}% · 1분 안에 끝 ${(dead60 / N * 100).toFixed(1)}% · 아슬아슬 ${(close / N).toFixed(1)}번/판`);
 }

@@ -1,7 +1,9 @@
 // 게임 규칙 (HANDOFF 5장): 근무 시계, 게이지 2개, 카드 뽑기, 결과 반영. 화면(DOM)은 건드리지 않는다.
 //   - 5분(300초) = 09:00 → 18:00
 //   - 업무량(work): 수락하면 오름, 시간이 지나며 조금씩 줄어듦
-//   - 눈치(eye):   거절하면 오름, 저절로는 안 줄어듦
+//   - 눈치(eye):   거절하면 오름, 수락하면 조금 풀림, 가만히 있으면 서서히 가라앉음
+//   - 엇갈림: 바쁠수록 거절이 덜 아프고, 눈치 보일수록 수락이 더 크게 풀림 (RULES.busy·soothe)
+//   - 흐름은 물결: 출근 러시 → 숨 돌림 → … → 칼퇴 러시 (RULES.phases). 첫 부탁 몇 개는 각본(RULES.opening)
 //   - 회사엔 정답이 없다: 어느 쪽을 골라도 한쪽 게이지가 오른다. 카드마다 무게(half/big/scary)와 단계(level 1~3)만 다르다
 //   - 업무량 100% = 번아웃, 눈치 100% = 찍힘, 18:00까지 버티면 퇴근 성공
 // 엔딩·칭호·동료 한 줄 평 문구는 cards.json 의 results.
@@ -12,16 +14,31 @@ export const RULES = {
   startHour: 9, endHour: 18,
   relief: 3,          // 수락하면 눈치가 조금 내려감 (그 사람 눈치 배율을 곱함: 대표 부탁을 받아주면 더 많이)
   workDecay: 1.5,     // 업무량이 저절로 줄어드는 빠르기 (%/초)
-  // 시간대별 흐름 (HANDOFF 5-4). until = 이 시각(초)까지, gap = 돌아선 뒤 다음 말 걸기까지(초), limit = 고르는 제한시간(초),
-  // react = 고른 뒤 반응을 보여주는 시간(초), who = 말 거는 사람이 나오는 비율,
-  // types = 나오는 카드 종류, levels = 단계별로 나오는 비율 (1 평범 / 2 짜증 / 3 빡침)
   eyeDecay: 0.8,      // 눈치도 가만히 있으면 서서히 가라앉음 (%/초). 변화량이 큰 만큼 숨 돌릴 틈이 있어야 오르내림이 살아남
+  // 엇갈림: 지금 상태에 따라 같은 선택도 값이 달라진다 (게이지가 한쪽만 치솟다 끝나지 않고 아슬아슬하게 오가게)
+  //   busy  = 업무량이 높을수록 거절해도 눈치가 덜 오름 ("바쁜 거 다 아니까"). 업무 100%면 눈치 상승 × (1 - busy)
+  //   soothe = 눈치가 높을수록 수락하면 눈치가 더 많이 풀림 ("그래도 해 주네"). 눈치 100%면 relief + soothe
+  busy: 0.3, soothe: 8,
+  // 오프닝 각본: 첫 부탁 몇 개는 사람·종류를 정해 둔다 (첫 30초 안에 대표까지 나와서 바로 긴장되게)
+  opening: [
+    { who: '팀장', type: 'half' },
+    { who: '대리', type: 'big' },
+    { who: '대표', type: 'scary' },
+  ],
+  // 시간대별 흐름 (HANDOFF 5-4를 물결로): 아침 러시 → 숨 돌림 → 오후 → 점심 뒤 폭탄 → 오후 → 칼퇴 러시.
+  // until = 이 시각(초)까지, gap = 돌아선 뒤 다음 말 걸기까지(초), limit = 고르는 제한시간(초),
+  // react = 고른 뒤 반응을 보여주는 시간(초), who = 말 거는 사람이 나오는 비율,
+  // types = 나오는 카드 종류(같은 종류를 두 번 적으면 두 배로 자주), levels = 단계별로 나오는 비율 (1 평범 / 2 짜증 / 3 빡침)
   phases: [
-    { until: 60,  gap: [5, 8],     limit: 3,   react: 2.2, types: ['half', 'big', 'bonus'],
-      levels: { 1: 1 }, who: { 팀장: 4, 대리: 3, 인턴: 3 } },
-    { until: 180, gap: [4, 7],     limit: 2,   react: 2.0, types: ['half', 'big', 'scary', 'bonus'],
-      levels: { 1: 7, 2: 3 }, who: { 대표: 1, 팀장: 4, 대리: 3, 인턴: 2 } },
-    { until: 240, gap: [3, 5],     limit: 1.5, react: 1.8, types: ['half', 'big', 'scary', 'trap', 'bonus', 'drink'],
+    { until: 60,  gap: [0.5, 1],   limit: 2,   react: 1.5, types: ['half', 'big', 'scary'],                    // 출근하자마자 몰려듦 (보통 실력이면 절반은 여기서 끝)
+      levels: { 1: 1, 2: 5, 3: 3 }, who: { 대표: 1, 팀장: 4, 대리: 3, 인턴: 3 } },
+    { until: 85,  gap: [3, 5],     limit: 2.5, react: 1.8, types: ['bonus', 'bonus', 'trap', 'half', 'drink'], // 숨 돌림 (커피·간식)
+      levels: { 1: 1 }, who: { 팀장: 3, 대리: 4, 인턴: 3 } },
+    { until: 150, gap: [2, 4],     limit: 2,   react: 1.8, types: ['half', 'big', 'scary', 'bonus', 'trap'],
+      levels: { 1: 3, 2: 5, 3: 2 }, who: { 대표: 1, 팀장: 4, 대리: 3, 인턴: 2 } },
+    { until: 180, gap: [0.8, 1.5], limit: 1.8, react: 1.5, types: ['half', 'big', 'scary', 'scary', 'drink'],  // 점심 뒤 폭탄
+      levels: { 1: 2, 2: 5, 3: 3 }, who: { 대표: 2, 팀장: 4, 대리: 2, 인턴: 2 } },
+    { until: 240, gap: [2, 3.5],   limit: 1.5, react: 1.7, types: ['half', 'big', 'scary', 'trap', 'bonus', 'drink'],
       levels: { 1: 4, 2: 4, 3: 2 }, who: { 대표: 2, 팀장: 4, 대리: 2, 인턴: 2 } },
     { until: 300, gap: [1, 1.6],   limit: 1,   react: 1.3, types: ['half', 'big', 'scary', 'trap', 'bonus', 'drink'],
       levels: { 1: 2, 2: 3, 3: 5 }, who: { 대표: 3, 팀장: 3, 대리: 2, 인턴: 2 } },
@@ -69,6 +86,7 @@ export function createGame() {
   const s = { t: 0, work: 0, eye: 0, asked: 0, refused: 0, log: [], fail: null };
   const recent = [];        // 최근에 나온 카드 id (같은 부탁이 연달아 안 나오게)
   const lastWho = [];       // 최근에 말 건 사람 (한 사람이 세 번 연달아 오지 않게)
+  let opened = 0;           // 오프닝 각본에서 몇 번째까지 썼나
 
   const phase = () => RULES.phases.find(p => s.t < p.until) || RULES.phases[RULES.phases.length - 1];
 
@@ -92,6 +110,8 @@ export function createGame() {
 
     // 이번에 말 걸 사람 (시간대별 비율대로)
     pickWho() {
+      const script = RULES.opening[opened];
+      if (script) { lastWho.unshift(script.who); lastWho.length = Math.min(2, lastWho.length); return script.who; }
       let list = Object.entries(phase().who);
       if (lastWho.length > 1 && lastWho[0] === lastWho[1]) list = list.filter(([k]) => k !== lastWho[0]);
       let r = Math.random() * list.reduce((a, [, n]) => a + n, 0);
@@ -102,16 +122,20 @@ export function createGame() {
 
     // 부탁 하나 뽑기. who = cards.json people 의 키
     draw(who) {
-      const { types, levels } = phase();
+      let { types, levels } = phase();
+      const script = RULES.opening[opened++];
+      if (script && script.who === who) { types = [script.type]; levels = { 1: 1 }; }
       // 팀장은 text 를 그대로 말하고, 다른 사람은 카드에 자기 말투(카드의 "대표"/"대리"/"인턴" 칸)가 있는 것만 말한다
       const says = c => (who === '팀장' ? c.text : c[who]);
       const lv = c => c.level || 1;
-      let pool = DATA.cards.filter(c => types.includes(c.type) && levels[lv(c)] && says(c));
+      const tw = c => types.filter(t => t === c.type).length;    // 종류 비율 (types 에 적힌 횟수)
+      let pool = DATA.cards.filter(c => tw(c) && levels[lv(c)] && says(c));
+      if (!pool.length) pool = DATA.cards.filter(c => tw(c) && says(c));
       const fresh = pool.filter(c => !recent.includes(c.id));
       if (fresh.length) pool = fresh;
-      // 단계 비율이 카드 장수와 상관없이 levels 대로 나오게: 카드 무게 = 그 단계 비율 / 그 단계 장수
-      const count = {}; pool.forEach(c => { count[lv(c)] = (count[lv(c)] || 0) + 1; });
-      const wt = c => levels[lv(c)] / count[lv(c)];
+      // 종류·단계 비율이 카드 장수와 상관없이 types·levels 대로 나오게: 카드 무게 = 비율 / 그 칸의 장수
+      const key = c => c.type + lv(c), count = {}; pool.forEach(c => { count[key(c)] = (count[key(c)] || 0) + 1; });
+      const wt = c => tw(c) * (levels[lv(c)] || 1) / count[key(c)];
       let r = Math.random() * pool.reduce((a, c) => a + wt(c), 0);
       const card = pool.find(c => (r -= wt(c)) < 0) || pool[pool.length - 1];
       recent.push(card.id); if (recent.length > 12) recent.shift();
@@ -124,7 +148,7 @@ export function createGame() {
         call: card.call || calls[Math.random() * calls.length | 0],
         no: card.no || type.no || DATA.types.half.no,
         yes: card.yes || type.yes || DATA.types.half.yes,
-        fx: { yes: { eye: -RULES.relief, ...fx.yes, ...card.fx?.yes }, no: { ...fx.no, ...card.fx?.no } },
+        fx: { yes: { ...fx.yes, ...card.fx?.yes }, no: { ...fx.no, ...card.fx?.no } },
       };
     },
 
@@ -139,15 +163,24 @@ export function createGame() {
     // 반응의 세기·한마디: 고른 쪽이 눈치(거절)·업무(수락)를 얼마나 움직이는지에 따라 달라진다. 정답 표시가 아니라 그 사람 기분일 뿐
     //   거절: 눈치가 조금 오름 = 가벼운 서운함("이 정도는 해줄 수 있는 거 아냐?") → 많이 오름 = 확 썩은 표정
     //   수락: 일이 크게 늘어날수록 더 크게 반김
-    feel(card, choice) {
-      const w = card.person?.weight ?? {};
+    // 이 선택이 지금 상태에서 게이지를 실제로 얼마나 움직이나 (인물 배율 + 엇갈림 보정 포함)
+    effect(card, choice) {
+      if (choice === 'timeout') return { work: DATA.timeout.work || 0, eye: DATA.timeout.eye || 0 };
+      const fx = card.fx[choice], w = card.person?.weight ?? {};
+      let work = (fx.work || 0) * (w.work ?? 1), eye = (fx.eye || 0) * (w.eye ?? 1);
+      if (choice === 'no' && eye > 0) eye *= 1 - RULES.busy * s.work / 100;
+      if (choice === 'yes' && card.type !== 'trap') eye -= (RULES.relief + RULES.soothe * s.eye / 100) * (w.eye ?? 1);
+      return { work, eye };
+    },
+
+    feel(card, choice, fx = this.effect(card, choice)) {
       let tier = '', power = 0.8;
       if (choice === 'no') {
-        const up = (card.fx.no.eye || 0) * (w.eye ?? 1);
+        const up = fx.eye;
         tier = up < 14 ? 'Mild' : up >= 30 ? 'Hard' : '';
         power = up < 14 ? 0.35 : up >= 30 ? 1 : 0.7;
       } else if (choice === 'yes') {
-        const load = (card.fx.yes.work || 0) * (w.work ?? 1);
+        const load = fx.work;
         tier = load >= 38 ? 'Big' : '';
         power = load >= 38 ? 1 : load >= 20 ? 0.7 : 0.45;
       }
@@ -157,16 +190,16 @@ export function createGame() {
     },
 
     // 고른 결과 반영. choice = 'yes' | 'no' | 'timeout'
+    // 반환값 = 실제로 움직인 양 (feel 에 그대로 넘기면 반응 세기가 맞음)
     answer(card, choice) {
-      const fx = choice === 'timeout' ? DATA.timeout : card.fx[choice];
-      // 인물 배율: 대표 부탁은 거절하면 눈치가 확 오르고, 인턴 부탁은 덜 오른다 (cards.json people weight)
-      const w = choice === 'timeout' ? {} : (card.person?.weight ?? {});
-      s.work = clamp(s.work + (fx.work || 0) * (w.work ?? 1));
-      s.eye = clamp(s.eye + (fx.eye || 0) * (w.eye ?? 1));
+      const fx = this.effect(card, choice);
+      s.work = clamp(s.work + fx.work);
+      s.eye = clamp(s.eye + fx.eye);
       s.asked++; if (choice === 'no') s.refused++;
       s.log.push({ id: card.id, type: card.type, level: card.level, text: card.text, who: card.who, choice, hour: this.hour });
       // 100%에 닿으면 바로 확정 (반응을 보여주는 동안 업무량이 줄어도 번복되지 않게)
       if (s.eye >= 100) s.fail = 'marked'; else if (s.work >= 100) s.fail = 'burnout';
+      return fx;
     },
 
     // 결과 카드에 쓸 값
