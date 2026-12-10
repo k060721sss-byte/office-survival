@@ -216,9 +216,31 @@ export function createSound(button) {
       });
     },
     // 다 같이 동시에 타자를 다시 치기 시작 (타닥타닥 몰아서)
-    typing(seconds = 1.4) {
+    // volume = 배율, gap = 키 사이 최소 간격(초). 작을수록 미친 듯 빠름
+    typing(seconds = 1.4, { volume = 1, gap = 0.035 } = {}) {
       if (!ctx || muted || !buffers.key) return;
-      for (let t = 0; t < seconds; t += 0.035 + Math.random() * 0.06) this.play('key', { delay: t, rate: 0.85 + Math.random() * 0.35, volume: 1.4 + Math.random() * 1.2 });
+      for (let t = 0; t < seconds; t += gap + Math.random() * gap * 1.7) this.play('key', { delay: t, rate: 0.85 + Math.random() * 0.35, volume: (1.4 + Math.random() * 1.2) * volume });
+    },
+    // 사무실 소리가 한 박자 뚝 끊겼다 돌아옴 (무궁화꽃: 눈 마주친 순간)
+    cut(seconds = 0.35) {
+      if (!ctx || !room || room === 'wanted') return;
+      const g = room.gain.gain, now = ctx.currentTime;
+      g.cancelScheduledValues(now); g.setValueAtTime(0, now);
+      g.setTargetAtTime(SOUND.vol.room ?? 1, now + seconds, 0.25);
+    },
+    // 의자 삐걱 한 번 (합성): 음이 떨리며 긁히는 짧은 소리
+    creak() {
+      if (!ctx || muted) return;
+      const t0 = ctx.currentTime + 0.02, len = 0.32;
+      const o = ctx.createOscillator(), lfo = ctx.createOscillator(), lg = ctx.createGain();
+      const bp = ctx.createBiquadFilter(), g = ctx.createGain();
+      o.type = 'sawtooth'; o.frequency.setValueAtTime(210, t0); o.frequency.linearRampToValueAtTime(150, t0 + len);
+      lfo.type = 'square'; lfo.frequency.value = 38; lg.gain.value = 45; lfo.connect(lg).connect(o.frequency);   // 드드득 긁힘
+      bp.type = 'bandpass'; bp.frequency.value = 900; bp.Q.value = 4;
+      g.gain.setValueAtTime(0, t0); g.gain.linearRampToValueAtTime(0.13, t0 + 0.04); g.gain.setValueAtTime(0.13, t0 + len - 0.08); g.gain.linearRampToValueAtTime(0, t0 + len);
+      o.connect(bp).connect(g).connect(master);
+      o.start(t0); lfo.start(t0); o.stop(t0 + len + 0.02); lfo.stop(t0 + len + 0.02);
+      playing.add(o); o.onended = () => playing.delete(o);
     },
     // 사무실이 정적에 빠짐 (on) / 다시 웅성거림. 거절하면 모두가 쳐다보는 동안
     hush(on) {

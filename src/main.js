@@ -10,7 +10,7 @@ import DATA from './cards.json';
 import { createHud, createAsk } from './ui.js';
 import { createEnding, ENDING } from './ending.js';
 import { createRank } from './rank.js';
-import { EYES } from './scene/people.js';
+import { EYES, SNEAK } from './scene/people.js';
 import { createSound } from './sound.js';
 import { makePortraits } from './scene/portraits.js';
 
@@ -165,6 +165,11 @@ function negotiate() {
   pressCard = r.press; pressIn = RULES.deal.wait;
 }
 // 쳐다보는 장면에 쓸 동료 얼굴 몇 명 (무작위)
+const ndc = new THREE.Vector3();
+function inView(head) {   // 얼굴이 화면 가운데 70% 안에 보이는가 (가장자리에 걸친 건 "어? 보고 있었나?" 예고로 남겨 둠)
+  head.getWorldPosition(ndc).project(cam);
+  return ndc.z < 1 && Math.abs(ndc.x) < SNEAK.view &&Math.abs(ndc.y) < 0.9;
+}
 function pickStares() {
   const list = floor.people.filter(p => p.shot).sort(() => Math.random() - 0.5);
   return list.slice(0, STARE.shots).map(p => p.head);
@@ -307,7 +312,17 @@ function tick(dt) {
   // 모니터를 보고 있을 때만 타자. 글자가 써지면 타자 소리 (근무 중에만)
   if (office.update(dt, Math.abs(look.yaw) < 0.25 && !look.locked) && mode === 'play') sound.play('key', { rate: 0.9 + Math.random() * 0.25, volume: 0.6 + Math.random() * 0.4 });
   floor.hideWalkers = ending.kind === 'success';
+  // 무궁화꽃: 원한 동료 얼굴이 화면 가운데쯤 들어오면 들킴. 모니터를 보고 일하는 중엔 안 침 (모니터 너머 사람이 늘 들키지 않게)
+  const sneakOk = mode === 'play' && !look.locked && !stare && Math.abs(look.yaw) > SNEAK.away;
+  for (const p of floor.people) if (p.watch) p.seen = sneakOk && inView(p.head);
   floor.update(dt, now / 1000);
+  for (const p of floor.people) {
+    if (!p.cue) continue;
+    if (p.cue === 'caught') sound.cut(0.35);                       // 눈 마주친 순간 사무실 소리가 한 박자 끊김
+    else if (p.cue === 'creak') sound.creak();                     // 돌아서며 의자 삐걱
+    else if (p.cue === 'frantic') sound.typing(SNEAK.frantic, { volume: 0.45, gap: 0.022 });   // 혼자 미친 듯 타자
+    p.cue = null;
+  }
   talk.caller?.update(cam, dt);
   ending.update(dt);
 

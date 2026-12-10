@@ -10,6 +10,9 @@ const Y = new THREE.Vector3(0, 1, 0);
 export const EYES = { u: 0, all: 0, snap: 0, pos: new THREE.Vector3(0, 1.15, 0.1) };   // snap > 0 이면 다들 홱 제자리로 (거절 장면 끝, 아무 일 없었다는 듯)
 // 거절하면(EYES.all) 고개만 돌리는 게 아니라 의자째 홱 돌아 나를 정면으로 보고, 칸막이 뒤 사람(peek)은 몸을 일으켜 칸막이 위로 쳐다봄
 export const STARE_POSE = { head: 1.1, rise: 0.28 };
+// 무궁화꽃: 원한 품은 동료(watch)는 내가 안 볼 때만 슬금슬금 쳐다보고, 화면 가운데로 들어오면 들킴
+// → 눈 마주침(look초, 3번째마다 longLook초) → 고개를 steps번 뚝뚝 끊어 돌림(turn초) → 혼자 미친 듯 타자(frantic초) → rest초 얌전히 → 다시 슬금슬금(creep초)
+export const SNEAK = { look: 0.1, longLook: 1.1, longEvery: 3, turn: 0.25, steps: 3, frantic: 1.2, rest: [3, 5], creep: 2, caughtAt: 0.4, view: 0.7, away: 0.3 };   // caughtAt = 이만큼 돌아봤을 때부터 들킴, view = 화면 가운데 몇 %에 얼굴이 들어오면 들키나, away = 모니터에서 이만큼(라디안) 고개를 돌려야 들킴
 const aim = new THREE.Vector3();
 // root 기준 "앞(-z)"에서 몇 라디안 돌려야 내 자리가 보이는지
 function toward(root, max) {
@@ -105,16 +108,44 @@ export function seatedPerson(parent, o) {
   let lean = 0, look = 0, lookT = 0;
   const baseRot = root.rotation.y, bodyY = body.position.y;
   let turn = null, swivel = 0, rise = 0;      // turn = 나를 정면으로 보려면 돌아야 하는 각 (처음 한 번 계산: 사람·내 자리 둘 다 고정)
+  // 무궁화꽃 상태: st = creep(슬금슬금 쳐다봄, k 0→1) · look(들켜서 눈 마주침) · turn(뚝뚝 돌아섬) · busy(얌전히 일함)
+  const g = { st: 'creep', k: 0, n: 0, t: 0, f: 0 };
+  function sneak(p, dt) {
+    if (EYES.all > 0.05 || EYES.snap > 0) { g.st = 'creep'; g.k = 1; g.f = 0; return 0.8; }   // 거절 장면 중·직후엔 대놓고 봄
+    const S = SNEAK;
+    if (g.st === 'creep') {
+      g.k = Math.min(1, g.k + dt / S.creep);
+      if (p.seen && g.k > S.caughtAt) { g.n++; g.st = 'look'; g.t = g.n % S.longEvery === 0 ? S.longLook : S.look; p.cue = 'caught'; }
+      return 0.8 * g.k;
+    }
+    if (g.st === 'look') {
+      if ((g.t -= dt) <= 0) { g.st = 'turn'; g.t = 0; p.cue = 'creak'; }
+      return 0.8 * g.k;
+    }
+    if (g.st === 'turn') {
+      g.t += dt;
+      if (g.t >= S.turn) { g.st = 'busy'; g.k = 0; g.f = S.frantic; g.t = S.frantic + S.rest[0] + rnd() * (S.rest[1] - S.rest[0]); p.cue = 'frantic'; return 0; }
+      const i = Math.min(S.steps, Math.floor(g.t / (S.turn / S.steps)) + 1);
+      return 0.8 * g.k * (1 - i / S.steps);
+    }
+    g.f = Math.max(0, g.f - dt);
+    if ((g.t -= dt) <= 0) g.st = 'creep';
+    return 0;
+  }
   return {
     root, head, shot: !!o.shot,    // shot = 거절 뒤 얼굴 컷에 나오는 사람 (내 자리에서 안 가리는 자리)
-    watch: false,                  // 거절이 쌓이면 몇 명은 장면이 끝나도 계속 이쪽을 보고 있음 (main.js GRUDGE)
+    watch: false,                  // 거절이 쌓이면 몇 명은 장면이 끝나도 이쪽을 봄 — 단, 내가 안 볼 때만 (SNEAK)
+    seen: false,                   // main.js 가 매 프레임: 이 사람 얼굴이 화면 가운데쯤 보이는가
+    cue: null,                     // main.js 가 가져가는 소리 신호: 'caught'(눈 마주침) · 'creak'(돌아섬) · 'frantic'(미친 타자)
     update(dt, t) {
       if (turn === null) turn = toward(root, Math.PI);
-      const all = Math.max(EYES.all, this.watch ? 0.8 : 0), fast = EYES.snap > 0 && !this.watch;
+      const w = this.watch ? sneak(this, dt) : (g.st = 'creep', g.k = 0, g.n = 0, 0);
+      const all = Math.max(EYES.all, w), hard = g.st === 'turn' && EYES.all < 0.05;   // 돌아설 땐 부드럽게 말고 뚝뚝
+      const fast = EYES.snap > 0 && !this.watch;
       const sw = Math.sign(turn) * Math.max(0, Math.abs(turn) - STARE_POSE.head) * all;   // 고개로 못 돌리는 만큼 의자째
-      swivel += (sw - swivel) * Math.min(1, dt * (fast ? 16 : all > 0.5 ? 8 : 2));
+      swivel += (sw - swivel) * (hard ? 1 : Math.min(1, dt * (fast ? 16 : all > 0.5 ? 8 : 2)));
       root.rotation.y = baseRot + swivel;
-      rise += ((o.peek ? STARE_POSE.rise : 0) * all - rise) * Math.min(1, dt * (fast ? 16 : all > 0.5 ? 7 : 2));
+      rise += ((o.peek ? STARE_POSE.rise : 0) * all - rise) * (hard ? 1 : Math.min(1, dt * (fast ? 16 : all > 0.5 ? 7 : 2)));
       body.position.y = bodyY + rise;
       timer -= dt;
       if (timer < 0) {
@@ -126,13 +157,15 @@ export function seatedPerson(parent, o) {
       let tk = mode === 'stare' ? toward(root, 1.5) : mode === 'look' ? lookT : Math.sin(t * 0.4 + ph) * 0.06;
       if (all) tk += (toward(root, 1.5) - tk) * all;   // 거절하면 사무실 사람들이 일제히 돌아봄
       lean += (tl - lean) * Math.min(1, dt * 2.5);
-      look += (tk - look) * Math.min(1, dt * (fast ? 18 : all > 0.5 ? 9 : 3));
-      if (fast) { mode = 'type'; timer = Math.max(timer, 3); }        // 홱 돌아서 바로 타자
+      look += (tk - look) * (hard ? 1 : Math.min(1, dt * (fast ? 18 : all > 0.5 ? 9 : 3)));
+      if (fast || (this.watch && g.st !== 'creep')) { mode = 'type'; timer = Math.max(timer, 3); }   // 홱 돌아서 바로 타자 / 들킨 뒤 얌전히
       body.rotation.x = -lean;
       head.rotation.y = look; head.rotation.x = mode === 'type' ? -0.03 : mode === 'stare' ? 0.02 : 0.05;
-      const typing = mode === 'type' ? 1 : mode === 'stare' ? 0.2 : 0;
-      arms[0].rotation.x = typing * Math.sin(t * 17 + ph) * 0.025;
-      arms[1].rotation.x = typing * Math.sin(t * 15 + ph + 1) * 0.025;
+      const frozen = this.watch && (g.st === 'look' || g.st === 'turn');   // 눈 마주친 동안은 손도 멈춤
+      const typing = frozen ? 0 : mode === 'type' ? 1 : mode === 'stare' ? 0.2 : 0;
+      const fr = g.f > 0 ? 1 : 0;                                    // 들킨 직후: 아무 일 없다는 듯 과하게 빠른 타자
+      arms[0].rotation.x = typing * Math.sin(t * (17 + 30 * fr) + ph) * (0.025 + 0.05 * fr);
+      arms[1].rotation.x = typing * Math.sin(t * (15 + 33 * fr) + ph + 1) * (0.025 + 0.05 * fr);
       if (mode === 'lean') { arms[0].rotation.x = -0.5; arms[1].rotation.x = -0.5; }  // 손 내려놓고 기댐
     },
   };
