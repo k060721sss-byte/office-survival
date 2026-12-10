@@ -310,3 +310,8 @@ body.ranking .choices, body.ranking .hud { visibility: hidden; }
   background:
     radial-gradient(ellipse at 50% 46%, rgba(0,0,0,0) 38%, rgba(6,8,16,.62) 100%),
     linear-gradient(rgba(40,52,80,.16), rgba(40,52,80,.16)); }
+
+/* 큰 데미지 반응: 가장자리가 까맣게 확 조여 들었다 천천히 풀림 (--slam 0~1, main.js). 색 번쩍임 없음 */
+:root { --slam: 0; }
+.slam { position: fixed; inset: 0; pointer-events: none; opacity: min(1, calc(var(--slam) * 1.3));
+  background: radial-gradient(ellipse at 50% 46%, rgba(0,0,0,0) 22%, rgba(0,0,0,.78) 100%); }

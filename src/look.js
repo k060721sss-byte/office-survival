@@ -36,6 +36,13 @@ export const CUT = {
   shakeDecay: 9,    // 흔들림이 잦아드는 빠르기
 };
 
+// 큰 데미지(거절하면 눈치가 확 오르는 / 수락하면 일이 크게 느는) 부탁의 반응 연출. 색 번쩍임 없이 카메라·소리·어둠으로만
+export const SLAM = {
+  no:  { punch: 0.24, shake: 0.06, beats: [[0.5, 0.12, 0.025], [1.05, 0.07, 0.015]] },   // 쾅 → 심장 뛰듯 두 번 더 쿵
+  yes: { punch: 0.12, shake: 0.02, press: 0.07, beats: [[0.6, 0.06, 0.01]] },            // 어깨가 눌리듯 고개가 내려가고 눈높이가 가라앉음
+  hold: 1.6,        // 눌림이 유지되는 시간 (초). 지나면 천천히 풀림
+};
+
 const easeInOut = x => x < 0.5 ? 4 * x * x * x : 1 - (-2 * x + 2) ** 3 / 2;
 const backOut = x => { const s = 1.1, u = x - 1; return 1 + (s + 1) * u * u * u + s * u * u; };  // 살짝 지나쳤다 돌아옴
 
@@ -50,6 +57,7 @@ export function createLook(cam, canvas) {
   let drag = null;             // 터치 드래그 시작점
   let speed = 0;               // 방금 프레임의 회전 속도 (모션 블러용)
   let shake = 0, cutFrame = false;
+  let pun = 0, press = 0, pressT = 0, slamT = -1, slamKind = null;   // 큰 데미지 연출: 줌 쾅(pun)·눌림(press)
 
   const clampYaw = y => Math.max(-LOOK.maxRight, Math.min(LOOK.maxLeft, y));
   const clampPitch = p => Math.max(-LOOK.pitchRange, Math.min(LOOK.pitchRange, p));
@@ -92,7 +100,8 @@ export function createLook(cam, canvas) {
   return {
     get yaw() { return s.yaw; },
     get locked() { return locked; },
-    get speed() { return speed; },   // rad/s
+    get speed() { return speed; },
+    get slamming() { return slamT >= 0 ? Math.max(pun * 4, press * 12, slamT < SLAM.hold ? 0.6 : 0.3) : 0; },   // rad/s
     lock() { locked = true; drag = null; },
     unlock() { locked = false; },
     // 마우스 목표 방향만 바꿈 (잠기지 않음)
@@ -129,6 +138,14 @@ export function createLook(cam, canvas) {
       tween({ ...s, fov: fit(WHIP.fov * 0.92), roll: WHIP.roll * 1.4 }, 2, x => 1 - (1 - x) ** 2);
     },
 
+    // 큰 데미지 반응: jolt 뒤에 덧붙임. 줌이 쾅 당겨지고 흔들리며(거절) / 몸이 눌림(수락), 잠시 뒤 박동처럼 한두 번 더
+    slam(kind) {
+      const c = SLAM[kind];
+      if (reduce || !locked || !c) return;
+      pun = c.punch; shake = Math.max(shake, c.shake);
+      pressT = c.press || 0; slamT = 0; slamKind = kind;
+    },
+
     // 엔딩용: 입력을 잠근 채 정해진 자세로 천천히 움직임 (yaw·pitch·fov·roll·lean 중 바꿀 것만)
     drift(to, dur) {
       locked = true; drag = null; shake = 0;
@@ -138,11 +155,13 @@ export function createLook(cam, canvas) {
     // 바로 모니터 앞으로 (다시 시작)
     reset() {
       Object.assign(s, { yaw: 0, pitch: 0, fov: BASE_FOV, roll: 0, lean: 0 });
+      pun = press = pressT = 0; slamT = -1;
       anim = null; locked = false; drag = null; shake = 0; tYaw = 0; tPitch = 0; cutFrame = true;
     },
 
     // 모니터 쪽으로 천천히 돌아오고 입력을 푼다
     release(done) {
+      pressT = 0; slamT = -1;
       tween({ yaw: 0, pitch: 0, fov: BASE_FOV, roll: 0, lean: 0 }, WHIP.returnDur, easeInOut, () => {
         locked = false; tYaw = 0; tPitch = 0; done && done();
       });
@@ -165,19 +184,28 @@ export function createLook(cam, canvas) {
       }
       speed = dt > 0 && !cutFrame ? Math.hypot(s.yaw - prevYaw, s.pitch - prevPitch) / dt : 0;   // 컷은 블러 없이
       cutFrame = false;
+      if (slamT >= 0) {                                         // 큰 데미지: 박동 + 눌림 유지
+        const c = SLAM[slamKind], prev = slamT; slamT += dt;
+        for (const [at, p, sh] of c.beats) if (prev < at && slamT >= at) { pun = Math.max(pun, p); shake = Math.max(shake, sh); }
+        if (slamT > SLAM.hold + 1.2) { slamT = -1; pressT = 0; }
+        else if (slamT > SLAM.hold) pressT *= Math.exp(-dt * 2);
+      }
+      pun *= Math.exp(-dt * 7);
+      press += (pressT - press) * Math.min(1, dt * (pressT > press ? 6 : 2.5));
       shake *= Math.exp(-dt * CUT.shakeDecay);
       const jx = shake * Math.sin(now * 0.091), jy = shake * Math.sin(now * 0.067 + 1.3);
 
       const bob = Math.sin(now / 900) * 0.002;                  // 숨쉬기
       const sway = locked && !anim ? Math.sin(now / 1300) * 0.004 : 0;   // 마주본 채 미세하게 흔들림 (긴장)
-      eul.set(BASE_PITCH + s.pitch + sway * 0.5 + jx, s.yaw + sway + jy, s.roll);
+      eul.set(BASE_PITCH + s.pitch - press * 0.5 + sway * 0.5 + jx, s.yaw + sway + jy, s.roll);
       q.setFromEuler(eul);
       off.copy(EYE_OFFSET).applyQuaternion(q);
       cam.position.copy(NECK).add(off);
-      cam.position.y += bob - WHIP.sink * s.lean;
+      cam.position.y += bob - WHIP.sink * s.lean - press * 0.35;
       cam.position.z += WHIP.back * s.lean;
       cam.quaternion.copy(q);
-      if (Math.abs(cam.fov - s.fov) > 0.01) { cam.fov = s.fov; cam.updateProjectionMatrix(); }
+      const fov = s.fov * (1 - pun);
+      if (Math.abs(cam.fov - fov) > 0.01) { cam.fov = fov; cam.updateProjectionMatrix(); }
     },
   };
 }

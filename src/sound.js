@@ -8,14 +8,18 @@ export const SOUND = {
   vol: {
     call: 0.9, jolt: 0.35, yes: 0.7, no: 0.65, stare: 0.55, timeout: 0.35, tick: 0.35,
     key: 0.09, room: 0.16, marked: 0.8, burnout: 0.8, success: 0.5, door: 0.6,
+    heart: 1,
     mood: 0.6,   // 반응 표정에 깔리는 합성음 (파일 없음)
   },
 };
 
+// 심장박동: from = 이 게이지(0~1)부터 들림, bpm = 시작~꽉 찼을 때 빠르기, vol = 시작~꽉 찼을 때 크기
+export const HEART = { from: 0.6, bpm: [66, 150], vol: [0.25, 0.8] };
+
 const MUTE_KEY = 'hagetsseumnida-muted';
 
 export function createSound(button) {
-  let ctx = null, master = null, room = null, muted = false;
+  let ctx = null, master = null, room = null, muted = false, beatAt = 0;
   const buffers = {};
   const playing = new Set();   // 장면이 바뀌면 한꺼번에 끊을 소리들
   try { muted = localStorage.getItem(MUTE_KEY) === '1'; } catch {}
@@ -114,6 +118,42 @@ export function createSound(button) {
         });
       }
     },
+    // 큰 데미지 반응의 쿵: 낮은 북소리 한 번 + 잠시 뒤 약한 두 번(박동). 거절은 더 깊고 거칠게, 수락은 눌리듯 둔하게
+    slam(kind) {
+      if (!ctx || muted) return;
+      const t0 = ctx.currentTime + 0.1, no = kind === 'no';
+      const hit = (at, peak, f0) => {
+        const o = ctx.createOscillator(), g = ctx.createGain(), lp = ctx.createBiquadFilter();
+        o.type = no ? 'sawtooth' : 'sine'; lp.type = 'lowpass'; lp.frequency.value = no ? 260 : 160;
+        o.frequency.setValueAtTime(f0, t0 + at); o.frequency.exponentialRampToValueAtTime(f0 * 0.4, t0 + at + 0.35);
+        g.gain.setValueAtTime(0, t0 + at); g.gain.linearRampToValueAtTime(peak, t0 + at + 0.012);
+        g.gain.exponentialRampToValueAtTime(0.001, t0 + at + 0.55);
+        o.connect(lp).connect(g).connect(master); o.start(t0 + at); o.stop(t0 + at + 0.6);
+        playing.add(o); o.onended = () => playing.delete(o);
+      };
+      const v = SOUND.vol.mood * 2.2;
+      hit(0, v, no ? 90 : 70);
+      hit(no ? 0.5 : 0.6, v * 0.5, no ? 80 : 62);
+      if (no) hit(1.05, v * 0.3, 74);
+    },
+    // 심장박동: level = 높은 쪽 게이지 0~1 (매 프레임). 60%부터 들리기 시작해 찰수록 빠르고 커짐. 0이면 멈춤
+    heart(level) {
+      if (!ctx || muted || level < HEART.from) { beatAt = 0; return; }
+      const k = Math.min(1, (level - HEART.from) / (1 - HEART.from));
+      const now = ctx.currentTime;
+      if (!beatAt) beatAt = now + 0.2;
+      if (now < beatAt) return;
+      const bpm = HEART.bpm[0] + (HEART.bpm[1] - HEART.bpm[0]) * k, v = (HEART.vol[0] + (HEART.vol[1] - HEART.vol[0]) * k) * SOUND.vol.heart;
+      const thump = (at, peak, f) => {
+        const o = ctx.createOscillator(), g = ctx.createGain();
+        o.type = 'sine'; o.frequency.setValueAtTime(f, at); o.frequency.exponentialRampToValueAtTime(f * 0.5, at + 0.16);
+        g.gain.setValueAtTime(0, at); g.gain.linearRampToValueAtTime(peak, at + 0.012); g.gain.exponentialRampToValueAtTime(0.001, at + 0.2);
+        o.connect(g).connect(master); o.start(at); o.stop(at + 0.25);
+        playing.add(o); o.onended = () => playing.delete(o);
+      };
+      thump(beatAt, v, 62); thump(beatAt + 0.17 - 0.05 * k, v * 0.65, 52);   // 쿵-쿵
+      beatAt += 60 / bpm;
+    },
     // 사무실 배경음 켜기/끄기
     room(on) {
       if (!ctx) return;
@@ -124,6 +164,6 @@ export function createSound(button) {
       }
     },
     // 울리는 중이거나 예약된 효과음을 모두 끊음
-    stop() { for (const src of playing) src.stop(); playing.clear(); },
+    stop() { for (const src of playing) src.stop(); playing.clear(); beatAt = 0; },
   };
 }

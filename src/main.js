@@ -86,6 +86,7 @@ const ask = createAsk(choice => {
   const shown = game.react + REACT_HOLD;
   talk.react(choice, feel.line, shown, feel.power);              // 표정·한마디 → 잠시 뒤 돌아서 감
   sound.mood(choice, feel.power, shown);                         // 표정에 깔리는 소리
+  if (feel.heavy) { look.slam(choice); sound.slam(choice); }     // 큰 데미지: 줌 쾅·흔들림/눌림·낮은 쿵·화면 가장자리가 조여 듦
   hold = game.ending ? 0 : REACT_HOLD;                           // 그동안 시계·게이지는 멈춤 (난이도는 그대로)
   if (game.ending) endIn = shown - 0.05;
   hideAskIn = 0.35;       // 고른 버튼을 잠깐 보여준 뒤 말풍선을 치움
@@ -117,7 +118,7 @@ function start() {
   ending.reset(); rank.reset(); talk.reset(); ask.hide(); look.reset();
   sound.unlock(); sound.stop(); sound.room(true);
   game = createGame(); card = null; forced = null; hud.reset();
-  nextTalk = FIRST_TALK; endIn = hideAskIn = -1; dread = 0; hold = 0;
+  nextTalk = FIRST_TALK; endIn = hideAskIn = -1; dread = 0; hold = 0; slam = 0;
   mode = 'play';
   document.body.classList.remove('title');
   document.getElementById('title').hidden = true;
@@ -130,7 +131,7 @@ document.getElementById('bAgain').addEventListener('click', start);
 const blur = document.getElementById('whipBlur');
 const blurOk = !matchMedia('(pointer: coarse)').matches;   // 폰에선 캔버스 필터가 버벅일 수 있어 끔
 const fx = document.documentElement.style;
-let blurOn = false, lastTalkFx = '', dread = 0, unease = 0, lastUnease = '';   // dread: 반응하는 동안 주변이 어두워지는 정도 0~1
+let blurOn = false, lastTalkFx = '', dread = 0, unease = 0, lastUnease = '', slam = 0, lastSlam = '';   // dread: 반응하는 동안 주변이 어두워지는 정도 0~1
 
 /* 렉 줄이기: 그림자는 말 거는 사람이 있을 땐 매 프레임, 아니면 3프레임에 한 번 (멀리 걷는 동료 그림자용)
    해상도는 최근 프레임 시간을 보고 자동 조절 (느리면 낮추고, 한참 여유 있으면 조금 올림) */
@@ -179,6 +180,7 @@ function tick(dt) {
       }
     }
   }
+  sound.heart(mode === 'play' ? Math.max(game.work, game.eye) / 100 : 0);   // 게이지 60%부터 심장박동, 찰수록 빨라짐
   ask.update(dt);
   if (hideAskIn >= 0 && (hideAskIn -= dt) < 0) ask.hide();
   hud.update(game.hour, game.work, game.eye);
@@ -207,7 +209,10 @@ function tick(dt) {
   EYES.u = unease;
   office.lights.fill.intensity *= 1 - 0.25 * unease;
   office.lights.key.intensity *= 1 - 0.2 * unease;
-  renderer.toneMappingExposure = 1.05 - 0.1 * dread - 0.12 * unease;
+  slam += (look.slamming - slam) * Math.min(1, dt * (look.slamming > slam ? 14 : 2.2));   // 큰 데미지 연출: 가장자리가 까맣게 조여 듦
+  renderer.toneMappingExposure = 1.05 - 0.1 * dread - 0.12 * unease - 0.12 * slam;
+  const sl = slam.toFixed(2);
+  if (sl !== lastSlam) { lastSlam = sl; fx.setProperty('--slam', sl); }
   const us = (unease * unease * (3 - 2 * unease)).toFixed(3);
   if (us !== lastUnease) { lastUnease = us; fx.setProperty('--unease', us); }
   const fs = f.toFixed(3);

@@ -14,7 +14,7 @@ export const RULES = {
   start: 20,          // 출근할 때 업무량·눈치가 이미 차 있는 정도 (%)
   startHour: 9, endHour: 18,
   relief: 6,          // 수락하면 눈치가 조금 내려감 (그 사람 눈치 배율을 곱함: 대표 부탁을 받아주면 더 많이)
-  workDecay: 1.5,     // 업무량이 저절로 줄어드는 빠르기 (%/초)
+  workDecay: 1.0,     // 업무량이 저절로 줄어드는 빠르기 (%/초)
   eyeDecay: 0.4,      // 눈치도 가만히 있으면 서서히 가라앉음 (%/초). 변화량이 큰 만큼 숨 돌릴 틈이 있어야 오르내림이 살아남
   // 엇갈림: 지금 상태에 따라 같은 선택도 값이 달라진다 (게이지가 한쪽만 치솟다 끝나지 않고 아슬아슬하게 오가게)
   //   busy  = 업무량이 높을수록 거절해도 눈치가 덜 오름 ("바쁜 거 다 아니까"). 업무 100%면 눈치 상승 × (1 - busy)
@@ -188,7 +188,7 @@ export function createGame() {
       }
       const list = DATA.reacts?.[card.who]?.[choice + tier];
       const own = choice === 'yes' ? card.reactYes : choice === 'no' ? card.reactNo : null;
-      return { power, line: own || (list ? pickOne(list) : this.reactLine(card, choice)) };
+      return { power, heavy: power >= 1 && choice !== 'timeout', line: own || (list ? pickOne(list) : this.reactLine(card, choice)) };
     },
 
     // 고른 결과 반영. choice = 'yes' | 'no' | 'timeout'
