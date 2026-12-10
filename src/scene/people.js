@@ -7,7 +7,7 @@ import { M, box, cyl, sph, add, seeded } from './helpers.js';
 const Y = new THREE.Vector3(0, 1, 0);
 
 // 눈치 분위기: u(0~1)가 오를수록 동료들이 자꾸 이쪽(내 자리)을 힐끔거리고 쳐다봄. main.js 가 매 프레임 u 를 정함
-export const EYES = { u: 0, pos: new THREE.Vector3(0, 1.15, 0.1) };
+export const EYES = { u: 0, all: 0, pos: new THREE.Vector3(0, 1.15, 0.1) };
 const aim = new THREE.Vector3();
 // root 기준 "앞(-z)"에서 몇 라디안 돌려야 내 자리가 보이는지
 function toward(root, max) {
@@ -111,9 +111,10 @@ export function seatedPerson(parent, o) {
         lookT = (rnd() - 0.5) * 1.1;
       }
       const tl = mode === 'lean' ? -0.12 : 0.06;           // + = 모니터 쪽으로 숙임
-      const tk = mode === 'stare' ? toward(root, 1.5) : mode === 'look' ? lookT : Math.sin(t * 0.4 + ph) * 0.06;
+      let tk = mode === 'stare' ? toward(root, 1.5) : mode === 'look' ? lookT : Math.sin(t * 0.4 + ph) * 0.06;
+      if (EYES.all) tk += (toward(root, 1.5) - tk) * EYES.all;   // 거절하면 사무실 사람들이 일제히 돌아봄
       lean += (tl - lean) * Math.min(1, dt * 2.5);
-      look += (tk - look) * Math.min(1, dt * 3);
+      look += (tk - look) * Math.min(1, dt * (EYES.all > 0.5 ? 9 : 3));
       body.rotation.x = -lean;
       head.rotation.y = look; head.rotation.x = mode === 'type' ? -0.03 : mode === 'stare' ? 0.02 : 0.05;
       const typing = mode === 'type' ? 1 : mode === 'stare' ? 0.2 : 0;
@@ -163,7 +164,7 @@ export function walkingPerson(parent, o) {
       root.visible = true;
       // 눈치가 높으면 지나가면서도 이쪽을 흘끔 (먼 사람은 그냥 걸음)
       const near = root.position.distanceTo(EYES.pos) < 7;
-      gaze += ((near ? EYES.u : 0) * toward(root, 1.2) - gaze) * Math.min(1, dt * 3);
+      gaze += ((near ? Math.max(EYES.u, EYES.all) : 0) * toward(root, 1.2) - gaze) * Math.min(1, dt * (EYES.all > 0.5 ? 9 : 3));
       head.rotation.y = gaze;
       if (hold > 0) {                                              // 서서 손을 앞으로 (컵·종이 만지작)
         hold -= dt; holdT += dt;

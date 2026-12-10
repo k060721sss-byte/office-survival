@@ -10,9 +10,10 @@
 //   flush   얼굴이 거무스름하게 달아오름           lunge 얼굴을 들이밂 (m)
 //   hx hy hz 고개 끄덕(+ = 숙임) · 돌림(+ = 그 사람 기준 왼쪽) · 갸웃   lift 어깨·몸이 들썩 (m)
 //   off     얼굴이 어긋남: 짝짝이 눈·따로 노는 눈동자·비뚤게 붙은 입·눈썹
+//   void    눈이 새까맣게 차오름 (흰자가 검어지고 동공이 번짐)     stretch 얼굴이 세로로 늘어남 (AI 왜곡)
 // 안 적은 값은 0.
 
-export const NEUTRAL = { browIn: 0, browUp: 0, smile: 0, open: 0, squint: 0, cheek: 0, hx: 0, hy: 0, hz: 0, lift: 0, pout: 0, thumb: 0, grin: 0, grit: 0, pin: 0, shadow: 0, flush: 0, lunge: 0, off: 0 };
+export const NEUTRAL = { browIn: 0, browUp: 0, smile: 0, open: 0, squint: 0, cheek: 0, hx: 0, hy: 0, hz: 0, lift: 0, pout: 0, thumb: 0, grin: 0, grit: 0, pin: 0, shadow: 0, flush: 0, lunge: 0, off: 0, void: 0, stretch: 0 };
 
 // 느낌 조절: 잘 만든 공포가 아니라 "AI 영상이 어설프게 만들어진 것 같은" 이상함 (사용자 확정)
 export const FEEL = {
@@ -21,6 +22,10 @@ export const FEEL = {
   // 아래는 STYLES 값에 곱하는 세기 (1 = 대놓고 무서움)
   scale: { grin: 0.5, shadow: 0.3, pin: 0.35, flush: 0.35, lunge: 0.65, hz: 0.85 },
   wide: 0.55,      // 눈 부릅뜨는 정도 (squint 음수에 곱함)
+  // 거절은 더 섬뜩하게 (사용자 요청): 거절 때만 위 scale·wide 대신 이 값
+  noScale: { grin: 0.8, shadow: 1, pin: 1, flush: 0.8, lunge: 1.25, hz: 1.15 },
+  noWide: 1,
+  noOff: 1.15,     // 거절 때 얼굴 어긋남
 };
 
 const ease = (t, a, b) => { const x = Math.max(0, Math.min(1, (t - a) / (b - a))); return x * x * (3 - 2 * x); };
@@ -28,15 +33,23 @@ const bump = (t, a, b) => Math.sin(Math.PI * Math.max(0, Math.min(1, (t - a) / (
 const pop = (t, d = 0.22) => { const u = Math.min(1, t / d) - 1; return 1 + 3 * u * u * u + 2 * u * u; };  // 확 바뀌었다 살짝 되돌아옴
 const quake = (t, a = 0.07) => a * Math.sin(t * 42) * Math.max(0, 1 - t / 1.6);                       // 부들부들
 const twitch = (t, at, a) => (t >= at && t < at + 0.15 ? a : 0);                                      // 고개가 뚝 꺾였다 돌아옴
+const frac = x => x - Math.floor(x);
+// 프레임이 튀듯 가끔 엉뚱한 값으로 한 칸 튐 (t는 이미 FEEL.step 단위로 끊긴 값). p = 튀는 확률, from 초 뒤부터
+const glitch = (t, a, p = 0.22, from = 0.3, seed = 1) => {
+  if (t < from) return 0;
+  const h = frac(Math.sin(Math.round(t / FEEL.step) * 91.7 + seed * 13.1) * 43758.5);
+  return h < p ? (frac(h * 977.3) * 2 - 1) * a : 0;
+};
 
 export const STYLES = {
   // 반응 방향: 기뻐도 싫어도 "살짝 무섭게". 눈은 웃지 않고(크게 뜬 채 작은 눈동자), 움직임은 느리다가 가끔 뚝.
   // 대표: 거절 → 그늘진 얼굴로 미동 없이 응시하며 서서히 다가옴 / 수락 → 눈은 그대로인데 입만 천천히 길게 웃음
   ceo: {
+    // 거절 → 웃음기 하나 없이 미동도 않고 응시, 눈이 서서히 새까맣게 차오르며 얼굴이 천천히 다가옴. 끝에 입꼬리만 비죽
     no: t => {
-      const k = ease(t, 0, 0.3), slow = ease(t, 0.2, 2.1);
-      return { browIn: 0.5 * k, smile: -0.6 * k, squint: -0.8 * k, pin: k, shadow: k,
-        hx: 0.2 * k, lunge: 0.09 * slow };
+      const k = ease(t, 0, 0.3), slow = ease(t, 0.2, 2.3), late = ease(t, 1.3, 2.2);
+      return { browIn: 0.35 * k, smile: -0.5 * k + 0.75 * late, squint: -0.9 * k, pin: k * (1 - slow), void: slow, shadow: k,
+        hx: 0.24 * k, hz: glitch(t, 0.18, 0.12, 0.9, 1), lunge: 0.16 * slow, stretch: 0.5 * slow };
     },
     yes: t => {
       const k = ease(t, 0.15, 1.4);
@@ -51,11 +64,12 @@ export const STYLES = {
 
   // 박 대리: 거절 → 표정이 싹 사라지고 고개가 천천히 옆으로 꺾임 / 수락 → 눈 크게 뜬 채 입만 웃으며 엄지척
   daeri: {
+    // 거절 → 표정이 싹 지워지고, 목이 사람이 꺾일 수 없는 데까지 뚝뚝 끊기며 옆으로 꺾임. 꺾인 채 계속 응시
     no: t => {
-      const k = pop(t, 0.12), slow = ease(t, 0.3, 1.8);
+      const k = pop(t, 0.12), snap = Math.min(1, Math.floor(ease(t, 0.25, 1.4) * 5) / 4);   // 네 번에 나눠 뚝, 뚝
       return {
-        squint: -0.9 * k, cheek: -0.4 * k, pin: k, shadow: 0.85 * k, smile: -0.15 * k, browUp: 0.15 * k,
-        hz: -0.38 * slow + twitch(t, 1.5, -0.12), lunge: 0.06 * slow,
+        squint: -1 * k, cheek: -0.4 * k, pin: k, void: 0.55 * ease(t, 0.8, 1.8), shadow: k, smile: -0.1 * k, browUp: 0.2 * k,
+        hz: -0.95 * snap + twitch(t, 1.6, 0.2) + glitch(t, 0.12, 0.15, 1.5, 2), hx: 0.12 * snap, lunge: 0.1 * snap,
       };
     },
     yes: t => {
@@ -71,11 +85,12 @@ export const STYLES = {
 
   // 인턴: 거절 → 고개를 떨군 채 눈만 치켜뜸, 입이 벌어진 채 굳음 / 수락 → 점점 커지는 과한 웃음으로 바짝 다가옴
   intern: {
+    // 거절 → 고개를 떨군 채 눈만 치켜뜨고, 입이 턱이 빠진 듯 점점 크게 벌어짐. 얼굴이 아래로 늘어지며 부들부들
     no: t => {
-      const k = ease(t, 0, 0.35), slow = ease(t, 0.3, 1.9);
+      const k = ease(t, 0, 0.35), slow = ease(t, 0.3, 2.1);
       return {
-        browIn: -0.7 * k, smile: -0.8 * k, open: 0.3 * slow, squint: -k, cheek: -0.4 * k, pin: k, shadow: k,
-        hx: 0.3 * slow, hz: 0.12 * slow + quake(t, 0.025), lunge: 0.04 * slow,
+        browIn: -0.8 * k, smile: -0.9 * k, open: 0.3 * k + 1.5 * slow, squint: -k, cheek: -0.4 * k, pin: k, void: 0.7 * ease(t, 0.6, 2), shadow: k,
+        hx: 0.36 * slow, hz: 0.16 * slow + quake(t, 0.04) + glitch(t, 0.1, 0.18, 0.6, 3), lunge: 0.09 * slow, stretch: 0.8 * slow,
       };
     },
     yes: t => {
@@ -93,11 +108,13 @@ export const STYLES = {
 
   // 김 팀장: 거절 → 이를 악물고 눈을 부릅뜬 채 들이밂 / 수락 → 이를 전부 드러내며 천천히 씩
   boss: {
+    // 거절 → 이를 으스러지게 악물고 눈을 부릅뜬 채, 고개가 경련하듯 튀며 코앞까지 들이밂
     no: t => {
       const k = pop(t), slow = ease(t, 0.1, 1.8);
       return {
-        browIn: 1.25 * k, smile: -0.8 * k, grit: k, squint: -0.9 * k, pin: k, shadow: 0.9 * k, flush: 0.8 * slow,
-        hx: 0.16 * k, hz: quake(t, 0.05) + twitch(t, 1.4, 0.14), lunge: 0.04 * k + 0.07 * slow,
+        browIn: 1.35 * k, smile: -0.9 * k, grit: k, squint: -k, pin: k, void: 0.3 * slow, shadow: k, flush: 1.1 * slow,
+        hx: 0.2 * k + glitch(t, 0.12, 0.2, 0.4, 4), hz: quake(t, 0.08) + twitch(t, 1.1, 0.2) + glitch(t, 0.22, 0.22, 0.4, 5),
+        lunge: 0.06 * k + 0.12 * slow, stretch: 0.25 * slow,
       };
     },
     yes: t => {
@@ -133,10 +150,11 @@ export function createExpression(style) {
       const at = Math.floor(t / FEEL.step) * FEEL.step;             // 끊어 읽기 → 뚝뚝 바뀜
       const target = kind ? STYLES[style][kind](at) : NEUTRAL;
       const k = fade ? 1 : Math.min(1, dt * 3);                     // 나타날 땐 중간 과정 없이 툭, 돌아올 땐 서서히
+      const no = kind === 'no', scale = no ? FEEL.noScale : FEEL.scale;
       for (const key in cur) {
-        let v = (target[key] ?? 0) * (FEEL.scale[key] ?? 1) * (strong ? 0.4 + 0.6 * power : 1);
-        if (key === 'squint' && v < 0) v *= FEEL.wide;
-        if (key === 'off') v = strong && at > 0 ? FEEL.off * (Math.floor(at / FEEL.step) % 5 === 3 ? 0.55 : 1) : 0;  // 가끔 제자리로 튀었다 다시 어긋남
+        let v = (target[key] ?? 0) * (scale[key] ?? 1) * (strong ? (no ? 0.65 + 0.35 * power : 0.4 + 0.6 * power) : 1);   // 거절은 약해도 충분히 섬뜩하게
+        if (key === 'squint' && v < 0) v *= no ? FEEL.noWide : FEEL.wide;
+        if (key === 'off') v = strong && at > 0 ? (no ? FEEL.noOff : FEEL.off) * (Math.floor(at / FEEL.step) % 5 === 3 ? 0.55 : 1) : 0;  // 가끔 제자리로 튀었다 다시 어긋남
         cur[key] += (v * fade - cur[key]) * k;
       }
       if (!fade && Object.values(cur).reduce((a, v) => a + Math.abs(v), 0) < 0.02) kind = null;

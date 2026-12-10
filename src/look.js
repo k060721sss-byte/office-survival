@@ -43,6 +43,9 @@ export const SLAM = {
   hold: 1.6,        // 눌림이 유지되는 시간 (초). 지나면 천천히 풀림
 };
 
+// 거절 반응 카메라: 줌 배율(작을수록 바짝)·기울기 배율·걸리는 시간
+export const DREAD = { fov: 0.72, roll: 4.5, dur: 2.3 };
+
 const easeInOut = x => x < 0.5 ? 4 * x * x * x : 1 - (-2 * x + 2) ** 3 / 2;
 const backOut = x => { const s = 1.1, u = x - 1; return 1 + (s + 1) * u * u * u + s * u * u; };  // 살짝 지나쳤다 돌아옴
 
@@ -134,8 +137,10 @@ export function createLook(cam, canvas) {
     // 반응하는 동안 화면이 천천히 조여 듦 (수락·거절 똑같이. 색 번쩍임 없음: HANDOFF 2-4)
     jolt(kind) {
       if (reduce || !locked || (kind !== 'yes' && kind !== 'no')) return;
-      if (kind === 'no') shake = CUT.shake * 0.4;
-      tween({ ...s, fov: fit(WHIP.fov * 0.92), roll: WHIP.roll * 1.4 }, 2, x => 1 - (1 - x) ** 2);
+      if (kind === 'no') {   // 거절: 더 바짝, 화면이 비스듬히 기울며 조여 듦 (불안한 더치 앵글)
+        shake = CUT.shake * 0.7;
+        tween({ ...s, fov: fit(WHIP.fov * DREAD.fov), roll: WHIP.roll * DREAD.roll }, DREAD.dur, x => x * x * (3 - 2 * x));
+      } else tween({ ...s, fov: fit(WHIP.fov * 0.92), roll: WHIP.roll * 1.4 }, 2, x => 1 - (1 - x) ** 2);
     },
 
     // 큰 데미지 반응: jolt 뒤에 덧붙임. 줌이 쾅 당겨지고 흔들리며(거절) / 몸이 눌림(수락), 잠시 뒤 박동처럼 한두 번 더

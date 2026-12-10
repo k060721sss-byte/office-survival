@@ -73,6 +73,7 @@ let mode = 'title';
 let endIn = -1;       // 게이지가 꽉 찬 뒤 마지막 반응을 보여주고 엔딩으로 넘어가기까지
 const hud = createHud();
 const callUi = document.getElementById('call');
+const FLICKER = [[0.12, 0.17], [0.24, 0.3], [1.05, 1.12], [1.6, 1.63]];   // 거절 직후 조명이 뚝 꺼지는 구간 (초)
 const REACT_HOLD = 0.8; // 고른 뒤 표정을 더 보여주는 시간 (초). 이 동안은 근무 시계·게이지가 멈춰 난이도엔 영향 없음
 let hold = 0;
 const FIRST_TALK = 2.5; // 출근 후 첫 부탁까지 (초). 짧게: 시작하자마자 바로 말 걸림
@@ -84,6 +85,7 @@ const ask = createAsk(choice => {
   const moved = game.answer(card, choice);
   const feel = game.feel(card, choice, moved);                               // 눈치가 얼마나 오르내리나에 따라 표정 세기·한마디가 달라짐
   const shown = game.react + REACT_HOLD;
+  refused = choice === 'no' ? feel.power : 0; refuseT = 0;
   talk.react(choice, feel.line, shown, feel.power);              // 표정·한마디 → 잠시 뒤 돌아서 감
   sound.mood(choice, feel.power, shown);                         // 표정에 깔리는 소리
   if (feel.heavy) { look.slam(choice); sound.slam(choice); }     // 큰 데미지: 줌 쾅·흔들림/눌림·낮은 쿵·화면 가장자리가 조여 듦
@@ -118,7 +120,7 @@ function start() {
   ending.reset(); rank.reset(); talk.reset(); ask.hide(); look.reset();
   sound.unlock(); sound.stop(); sound.room(true);
   game = createGame(); card = null; forced = null; hud.reset();
-  nextTalk = FIRST_TALK; endIn = hideAskIn = -1; dread = 0; hold = 0; slam = 0;
+  nextTalk = FIRST_TALK; endIn = hideAskIn = -1; dread = 0; refused = 0; hold = 0; slam = 0;
   mode = 'play';
   document.body.classList.remove('title');
   document.getElementById('title').hidden = true;
@@ -131,6 +133,7 @@ document.getElementById('bAgain').addEventListener('click', start);
 const blur = document.getElementById('whipBlur');
 const blurOk = !matchMedia('(pointer: coarse)').matches;   // 폰에선 캔버스 필터가 버벅일 수 있어 끔
 const fx = document.documentElement.style;
+let refused = 0, refuseT = 0;   // 거절 반응 중이면 그 세기(0~1): 조명이 끊기듯 깜빡이고, 가장자리가 조이고, 사무실 사람들이 일제히 쳐다봄
 let blurOn = false, lastTalkFx = '', dread = 0, unease = 0, lastUnease = '', slam = 0, lastSlam = '';   // dread: 반응하는 동안 주변이 어두워지는 정도 0~1
 
 /* 렉 줄이기: 그림자는 말 거는 사람이 있을 땐 매 프레임, 아니면 3프레임에 한 번 (멀리 걷는 동료 그림자용)
@@ -209,8 +212,15 @@ function tick(dt) {
   EYES.u = unease;
   office.lights.fill.intensity *= 1 - 0.25 * unease;
   office.lights.key.intensity *= 1 - 0.2 * unease;
-  slam += (look.slamming - slam) * Math.min(1, dt * (look.slamming > slam ? 14 : 2.2));   // 큰 데미지 연출: 가장자리가 까맣게 조여 듦
-  renderer.toneMappingExposure = 1.05 - 0.1 * dread - 0.12 * unease - 0.12 * slam;
+  // 거절 반응: 형광등이 지직거리듯 몇 번 뚝 꺼졌다 켜지고(색 번쩍임 X, 어두워지기만), 주변이 더 가라앉음
+  const rf = talk.state === 'react' ? refused : 0;
+  if (talk.state === 'react') refuseT += dt; else refused = 0;
+  EYES.all += ((rf ? 1 : 0) - EYES.all) * Math.min(1, dt * (rf ? 6 : 1.5));
+  const flick = rf && FLICKER.some(([a, b]) => refuseT >= a && refuseT < b) ? 1 - 0.75 * rf : 1;
+  office.lights.key.intensity *= flick * (1 - 0.35 * rf);
+  office.lights.fill.intensity *= flick * (1 - 0.35 * rf);
+  slam += (Math.max(look.slamming, rf * 0.6) - slam) * Math.min(1, dt * (look.slamming > slam ? 14 : 2.2));   // 큰 데미지·거절: 가장자리가 까맣게 조여 듦
+  renderer.toneMappingExposure = 1.05 - 0.1 * dread - 0.12 * unease - 0.12 * slam - 0.12 * rf;
   const sl = slam.toFixed(2);
   if (sl !== lastSlam) { lastSlam = sl; fx.setProperty('--slam', sl); }
   const us = (unease * unease * (3 - 2 * unease)).toFixed(3);

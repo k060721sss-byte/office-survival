@@ -234,10 +234,12 @@ export function buildCharacter(scene, spec) {
   /* eyes */
   const eyeO = { size: 1, iris: 0x3a2418, lid: 0.42, white: 0xe9e2d8, ...spec.eye };
   const eyes = [], lids = [];
+  const white = new THREE.MeshStandardMaterial({ color: eyeO.white, roughness: 0.25 });   // 거절 때 검게 물들어서 따로 만듦
+  const whiteBase = white.color.clone(), whiteVoid = new THREE.Color(0x060404);
   for (const s of [-1, 1]) {
     const k = eyeO.size;
     const e = new THREE.Group(); e.position.set(0.028 * s, 0.011, EYE_Z); e.scale.setScalar(k); head.add(e);
-    add(sph(0.0118), M(eyeO.white, 0.25), 0, 0, 0, e);
+    add(sph(0.0118), white, 0, 0, 0, e);
     const iris = add(new THREE.CircleGeometry(0.0052, 32), M(eyeO.iris, 0.35), 0, 0, 0.0119, e);
     add(new THREE.CircleGeometry(0.0024, 24), M(0x080606, 0.2), 0, 0, 0.012, e);
     iris.castShadow = false; eyes.push(e);
@@ -315,10 +317,13 @@ export function buildCharacter(scene, spec) {
       }
       eyes[1].rotateY(0.55 * o); eyes[1].rotateX(-0.2 * o);
       for (const g of eyes) {                            // 눈동자(홍채·동공)가 점처럼 작아짐
-        const k = 1 - 0.55 * clamp01(e.pin); g.children[1].scale.setScalar(k); g.children[2].scale.setScalar(k);
+        const v = clamp01(e.void), k = 1 - 0.55 * clamp01(e.pin);
+        g.children[1].scale.setScalar(k + v * 0.9); g.children[2].scale.setScalar(k + v * 4.2);   // 거절: 동공이 번져 눈을 덮음
       }
+      white.color.copy(whiteBase).lerp(whiteVoid, clamp01(e.void) * 0.92);
       skinPlain.color.copy(skinBase).lerp(skinDark, clamp01(e.flush) * 0.25 + clamp01(e.shadow) * 0.15);
       head.position.z = 0.02 + e.lunge; head.position.y = 1.7 - e.lunge * 0.3;   // 얼굴 들이밀기
+      const st = clamp01(e.stretch); head.scale.set(1 - 0.05 * st, 1 + 0.14 * st, 1);          // 얼굴이 세로로 늘어남
       if (thumb) {                                       // 엄지척: 팔을 들어 올리고 엄지를 세움
         const k = e.thumb, r = thumb.rest, to = spec.thumbArm;
         thumb.sh.rotation.x = r.x + (to.x - r.x) * k;

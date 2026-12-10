@@ -116,6 +116,24 @@ export function createSound(button) {
           const g = tone('sawtooth', f, now, end, v, 0.94, lp);                          // 천천히 아래로 처짐
           g.linearRampToValueAtTime(v, now + 0.35); g.setValueAtTime(v, end - 0.6); g.linearRampToValueAtTime(0, end);
         });
+        if (kind === 'no') {
+          // 거절: 귀가 먹먹해지는 높은 이명 + 바로 옆에서 숨 들이쉬는 듯한 바람 소리 + 끝에 짧은 지직
+          const ring = tone('sine', 3950, now + 0.15, end, 0.035 + 0.05 * power, 1.03);
+          ring.linearRampToValueAtTime(0.035 + 0.05 * power, now + 1.4); ring.linearRampToValueAtTime(0, end);
+          const len = Math.ceil(ctx.sampleRate * seconds), buf = ctx.createBuffer(1, len, ctx.sampleRate), d = buf.getChannelData(0);
+          for (let i = 0; i < len; i++) d[i] = Math.random() * 2 - 1;
+          const n = ctx.createBufferSource(), bp = ctx.createBiquadFilter(), g = ctx.createGain();
+          n.buffer = buf; bp.type = 'bandpass'; bp.Q.value = 1.6;
+          bp.frequency.setValueAtTime(500, now); bp.frequency.linearRampToValueAtTime(1300, now + 1.2);
+          const bv = 0.12 + 0.22 * power;
+          g.gain.setValueAtTime(0, now); g.gain.linearRampToValueAtTime(bv, now + 1.1); g.gain.linearRampToValueAtTime(0, now + 1.5);
+          n.connect(bp).connect(g).connect(out); n.start(now); n.stop(now + 1.6);
+          playing.add(n); n.onended = () => playing.delete(n);
+          for (const [a, b] of [[0.12, 0.17], [0.24, 0.3]]) {           // 조명 깜빡임(main.js FLICKER)에 맞춘 지직
+            const z = tone('square', 60, now - 0.12 + a, now - 0.12 + b, 0.1 * power);
+            z.setValueAtTime(0.1 * power, now - 0.12 + a); z.setValueAtTime(0, now - 0.12 + b);
+          }
+        }
       }
     },
     // 큰 데미지 반응의 쿵: 낮은 북소리 한 번 + 잠시 뒤 약한 두 번(박동). 거절은 더 깊고 거칠게, 수락은 눌리듯 둔하게
