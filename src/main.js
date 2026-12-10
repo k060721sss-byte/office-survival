@@ -116,7 +116,7 @@ function finish(kind) {
 function start() {
   ending.reset(); rank.reset(); talk.reset(); ask.hide(); look.reset();
   sound.unlock(); sound.stop(); sound.room(true);
-  game = createGame(); card = null; forced = null;
+  game = createGame(); card = null; forced = null; hud.reset();
   nextTalk = FIRST_TALK; endIn = hideAskIn = -1; dread = 0; hold = 0;
   mode = 'play';
   document.body.classList.remove('title');

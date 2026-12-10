@@ -77,8 +77,30 @@ body {
 .gauge i { display: block; height: 100%; transform-origin: left; transform: scaleX(0); transition: transform .35s ease-out; }
 .gauge.work i { background: #D9652B; }
 .gauge.eye i { background: #4B4FB8; }
-.gauge.high b { animation: gaugeHigh 1.1s ease-in-out infinite; }
-@keyframes gaugeHigh { 50% { background: rgba(255,255,255,.26); } }
+/* 게이지 연출 (ui.js HUD_FX): --d = 위급도 0~1, --beat = 맥박, --alarm = 판 전체 울렁임 */
+.hud { box-shadow: 0 0 calc(var(--alarm, 0) * 26px) rgba(200, 40, 30, calc(var(--alarm, 0) * .8));
+  background: color-mix(in srgb, rgba(16, 17, 20, .62), rgba(120, 18, 14, .78) calc(var(--alarm, 0) * 100%)); }
+.gauge { position: relative; }
+.gauge b { position: relative; overflow: visible;
+  box-shadow: 0 0 calc(var(--d, 0) * 4px + var(--beat, 0) * 12px) rgba(255, 90, 60, calc(var(--d, 0) * .55 + var(--beat, 0) * .4)); }
+.gauge b i { border-radius: 4px; filter: brightness(calc(1 + var(--beat, 0) * .7)); }
+.gauge em { display: inline-block; transform-origin: right center;
+  transform: scale(calc(1 + var(--d, 0) * .15 + var(--beat, 0) * .25));
+  color: color-mix(in srgb, #c9c5bd, #ff7a5c calc(var(--d, 0) * 100%)); }
+.gauge.high span { color: #ffd2c4; }
+.gauge.hit b { animation: gHit .45s ease-out; }
+.gauge.hit em { animation: gNum .45s ease-out; }
+.gauge.ease b { animation: gEase .5s ease-out; }
+@keyframes gHit { 0% { transform: scaleY(2.2); background: rgba(255,255,255,.75); } 40% { transform: scaleY(1.4); } 100% { transform: none; } }
+@keyframes gNum { 0% { transform: scale(1.7); color: #fff; } 100% { } }
+@keyframes gEase { 0% { background: rgba(170, 230, 200, .55); } 100% { } }
+.gfloat { position: absolute; right: 3.2em; top: -2px; font: 16px/1 'Do Hyeon', sans-serif; pointer-events: none;
+  animation: gFloat 1.1s ease-out forwards; text-shadow: 0 1px 3px rgba(0,0,0,.6); }
+.gfloat.up { color: #ffb199; }
+.gfloat.down { color: #a9e6c8; }
+@keyframes gFloat { 0% { opacity: 0; transform: translateY(6px) scale(.8); } 15% { opacity: 1; transform: translateY(0) scale(1.15); }
+  100% { opacity: 0; transform: translateY(-16px) scale(1); } }
+@media (prefers-reduced-motion: reduce) { .gauge.hit b, .gauge.hit em, .gauge.ease b { animation: none; } .gfloat { animation-duration: .01s; } }
 
 /* ---------- 말풍선 (얼굴 아래, 버튼 위) ---------- */
 .ask { position: fixed; left: 50%; bottom: calc(env(safe-area-inset-bottom, 0px) + 112px);

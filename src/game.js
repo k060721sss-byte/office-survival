@@ -11,6 +11,7 @@ import DATA from './cards.json';
 
 export const RULES = {
   length: 300,        // 게임 길이 (초)
+  start: 20,          // 출근할 때 업무량·눈치가 이미 차 있는 정도 (%)
   startHour: 9, endHour: 18,
   relief: 3,          // 수락하면 눈치가 조금 내려감 (그 사람 눈치 배율을 곱함: 대표 부탁을 받아주면 더 많이)
   workDecay: 1.5,     // 업무량이 저절로 줄어드는 빠르기 (%/초)
@@ -20,6 +21,7 @@ export const RULES = {
   //   soothe = 눈치가 높을수록 수락하면 눈치가 더 많이 풀림 ("그래도 해 주네"). 눈치 100%면 relief + soothe
   busy: 0.3, soothe: 8,
   // 오프닝 각본: 첫 부탁 몇 개는 사람·종류를 정해 둔다 (첫 30초 안에 대표까지 나와서 바로 긴장되게)
+  openingLimit: 4.5, // 각본 부탁은 고르는 시간을 넉넉히 (읽으면서 공감하고 웃을 틈)
   opening: [
     { who: '팀장', type: 'half' },
     { who: '대리', type: 'big' },
@@ -30,7 +32,7 @@ export const RULES = {
   // react = 고른 뒤 반응을 보여주는 시간(초), who = 말 거는 사람이 나오는 비율,
   // types = 나오는 카드 종류(같은 종류를 두 번 적으면 두 배로 자주), levels = 단계별로 나오는 비율 (1 평범 / 2 짜증 / 3 빡침)
   phases: [
-    { until: 60,  gap: [0.5, 1],   limit: 2,   react: 1.5, types: ['half', 'big', 'scary'],                    // 출근하자마자 몰려듦 (보통 실력이면 절반은 여기서 끝)
+    { until: 60,  gap: [1.2, 1.6], limit: 2.5,   react: 1.5, types: ['half', 'big', 'scary'],                    // 출근하자마자 몰려듦 (보통 실력이면 절반은 여기서 끝)
       levels: { 1: 1, 2: 5, 3: 3 }, who: { 대표: 1, 팀장: 4, 대리: 3, 인턴: 3 } },
     { until: 85,  gap: [3, 5],     limit: 2.5, react: 1.8, types: ['bonus', 'bonus', 'trap', 'half', 'drink'], // 숨 돌림 (커피·간식)
       levels: { 1: 1 }, who: { 팀장: 3, 대리: 4, 인턴: 3 } },
@@ -83,7 +85,7 @@ function pickComments(log, ending, rate) {
 }
 
 export function createGame() {
-  const s = { t: 0, work: 0, eye: 0, asked: 0, refused: 0, log: [], fail: null };
+  const s = { t: 0, work: RULES.start, eye: RULES.start, asked: 0, refused: 0, log: [], fail: null };
   const recent = [];        // 최근에 나온 카드 id (같은 부탁이 연달아 안 나오게)
   const lastWho = [];       // 최근에 말 건 사람 (한 사람이 세 번 연달아 오지 않게)
   let opened = 0;           // 오프닝 각본에서 몇 번째까지 썼나
@@ -99,7 +101,7 @@ export function createGame() {
     get react() { return phase().react; },
     // 지금 시각 (9.0 ~ 18.0)
     get hour() { return RULES.startHour + (RULES.endHour - RULES.startHour) * Math.min(1, s.t / RULES.length); },
-    get limit() { return phase().limit; },
+    get limit() { return opened <= RULES.opening.length ? RULES.openingLimit : phase().limit; },   // opened 는 뽑을 때 올라감 → 각본 카드 3장 동안
     nextGap() { const [a, b] = phase().gap; return a + Math.random() * (b - a); },
 
     update(dt) {
