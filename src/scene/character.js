@@ -105,6 +105,8 @@ function paintFace(spec) {
       tint(C, 130, 170, '25,18,35', 0.55 * sh);
       for (const sx of [-1, 1]) { tint(C + sx * 56, 238, 52, '35,10,20', 0.8 * sh); tint(C + sx * 56, 262, 30, '60,15,25', 0.55 * sh); tint(C + sx * 80, 325, 55, '40,20,25', 0.35 * sh); }
     }
+    const bl = clamp01(e.blood);                      // 충혈: 눈가가 붉게 짓무름
+    if (bl > 0.02) for (const sx of [-1, 1]) { tint(C + sx * 56, 252, 46, '150,20,22', 0.75 * bl); tint(C + sx * 58, 270, 26, '120,10,15', 0.6 * bl); }
     // 눈썹: 안쪽 끝(browIn +면 내려가며 가운데로), 전체 높이(browUp). 찌푸릴수록 바깥 끝이 치켜 올라가 V자
     f.strokeStyle = brow.color; f.lineCap = 'round';
     const up = -e.browUp * 12 + brow.y, din = e.browIn * 15, thick = 1 + 0.35 * Math.min(1, Math.abs(e.browIn));
@@ -165,6 +167,11 @@ function paintFace(spec) {
     if (Math.abs(sm) > 0.3) {    // 크게 웃거나 찡그리면 팔자주름이 진해짐
       f.strokeStyle = `rgba(95,55,42,${Math.min(0.65, Math.abs(sm) * 0.55) * (spec.fold ?? 1)})`; f.lineWidth = 3;
       for (const sx of [-1, 1]) { f.beginPath(); f.moveTo(C + sx * 32, 296); f.quadraticCurveTo(C + sx * 62, 322, C + sx * 56, 352); f.stroke(); }
+    }
+    const sm2 = clamp01(e.smear);                     // 얼굴 그림이 영상 깨지듯 가로 띠로 어긋남
+    if (sm2 > 0.05) for (let i = 0; i < 3 + sm2 * 5; i++) {
+      const y = 170 + Math.random() * 220, h = 6 + Math.random() * 26, dx = (Math.random() * 2 - 1) * 70 * sm2;
+      f.drawImage(fc, 0, y, 1024, h, dx, y, 1024, h);
     }
     t.needsUpdate = true;
   }
@@ -235,7 +242,7 @@ export function buildCharacter(scene, spec) {
   const eyeO = { size: 1, iris: 0x3a2418, lid: 0.42, white: 0xe9e2d8, ...spec.eye };
   const eyes = [], lids = [];
   const white = new THREE.MeshStandardMaterial({ color: eyeO.white, roughness: 0.25 });   // 거절 때 검게 물들어서 따로 만듦
-  const whiteBase = white.color.clone(), whiteVoid = new THREE.Color(0x060404);
+  const whiteBase = white.color.clone(), whiteVoid = new THREE.Color(0x060404), whiteBlood = new THREE.Color(0xd9867a);
   for (const s of [-1, 1]) {
     const k = eyeO.size;
     const e = new THREE.Group(); e.position.set(0.028 * s, 0.011, EYE_Z); e.scale.setScalar(k); head.add(e);
@@ -297,13 +304,14 @@ export function buildCharacter(scene, spec) {
     pose,
     // 반응 표정: 'yes' | 'no' | 'timeout' | null(평소 얼굴로 서서히)
     react(kind, power) { expr.set(kind, power); },
+    pickNo(i) { expr.pick(i); },   // 개발 확인용: 다음 거절 조합 고정은 안 되고, 지금 반응을 i번 조합으로 바꿈
     // 눈이 카메라를 따라본다
     update(cam, dt = 1 / 60) {
       cam.getWorldPosition(camWorld);
       for (const g of eyes) g.lookAt(camWorld);
       expr.update(dt);
       mix();
-      if (['browIn', 'browUp', 'smile', 'open', 'pout', 'grin', 'grit', 'flush', 'shadow', 'off'].some(k => Math.abs(e[k] - drawn[k]) > 0.02)) {
+      if (['browIn', 'browUp', 'smile', 'open', 'pout', 'grin', 'grit', 'flush', 'shadow', 'off', 'blood', 'smear'].some(k => Math.abs(e[k] - drawn[k]) > 0.02)) {
         face.draw(e); Object.assign(drawn, e);
       }
       for (const { lid, low } of lids) {
@@ -311,16 +319,23 @@ export function buildCharacter(scene, spec) {
         low.rotation.x = -0.1 - e.cheek * 0.2;          // 아랫눈꺼풀이 올라옴
       }
       const o = clamp01(e.off);                          // 짝짝이: 한쪽 눈은 크고 높게, 다른 쪽은 시선이 딴 데로
+      const sw = clamp01(e.swell), sd = clamp01(e.slide);
       for (let i = 0; i < 2; i++) {
-        const size = 1 + (i ? -0.1 : 0.24) * o, y = 0.011 + (i ? -0.002 : 0.0045) * o;
-        for (const m of [eyes[i], lids[i].lid, lids[i].low]) { m.position.y = y; m.scale.setScalar(size * (m === eyes[i] ? eyeO.size : 1)); }
+        // swell: 한쪽(0번) 눈만 부풀어 오름 / slide: 다른 쪽(1번) 눈이 얼굴 위로 흘러내림
+        const size = (1 + (i ? -0.1 : 0.24) * o) * (i ? 1 : 1 + 0.85 * sw), y = 0.011 + (i ? -0.002 : 0.0045) * o + (i ? -0.05 * sd : 0.004 * sw);
+        const x = 0.028 * (i ? 1 : -1) * (1 + (i ? 0.25 * sd : 0.2 * sw));
+        const z = EYE_Z + (i ? 0.03 * sd : 0.003 * sw);      // 흘러내린 눈이 볼 속에 파묻히지 않게 앞으로
+        for (const m of [eyes[i], lids[i].lid, lids[i].low]) { m.position.set(x, y, z); m.scale.setScalar(size * (m === eyes[i] ? eyeO.size : 1)); }
       }
       eyes[1].rotateY(0.55 * o); eyes[1].rotateX(-0.2 * o);
+      const rl = clamp01(e.roll), sl = clamp01(e.slit);
       for (const g of eyes) {                            // 눈동자(홍채·동공)가 점처럼 작아짐
+        if (rl) g.rotateX(-1.25 * rl);                   // 눈동자가 위로 뒤집혀 흰자만 남음
         const v = clamp01(e.void), k = 1 - 0.55 * clamp01(e.pin);
-        g.children[1].scale.setScalar(k + v * 0.9); g.children[2].scale.setScalar(k + v * 4.2);   // 거절: 동공이 번져 눈을 덮음
+        g.children[1].scale.set((k + v * 0.9) * (1 - 0.45 * sl), (k + v * 0.9) * (1 + 0.35 * sl), 1);
+        g.children[2].scale.set((k + v * 4.2) * (1 - 0.75 * sl), (k + v * 4.2) * (1 + 1.6 * sl), 1);   // 거절: 동공이 번져 눈을 덮음 / 세로로 찢어진 동공
       }
-      white.color.copy(whiteBase).lerp(whiteVoid, clamp01(e.void) * 0.92);
+      white.color.copy(whiteBase).lerp(whiteBlood, clamp01(e.blood) * 0.7).lerp(whiteVoid, clamp01(e.void) * 0.92);
       skinPlain.color.copy(skinBase).lerp(skinDark, clamp01(e.flush) * 0.25 + clamp01(e.shadow) * 0.15);
       head.position.z = 0.02 + e.lunge; head.position.y = 1.7 - e.lunge * 0.3;   // 얼굴 들이밀기
       const st = clamp01(e.stretch); head.scale.set(1 - 0.05 * st, 1 + 0.14 * st, 1);          // 얼굴이 세로로 늘어남
