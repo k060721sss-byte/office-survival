@@ -63,6 +63,7 @@ export function createHud() {
       const now = performance.now();
       const d = Math.max(paint(rows[0], workV, now), paint(rows[1], eyeV, now));   // 숫자는 퍼센트로도 보여 줌 (사용자 확정)
       const alarm = Math.max(0, (d - 0.8) / 0.2);                                     // 90%부터 판 전체가 울렁임
+      panel.style.setProperty('--grow', d.toFixed(3));                               // 위급할수록 상황판이 커짐
       panel.style.setProperty('--alarm', (alarm * (0.5 + 0.5 * Math.sin(now / 1000 * 9))).toFixed(3));
     },
     // 새 판: 튀는 연출 없이 바로 맞춤

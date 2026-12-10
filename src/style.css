@@ -88,6 +88,16 @@ body {
   transform: scale(calc(1 + var(--d, 0) * .15 + var(--beat, 0) * .25));
   color: color-mix(in srgb, #c9c5bd, #ff7a5c calc(var(--d, 0) * 100%)); }
 .gauge.high span { color: #ffd2c4; }
+/* 위급할수록 바 자체가 굵어지고 글씨도 커짐 + 상황판 전체가 조금씩 커짐(--grow) */
+.hud { transform-origin: left top; transform: scale(calc(1 + var(--grow, 0) * .22)); }
+.gauge { transition: none; }
+.gauge b { height: calc(10px + var(--d, 0) * 12px + var(--beat, 0) * 4px); border-radius: 6px; }
+.gauge b i { border-radius: 6px; }
+.gauge { grid-template-columns: max-content 1fr max-content; }
+.gauge span { font-size: calc(12px + var(--d, 0) * 4px); white-space: nowrap; min-width: 3.2em; }
+.gauge em { min-width: 2.9em; }
+.gauge em { font-size: calc(12px + var(--d, 0) * 7px); }
+.gauge + .gauge { margin-top: calc(6px + var(--d, 0) * 4px); }
 .gauge.hit b { animation: gHit .45s ease-out; }
 .gauge.hit em { animation: gNum .45s ease-out; }
 .gauge.ease b { animation: gEase .5s ease-out; }
