@@ -37,8 +37,34 @@ export function createSound(button) {
   paint();
 
   document.addEventListener('visibilitychange', () => {
-    if (ctx) document.visibilityState === 'visible' ? ctx.resume() : ctx.suspend();
+    const on = document.visibilityState === 'visible';
+    if (ctx) on ? ctx.resume() : ctx.suspend();
+    if (keepAlive) on ? keepAlive.play().catch(() => {}) : keepAlive.pause();
   });
+
+  // 아이폰 무음 모드(옆 스위치)에서도 소리가 나게: WebAudio 는 기본이 '벨소리' 취급이라 무음 스위치에 막힘.
+  // 새 사파리는 audioSession 을 'playback'(음악·영상과 같은 취급)으로, 옛 사파리는 소리 없는 <audio>를
+  // 계속 틀어 두면 같은 효과. 반드시 터치(출근하기) 안에서 불려야 함.
+  let keepAlive = null;
+  function playbackMode() {
+    try { if (navigator.audioSession) navigator.audioSession.type = 'playback'; } catch {}
+    if (keepAlive || !/iP(hone|ad|od)|Macintosh/.test(navigator.userAgent) || !('ontouchend' in document)) return;
+    keepAlive = new Audio(silentWav());
+    keepAlive.loop = true;
+    keepAlive.setAttribute('playsinline', '');
+    keepAlive.play().catch(() => { keepAlive = null; });
+  }
+  // 0.5초짜리 무음 wav (파일 없이 만듦)
+  function silentWav() {
+    const rate = 8000, n = rate / 2, buf = new DataView(new ArrayBuffer(44 + n));
+    const str = (o, s) => [...s].forEach((c, i) => buf.setUint8(o + i, c.charCodeAt(0)));
+    str(0, 'RIFF'); buf.setUint32(4, 36 + n, true); str(8, 'WAVEfmt ');
+    buf.setUint32(16, 16, true); buf.setUint16(20, 1, true); buf.setUint16(22, 1, true);
+    buf.setUint32(24, rate, true); buf.setUint32(28, rate, true); buf.setUint16(32, 1, true); buf.setUint16(34, 8, true);
+    str(36, 'data'); buf.setUint32(40, n, true);
+    for (let i = 0; i < n; i++) buf.setUint8(44 + i, 128);   // 8비트 무음 = 128
+    return URL.createObjectURL(new Blob([buf], { type: 'audio/wav' }));
+  }
 
   async function load(name) {
     try {
@@ -68,6 +94,7 @@ export function createSound(button) {
   return {
     get ctx() { return ctx; },
     unlock() {
+      playbackMode();
       if (!ctx) {
         const AC = window.AudioContext || window.webkitAudioContext;
         if (!AC) return;

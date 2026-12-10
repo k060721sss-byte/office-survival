@@ -102,6 +102,9 @@ export function createEnding({ look, cam, canvas, cast, portraits, onCard }) {
     document.body.classList.add('result');
     $('bAgain').focus({ preventScroll: true });
     onCard?.(res);
+    // 결과 카드는 위(칭호)부터 보이게. 버튼 포커스·랭킹 줄 추가로 아래로 내려가 있는 것을 되돌림
+    box.scrollTop = 0;
+    requestAnimationFrame(() => { box.scrollTop = 0; });
     if (shot) buildImage(); else wantShot = true;     // 다음 화면을 그린 직후 장면을 찍어 저장용 그림을 만듦
   }
 

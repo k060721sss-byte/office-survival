@@ -81,8 +81,9 @@ export function createLook(cam, canvas) {
     if (locked) return;
     if (e.pointerType === 'mouse') fromMouse(e.clientX, e.clientY);
     else if (drag) {
-      tYaw = clampYaw(drag.yaw + (e.clientX - drag.x) / innerWidth * 3.2);
-      tPitch = clampPitch(drag.pitch + (e.clientY - drag.y) / innerHeight * 0.8);
+      // 터치 드래그 감도 (화면 너비/높이만큼 끌 때 도는 양, 라디안)
+      tYaw = clampYaw(drag.yaw + (e.clientX - drag.x) / innerWidth * 2.2);
+      tPitch = clampPitch(drag.pitch + (e.clientY - drag.y) / innerHeight * 0.6);
     }
   });
   canvas.addEventListener('pointerdown', e => {
