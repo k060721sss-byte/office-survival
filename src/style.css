@@ -170,6 +170,8 @@ body {
   box-shadow: 0 8px 24px rgba(0,0,0,.35); font: 14px/1.35 'Noto Sans KR', sans-serif; word-break: keep-all;
   transform: translateX(calc(100% + 30px)); opacity: 0; transition: transform .28s cubic-bezier(.2,.9,.3,1.2), opacity .2s; pointer-events: none; }
 .dm.on { transform: none; opacity: 1; }
+.dm2 { bottom: calc(env(safe-area-inset-bottom, 0px) + 24px + 78px); }
+@media (min-width: 900px) and (min-height: 640px) { .dm2 { bottom: calc(24px + 92px); } }
 .dm .app { display: block; font-size: 11px; color: #8a847a; margin-bottom: 2px; }
 .dm .from { display: block; font-weight: 700; }
 .dm .msg { display: block; font-size: 16px; }

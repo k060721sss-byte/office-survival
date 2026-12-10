@@ -90,7 +90,7 @@ export const STARE = {
 // 그 사람은 가끔 아무렇지 않은 척 웃으며 한마디 (reacts 의 noSmile)
 export const AFTER = {
   smile: 0.4,               // 다시 얼굴을 잡을 때 웃는 척할 확률
-  dm: { boss: 1, other: 0.6, delay: 0.7, show: 3.2, cool: 8 },   // 메신저: 대표·팀장 거절이면 늘, 나머지는 60%. 연달아 너무 자주 오지 않게 cool초
+  dm: { boss: 1, other: 1, two: 0.45, gap: 0.9, delay: 0.7, show: 3.2, cool: 8 },   // 메신저: 누구에게 거절해도 늘 뜸. 연달아 너무 자주 오지 않게 cool초
 };
 // 거절이 쌓이면 장면이 끝나도 계속 이쪽을 보고 있는 동료가 하나씩 늘어남
 export const GRUDGE = { every: 2, max: 4 };
@@ -104,6 +104,7 @@ let stare = null;                     // 거절 뒤 모두가 쳐다보는 장�
 let refusals = 0, dmAt = -99;
 const dmUi = document.getElementById('dm');
 const pick = list => list[Math.random() * list.length | 0];
+const dmUi2 = dmUi.cloneNode(true); dmUi2.id = 'dm2'; dmUi2.classList.add('dm2'); dmUi.after(dmUi2);   // 두 번째 알림 칸 (위에 겹쳐 쌓임)
 function showDm(who) {
   const G = DATA.gossip; if (!G) return;
   const now = simNow / 1000;
@@ -111,10 +112,16 @@ function showDm(who) {
   if (now - dmAt < AFTER.dm.cool || Math.random() > chance) return;
   dmAt = now;
   const own = G[who] || [], lines = [...own, ...own, ...G.any];    // 그 사람 얘기를 조금 더 자주
-  dmUi.querySelector('.from').textContent = pick(G.from);
-  dmUi.querySelector('.msg').textContent = pick(lines);
-  setTimeout(() => { if (mode !== 'play') return; dmUi.classList.add('on'); sound.ding(); }, AFTER.dm.delay * 1000);
-  setTimeout(() => dmUi.classList.remove('on'), (AFTER.dm.delay + AFTER.dm.show) * 1000);
+  const n = Math.random() < AFTER.dm.two ? 2 : 1, froms = [...G.from].sort(() => Math.random() - 0.5), used = [];
+  for (let i = 0; i < n; i++) {
+    const ui = i ? dmUi2 : dmUi, at = AFTER.dm.delay + i * AFTER.dm.gap;
+    let line; do { line = pick(lines); } while (used.includes(line) && used.length < lines.length);
+    used.push(line);
+    ui.querySelector('.from').textContent = froms[i % froms.length];
+    ui.querySelector('.msg').textContent = line;
+    setTimeout(() => { if (mode !== 'play') return; ui.classList.add('on'); sound.ding(); }, at * 1000);
+    setTimeout(() => ui.classList.remove('on'), (at + AFTER.dm.show) * 1000);
+  }
 }
 const headAt = new THREE.Vector3();
 const sound = createSound(document.getElementById('bSound'));

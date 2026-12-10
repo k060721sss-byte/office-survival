@@ -32,6 +32,7 @@ export const RULES = {
     no: 1.1,          // 협상이 안 통했는데 끝내 거절하면 눈치 상승 × 이 값
   },
   // 오프닝 각본: 첫 부탁 몇 개는 사람·종류를 정해 둔다 (첫 30초 안에 대표까지 나와서 바로 긴장되게)
+  topicCool: 120,    // 같은 주제(점심·저녁·퇴근)는 한 번 나오면 이만큼(초) 동안 다시 안 나옴
   openingLimit: 4.5, // 각본 부탁은 고르는 시간을 넉넉히 (읽으면서 공감하고 웃을 틈)
   opening: [
     { who: '팀장', type: 'half' },
@@ -96,7 +97,7 @@ function pickComments(log, ending, rate) {
 }
 
 export function createGame() {
-  const s = { t: 0, work: RULES.start, eye: RULES.start, asked: 0, refused: 0, log: [], fail: null };
+  const s = { t: 0, work: RULES.start, eye: RULES.start, asked: 0, refused: 0, idle: 0, topics: {}, log: [], fail: null };   // idle = 연속 무응답 횟수
   const recent = [];        // 최근에 나온 카드 id (같은 부탁이 연달아 안 나오게)
   const lastWho = [];       // 최근에 말 건 사람 (한 사람이 세 번 연달아 오지 않게)
   let opened = 0;           // 오프닝 각본에서 몇 번째까지 썼나
@@ -144,8 +145,12 @@ export function createGame() {
       const says = c => (who === '팀장' ? c.text : c[who]);
       const lv = c => c.level || 1;
       const tw = c => types.filter(t => t === c.type).length;    // 종류 비율 (types 에 적힌 횟수)
-      let pool = DATA.cards.filter(c => tw(c) && levels[lv(c)] && says(c));
-      if (!pool.length) pool = DATA.cards.filter(c => tw(c) && says(c));
+      // 때가 맞는 카드만: from~to 시(생략하면 하루 종일), 같은 topic(점심·저녁·퇴근)은 한 번 나오면 TOPIC_COOL초 동안 안 나옴
+      const h = this.hour;
+      const when = c => (c.from == null || h >= c.from) && (c.to == null || h <= c.to) && !(c.topic && s.topics[c.topic] > s.t - RULES.topicCool);
+      let pool = DATA.cards.filter(c => tw(c) && levels[lv(c)] && says(c) && when(c));
+      if (!pool.length) pool = DATA.cards.filter(c => tw(c) && says(c) && when(c));
+      if (!pool.length) pool = DATA.cards.filter(c => tw(c) && says(c) && !c.from && !c.topic);
       const fresh = pool.filter(c => !recent.includes(c.id));
       if (fresh.length) pool = fresh;
       // 종류·단계 비율이 카드 장수와 상관없이 types·levels 대로 나오게: 카드 무게 = 비율 / 그 칸의 장수
@@ -153,6 +158,7 @@ export function createGame() {
       const wt = c => tw(c) * (levels[lv(c)] || 1) / count[key(c)];
       let r = Math.random() * pool.reduce((a, c) => a + wt(c), 0);
       const card = pool.find(c => (r -= wt(c)) < 0) || pool[pool.length - 1];
+      if (card.topic) s.topics[card.topic] = s.t;
       recent.push(card.id); if (recent.length > 12) recent.shift();
       const type = DATA.types[card.type] || DATA.types.half;
       const fx = Array.isArray(type.fx) ? type.fx[Math.min(type.fx.length, lv(card)) - 1] : type.fx;
@@ -181,7 +187,10 @@ export function createGame() {
     //   수락: 일이 크게 늘어날수록 더 크게 반김
     // 이 선택이 지금 상태에서 게이지를 실제로 얼마나 움직이나 (인물 배율 + 엇갈림 보정 포함)
     effect(card, choice) {
-      if (choice === 'timeout') return { work: DATA.timeout.work || 0, eye: DATA.timeout.eye || 0 };
+      if (choice === 'timeout') {   // 무응답이 이어질수록 더 세게: 1배 → 1.6배 → 2.2배 … (고르면 처음으로)
+        const m = 1 + (DATA.timeout.streak ?? 0.6) * s.idle;
+        return { work: (DATA.timeout.work || 0) * m, eye: (DATA.timeout.eye || 0) * m };
+      }
       const w = card.person?.weight ?? {};
       if (choice === 'deal') {
         const yes = card.fx.yes;
@@ -206,7 +215,11 @@ export function createGame() {
         tier = load >= 38 ? 'Big' : '';
         power = load >= 38 ? 1 : load >= 20 ? 0.7 : 0.45;
       }
-      const list = DATA.reacts?.[card.who]?.[choice + tier];
+      if (choice === 'timeout') {   // 연속 무응답: 2번째부터 더 날 선 말(timeoutMore), 3번째부터 표정도 최대
+        if (s.idle >= 2) tier = 'More';
+        power = s.idle >= 3 ? 1 : s.idle >= 2 ? 0.9 : 0.8;
+      }
+      const list = DATA.reacts?.[card.who]?.[choice + tier] || DATA.reacts?.[card.who]?.[choice];
       const own = choice === 'yes' ? card.reactYes : choice === 'no' ? card.reactNo : null;
       return { power, heavy: power >= 1 && choice !== 'timeout', line: own || (list ? pickOne(list) : this.reactLine(card, choice)) };
     },
@@ -221,7 +234,7 @@ export function createGame() {
       const fx = ok ? this.effect(card, 'deal') : { work: 0, eye: this.failEye(card) };
       s.work = clamp(s.work + fx.work);
       s.eye = clamp(s.eye + fx.eye);
-      s.asked++;
+      s.asked++; s.idle = 0;
       s.log.push({ id: card.id, type: card.type, level: card.level, text: card.text, who: card.who, choice: ok ? 'deal' : 'dealFail', hour: this.hour });
       if (s.eye >= 100) s.fail = 'marked'; else if (s.work >= 100) s.fail = 'burnout';
       const D = DATA.deal || {}, lines = k => D[k]?.[card.who] || D[k]?.팀장 || [''];
@@ -237,6 +250,7 @@ export function createGame() {
       s.work = clamp(s.work + fx.work);
       s.eye = clamp(s.eye + fx.eye);
       if (choice === 'no') s.refused++;
+      s.idle = choice === 'timeout' ? s.idle + 1 : 0;
       if (card.pressed && s.log.length) s.log[s.log.length - 1].choice = choice;   // 협상 뒤 다시 물은 것: 같은 부탁 한 번으로 셈
       else { s.asked++; s.log.push({ id: card.id, type: card.type, level: card.level, text: card.text, who: card.who, choice, hour: this.hour }); }
       // 100%에 닿으면 바로 확정 (반응을 보여주는 동안 업무량이 줄어도 번복되지 않게)
