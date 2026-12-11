@@ -1,6 +1,7 @@
 // 내 자리: 책상, 타자 치는 모니터, 내 팔, 주 조명 (시안 그대로). 방·다른 자리는 floor.js
 import * as THREE from 'three';
 import { M, box, cyl, sph, add } from './helpers.js';
+import { buildPapers, buildNotes } from './papers.js';
 
 const DOC_TEXT = '- 프로모션 시안은 다음 주까지 정리해서 공유드리겠습니다';
 
@@ -51,12 +52,15 @@ export function buildOffice(scene) {
 
   /* 내 팔과 손 (키보드 위) */
   const sleeve = M(0x30343b, 0.95), myskin = M(0xc89c80, 0.55);
+  const hands = [];   // 긴장하면 타자 치는 손이 빨라지고 떨림
   for (const s of [-1, 1]) {
     const arm = A(cyl(0.045, 0.05, 0.45), sleeve, 0.16 * s, 0.79, 0.15);
     arm.rotation.x = Math.PI / 2 - 0.15; arm.rotation.z = -0.25 * s;
     const hand = A(sph(0.045), myskin, 0.1 * s, 0.8, -0.09);
     hand.scale.set(1.1, 0.55, 1.3);
+    hands.push({ hand, arm, s, hy: hand.position.y, hz: hand.position.z, ax: arm.rotation.x, az: arm.rotation.z });
   }
+  let stress = 0, stressNow = 0, hit = 0, handClock = 0;
 
   /* lights */
   scene.add(new THREE.HemisphereLight(0xfff4e0, 0x3a3530, 0.5));
@@ -69,16 +73,35 @@ export function buildOffice(scene) {
   const rim = new THREE.PointLight(0xfff6e6, 1.0, 4); rim.position.set(1.6, 2.6, 0.2); scene.add(rim);
   const fill = new THREE.PointLight(0xbfd2ff, 0.35, 2.5); fill.position.set(0.2, 1.1, 0.4); scene.add(fill);
 
+  const papers = buildPapers(scene), notes = buildNotes(scene);
+
   return {
     lights: { key, rim, fill },
+    setLoad: w => papers.set(w),
+    setEye: e => notes.set(e),   // 눈치(0~100)에 따라 포스트잇이 붙음
+    setStress: v => { stress = Math.max(0, Math.min(1, v)); },   // 0~1: 높은 쪽 게이지. 클수록 타자가 급해지고 손이 떨림
+    get speed() { return stressNow; },   // 업무량(0~100)에 따라 책상 위 서류가 쌓임
     // typing=true 일 때만 회의록이 한 글자씩 써진다
     // 돌려주는 값: 이번에 글자가 하나 써졌으면 true (타자 소리용)
     update(dt, typing) {
+      papers.update(dt); notes.update(dt);
+      stressNow += (stress - stressNow) * (1 - Math.exp(-dt * 2));
+      const sn = Math.max(0, (stressNow - 0.3) / 0.7);          // 30%부터 급해짐
       let struck = false;
       if (typing) {
         typeClock += dt;
-        if (typeClock > 0.09) { typeClock = 0; typed = (typed + 1) % (DOC_TEXT.length + 12); struck = typed > 0 && typed <= DOC_TEXT.length; }
+        const gap = 0.09 - 0.062 * sn + (sn > 0.5 ? (Math.random() - 0.5) * 0.03 * sn : 0);   // 0.09초 → 최대 0.03초, 급할수록 박자가 불규칙
+        if (typeClock > gap) { typeClock = 0; hit = 1; typed = (typed + 1) % (DOC_TEXT.length + 12); struck = typed > 0 && typed <= DOC_TEXT.length; }
       }
+      // 손: 한 글자마다 번갈아 톡톡 내려찍고, 급할수록 떨림
+      handClock += dt * (8 + 30 * sn); hit = Math.max(0, hit - dt * (10 + 30 * sn));
+      hands.forEach((h, i) => {
+        const tap = typing ? Math.max(0, Math.sin(handClock + i * Math.PI)) * (0.006 + 0.01 * sn) : 0;
+        const tremble = sn * 0.004 * Math.sin(handClock * 3.1 + i * 2);
+        h.hand.position.y = h.hy - tap + Math.abs(tremble);
+        h.hand.position.z = h.hz + (typing ? Math.sin(handClock * 0.5 + i) * 0.012 * (0.5 + sn) : 0);
+        h.arm.rotation.x = h.ax + tremble * 3;
+      });
       // 글자나 커서 깜빡임이 바뀔 때만 다시 그린다 (매 프레임 큰 캔버스를 올리면 무거움)
       const key = typed * 2 + (Math.floor(performance.now() / 500) % 2);
       if (key !== lastKey) { lastKey = key; paintScreen(); }

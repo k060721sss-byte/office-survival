@@ -311,13 +311,16 @@ function tick(dt) {
   }
   if (stare) runStare(dt);
   hud.update(game.hour, game.work, game.eye);
+  office.setStress(mode === 'play' ? Math.max(game.work, game.eye) / 100 : 0);
+  office.setEye(mode === 'title' ? 0 : game.eye);
+  office.setLoad(mode === 'title' ? 0 : game.work);   // 업무량만큼 책상 위에 서류가 쌓임
   const min = Math.floor(game.hour * 60);
   if (min !== clockMin) { clockMin = min; floor.clock.set(game.hour); }
 
   talk.update(dt);
   look.update(dt, now);
   // 모니터를 보고 있을 때만 타자. 글자가 써지면 타자 소리 (근무 중에만)
-  if (office.update(dt, Math.abs(look.yaw) < 0.25 && !look.locked) && mode === 'play') sound.play('key', { rate: 0.9 + Math.random() * 0.25, volume: 0.6 + Math.random() * 0.4 });
+  if (office.update(dt, Math.abs(look.yaw) < 0.25 && !look.locked) && mode === 'play') sound.play('key', { rate: 0.9 + Math.random() * 0.25 + 0.35 * Math.max(0, (office.speed - 0.3) / 0.7), volume: (0.6 + Math.random() * 0.4) * (1 + 0.8 * Math.max(0, (office.speed - 0.3) / 0.7)) });
   floor.hideWalkers = ending.kind === 'success';
   // 무궁화꽃: 원한 동료 얼굴이 화면 가운데쯤 들어오면 들킴. 모니터를 보고 일하는 중엔 안 침 (모니터 너머 사람이 늘 들키지 않게)
   const sneakOk = mode === 'play' && !look.locked && !stare && Math.abs(look.yaw) > SNEAK.away;
@@ -379,7 +382,7 @@ function frame(now) {
 }
 // 개발 중 확인용 (빌드에는 안 들어감): 콘솔에서 __dev.start() 출근, __dev.call() 또는 __dev.call('대리') 로 바로 말 걸기, __dev.end('marked'|'burnout'|'success') 엔딩,
 // __dev.step(초) 로 시간 빨리 감기, __dev.paused = true 로 멈춤
-if (import.meta.env.DEV) window.__dev = { sound, talk, look, cast, floor, STARE, get game() { return game; }, start, end: finish, get mode() { return mode; }, renderer, scene, showPerfTip, call: (who) => { forced = who || null; nextTalk = 0; },
+if (import.meta.env.DEV) window.__dev = { office, sound, talk, look, cast, floor, STARE, get game() { return game; }, start, end: finish, get mode() { return mode; }, renderer, scene, showPerfTip, call: (who) => { forced = who || null; nextTalk = 0; },
   step: (sec) => { for (let i = 0; i < sec * 60; i++) tick(1 / 60); renderer.shadowMap.needsUpdate = true; renderer.render(scene, cam); ending.afterRender(); },
   get res() { return { pixelRatio, slowAvg: +slowAvg.toFixed(1) }; } };
 renderer.compile(scene, cam);   // 숨어 있는 인물까지 미리 준비 → 처음 나타나는 순간 끊기지 않게

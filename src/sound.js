@@ -14,7 +14,7 @@ export const SOUND = {
 };
 
 // 심장박동: from = 이 게이지(0~1)부터 들림, bpm = 시작~꽉 찼을 때 빠르기, vol = 시작~꽉 찼을 때 크기
-export const HEART = { from: 0.6, bpm: [66, 150], vol: [0.25, 0.8] };
+export const HEART = { from: 0.5, bpm: [66, 150], vol: [0.5, 1.4] };
 
 const MUTE_KEY = 'hagetsseumnida-muted';
 
@@ -185,14 +185,17 @@ export function createSound(button) {
       if (!beatAt) beatAt = now + 0.2;
       if (now < beatAt) return;
       const bpm = HEART.bpm[0] + (HEART.bpm[1] - HEART.bpm[0]) * k, v = (HEART.vol[0] + (HEART.vol[1] - HEART.vol[0]) * k) * SOUND.vol.heart;
+      // 낮은 소리만으론 노트북·폰 스피커에서 안 들려서, 소리 큰 '툭' 하는 중음(삼각파 + 짧은 노이즈 느낌)을 같이 깐다
       const thump = (at, peak, f) => {
-        const o = ctx.createOscillator(), g = ctx.createGain();
-        o.type = 'sine'; o.frequency.setValueAtTime(f, at); o.frequency.exponentialRampToValueAtTime(f * 0.5, at + 0.16);
-        g.gain.setValueAtTime(0, at); g.gain.linearRampToValueAtTime(peak, at + 0.012); g.gain.exponentialRampToValueAtTime(0.001, at + 0.2);
-        o.connect(g).connect(master); o.start(at); o.stop(at + 0.25);
-        playing.add(o); o.onended = () => playing.delete(o);
+        for (const [type, fr, pk, len] of [['sine', f, peak, 0.22], ['triangle', f * 2.4, peak * 0.9, 0.12]]) {
+          const o = ctx.createOscillator(), g = ctx.createGain();
+          o.type = type; o.frequency.setValueAtTime(fr, at); o.frequency.exponentialRampToValueAtTime(fr * 0.5, at + 0.16);
+          g.gain.setValueAtTime(0, at); g.gain.linearRampToValueAtTime(Math.min(1, pk), at + 0.01); g.gain.exponentialRampToValueAtTime(0.001, at + len);
+          o.connect(g).connect(master); o.start(at); o.stop(at + len + 0.05);
+          playing.add(o); o.onended = () => playing.delete(o);
+        }
       };
-      thump(beatAt, v, 62); thump(beatAt + 0.17 - 0.05 * k, v * 0.65, 52);   // 쿵-쿵
+      thump(beatAt, v, 80); thump(beatAt + 0.17 - 0.05 * k, v * 0.65, 66);   // 쿵-쿵
       beatAt += 60 / bpm;
     },
     // 사무실 배경음 켜기/끄기
