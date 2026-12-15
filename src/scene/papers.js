@@ -1,5 +1,5 @@
 // 책상에 남는 하루의 흔적.
-//  서류: 부탁을 수락할 때마다 한 뭉치씩 놓이고, 게이지가 내려가도 그대로 있음 (다시 출근하면 치움).
+//  서류: 부탁을 수락할 때마다 두 뭉치씩 놓이고, 게이지가 내려가도 그대로 있음 (다시 출근하면 치움).
 //        사람이 서는 오른쪽은 비우고 왼쪽·모니터 뒤에만 낮게. 업무량이 아주 높을 때만 낱장이 흘러내림.
 //  포스트잇: 거절(무응답 포함)할 때마다 모니터 테두리에 한 장씩 붙고 떼어지지 않음.
 import * as THREE from 'three';
@@ -11,7 +11,8 @@ const LAYER = 0.024;   // 한 뭉치 두께 (m)
 
 // 뭉치가 놓이는 자리 [x, z] — 차례대로 돌아가며 한 겹씩 쌓임
 export const SPOTS = [[-0.62, -0.25], [-0.82, -0.48], [-0.82, -0.08], [-0.55, -0.57], [-0.54, -0.05], [0.5, -0.6]];
-const MAX = 42;   // 뭉치 최대 수 (자리당 7겹)
+const PER = 2;    // 수락 한 번에 놓이는 뭉치 수 (큰 일은 그 두 배)
+const MAX = 66;   // 뭉치 최대 수 (자리당 11겹)
 // 흘러내린 낱장 [x, z, 이 업무량부터]
 const LOOSE = [[-0.4, -0.22, 85], [-0.95, -0.28, 87], [-0.36, -0.42, 89], [-0.66, 0.04, 91], [-0.3, 0.02, 93], [-0.98, -0.6, 95]];
 // 포스트잇 자리 [x, y, 기울기] (모니터 테두리). 화면 글씨는 가리지 않음
@@ -62,7 +63,7 @@ export function buildPapers(scene) {
   let stacked = 0, stuck = 0;
   const popping = [];   // 방금 붙은 포스트잇 (척 하고 붙는 연출)
   return {
-    add(n = 1) { for (let i = 0; i < n && stacked < MAX; i++) bundles[stacked++].visible = true; },
+    add(n = 1) { for (let i = 0; i < n * PER && stacked < MAX; i++) bundles[stacked++].visible = true; },
     note() {
       if (stuck >= notes.length) return;
       const m = notes[stuck++]; m.visible = true; m.scale.setScalar(1.7);

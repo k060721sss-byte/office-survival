@@ -1,21 +1,20 @@
 // 엔딩 3종 장면 (HANDOFF 5-5) + 결과 카드·이미지 저장·공유 (5-6). 문구는 cards.json 의 results.
 //   marked  찍힘     : 네 사람이 한꺼번에 둘러싸고 째려봄
-//   burnout 번아웃   : 고개가 책상으로 툭 떨어졌다가, 눈을 뜨면 네 사람이 위에서 내려다봄. 팀장이 화를 냄
+//   burnout 번아웃   : 바로 컷, 뒤로 젖혀진 시선에 네 사람이 내려다봄. 팀장이 화를 냄
 //   success 퇴근 성공: 일어나 출입문으로 걸어감 → 문 앞에서 뒤에서 부르지만 못 들은 척 → 저녁 햇빛으로 나가며 축하 화면
 import * as THREE from 'three';
 import { DOOR } from './scene/floor.js';
 import { formatTime } from './ui.js';
 
 export const ENDING = {
-  hold: { marked: 3.2, burnout: 4.8, success: 6.6 },   // 장면을 보여준 뒤 결과 카드가 뜨기까지 (초)
+  hold: { marked: 3.2, burnout: 3.9, success: 6.6 },   // 장면을 보여준 뒤 결과 카드가 뜨기까지 (초)
   // 둘러싸는 얼굴 배치 (두 게임오버 공통, 반원: 양끝 둘은 위, 가운데 둘은 아래).
   // [가로, 세로] = 화면 가운데가 0, 가장자리가 ±1
   faces: { 인턴: [-0.62, 0.3], 팀장: [-0.22, -0.13], 대표: [0.23, -0.15], 대리: [0.63, 0.28] },
   // 찍힘: 오른쪽을 올려다봄. dist = 얼굴까지 거리(m, 작을수록 크게), lean = 허리 숙이는 각(rad)
   marked: { look: [1.35, 1.52, 0.58], fov: 52, dist: 1.05, lean: 0.55 },
-  // 번아웃: 책상에 툭 쓰러졌다가(slump초) 뒤로 젖혀진 채 눈을 뜨면, 뒤에서 네 명이 내려다봄. 팀장이 코앞
+  // 번아웃: 쓰러지는 장면 없이 바로 컷. 뒤에서 네 명이 내려다봄. 팀장이 코앞
   burn: {
-    slump: 0.9,
     look: [0.0, 1.7, 1.15], fov: 50,    // 올려다보는 자리·줌 (가로 화면 기준. 좁은 화면은 자동으로 넓힘)
     dist: 0.9, lean: 1.05,              // 얼굴까지 거리(m), 허리 숙이는 각(rad)
     tilt: 0.1,                          // 천천히 기울어지는 화면 (rad)
@@ -106,7 +105,7 @@ export function createEnding({ look, cam, canvas, cast, portraits, onCard }) {
     }
   }
 
-  // 번아웃: 쓰러진 뒤 컷. 뒤로 젖혀 올려다보는 시선에 네 명이 내려다봄
+  // 번아웃: 컷. 뒤로 젖혀 올려다보는 시선에 네 명이 내려다봄
   function loom() {
     const B = ENDING.burn;
     surround(B);
@@ -114,7 +113,6 @@ export function createEnding({ look, cam, canvas, cast, portraits, onCard }) {
     callUi.classList.remove('side', 'gone'); callUi.classList.add('on');
     callUi.querySelector('.who').textContent = B.who;
     callUi.querySelector('.line').textContent = B.lines[Math.random() * B.lines.length | 0];
-    called = true;
   }
 
   function showCard() {
@@ -224,7 +222,7 @@ export function createEnding({ look, cam, canvas, cast, portraits, onCard }) {
       res = result; kind = res.ending; left = ENDING.hold[kind]; shot = image = null;
       document.body.classList.add('ending', kind);
       if (kind === 'marked') surround(ENDING.marked);
-      else if (kind === 'burnout') { look.drift({ yaw: 0.06, pitch: -0.5, roll: 0.2, lean: 1 }, ENDING.burn.slump); time = 0; called = false; }
+      else if (kind === 'burnout') loom();
       else {
         look.reset(); look.lock();
         seat.copy(cam.position); seatQ.copy(cam.quaternion);
@@ -242,7 +240,6 @@ export function createEnding({ look, cam, canvas, cast, portraits, onCard }) {
         c.head.rotation.set(hx + c.pose.hx, hy + c.pose.hy, c.pose.hz);
       }
       if (kind === 'success') walkOut(dt);
-      else if (kind === 'burnout' && !called && (time += dt) >= ENDING.burn.slump) loom();
       if (left > 0 && (left -= dt) <= 0) showCard();
     },
 
