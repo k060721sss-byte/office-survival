@@ -370,7 +370,7 @@ function tick(dt) {
   if (blurOk && b > 0.3) { blur.setAttribute('stdDeviation', `${b.toFixed(1)} ${(b * 0.15).toFixed(1)}`); if (!blurOn) { canvas.classList.add('whip'); blurOn = true; } }
   else if (blurOn) { canvas.classList.remove('whip'); blurOn = false; }
 
-  if (!hintDone && Math.abs(look.yaw) > 0.9 && !look.locked) hideHint();
+  if (!hintDone && (look.locked || Math.abs(look.yaw) > 0.9)) hideHint();   // 말이 걸리면 안내는 바로 치움 (말풍선·버튼과 겹침)
 }
 function frame(now) {
   if (!window.__dev?.paused) tick(Math.min(0.05, (now - last) / 1000));

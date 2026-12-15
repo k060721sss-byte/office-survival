@@ -43,6 +43,9 @@ export const SLAM = {
   hold: 1.6,        // 눌림이 유지되는 시간 (초). 지나면 천천히 풀림
 };
 
+// 세로 화면(폰) 구도: 얼굴을 zoom 만큼 멀리(fov 배율 증가) 잡고 화면 높이의 shift 만큼 위로 올림 (아래는 말풍선·버튼 자리)
+export const PORTRAIT = { zoom: 0.5, shift: 0.18, floor: 0.8 };   // floor = 아무리 당겨도 평소 마주본 줌의 이 비율보다 더 가까이는 안 감 (이마가 잘리지 않게)
+
 // 거절 반응 카메라: 줌 배율(작을수록 바짝)·기울기 배율·걸리는 시간
 export const DREAD = { fov: 0.72, roll: 4.5, dur: 2.3 };
 
@@ -60,6 +63,7 @@ export function createLook(cam, canvas) {
   let drag = null;             // 터치 드래그 시작점
   let speed = 0;               // 방금 프레임의 회전 속도 (모션 블러용)
   let shake = 0, cutFrame = false;
+  let viewShift = 0, viewAspect = 0;
   let pun = 0, press = 0, pressT = 0, slamT = -1, slamKind = null;   // 큰 데미지 연출: 줌 쾅(pun)·눌림(press)
 
   const clampYaw = y => Math.max(-LOOK.maxRight, Math.min(LOOK.maxLeft, y));
@@ -225,8 +229,15 @@ export function createLook(cam, canvas) {
       cam.position.y += bob - WHIP.sink * s.lean - press * 0.35;
       cam.position.z += WHIP.back * s.lean;
       cam.quaternion.copy(q);
-      const fov = s.fov * (1 - pun);
-      if (Math.abs(cam.fov - fov) > 0.01) { cam.fov = fov; cam.updateProjectionMatrix(); }
+      // 세로 화면(폰): 말 걸린 동안 얼굴을 조금 멀리 잡고 화면 위쪽으로 올려, 아래의 말풍선·버튼과 안 겹치게
+      const port = THREE.MathUtils.clamp((0.8 - cam.aspect) / 0.3, 0, 1) * Math.min(1, Math.max(0, s.lean));
+      const closest = fit(WHIP.fov) * PORTRAIT.floor, base = s.fov + Math.max(0, closest - s.fov) * port;
+      const fov = base * (1 - pun) * (1 + PORTRAIT.zoom * port), shift = PORTRAIT.shift * port;
+      if (Math.abs(cam.fov - fov) > 0.01 || Math.abs(shift - viewShift) > 0.001 || cam.aspect !== viewAspect) {
+        cam.fov = fov; viewShift = shift; viewAspect = cam.aspect;
+        if (shift > 0.001) cam.setViewOffset(1000 * cam.aspect, 1000, 0, shift * 1000, 1000 * cam.aspect, 1000); else cam.clearViewOffset();
+        cam.updateProjectionMatrix();
+      }
     },
   };
 }
