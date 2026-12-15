@@ -281,7 +281,6 @@ body.title .hud, body.title .hint, body.ending .hint, body.result .hud { display
 @keyframes fadeIn { from { opacity: 0; } }
 
 /* 번아웃: 화면이 서서히 흐려지고 어두워짐 */
-body.burnout #c { filter: blur(7px) brightness(.45) saturate(.35); transition: filter 3.4s ease-in; }
 
 /* 퇴근: 문밖 저녁 햇빛이 화면을 채움 → 그 위에 축하 화면 (색종이 없이 조용하게) */
 .exit-light { position: fixed; inset: 0; z-index: 4; pointer-events: none; opacity: 0;

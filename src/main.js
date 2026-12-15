@@ -336,7 +336,7 @@ function tick(dt) {
   talk.caller?.update(cam, dt);
   ending.update(dt);
 
-  const marked = ending.kind === 'marked';       // 찍힘 장면은 마주볼 때와 같은 조명
+  const marked = ending.kind === 'marked' || ending.staring;       // 찍힘 장면은 마주볼 때와 같은 조명
   const f = marked ? 1 : talk.focus;
   const tense = marked || talk.state === 'react';
   dread += ((tense ? 1 : 0) - dread) * Math.min(1, dt * (tense ? 3.5 : 5));
@@ -375,7 +375,7 @@ function frame(now) {
   if (!window.__dev?.paused) tick(Math.min(0.05, (now - last) / 1000));
   if (document.visibilityState === 'visible') adaptRes(now - last);
   last = now;
-  if (talk.busy || ending.kind === 'marked' || ++shadowTick % 3 === 0) renderer.shadowMap.needsUpdate = true;
+  if (talk.busy || ending.kind === 'marked' || ending.staring || ++shadowTick % 3 === 0) renderer.shadowMap.needsUpdate = true;
   renderer.render(scene, cam);
   ending.afterRender();
   requestAnimationFrame(frame);

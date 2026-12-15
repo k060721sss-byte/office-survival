@@ -1,16 +1,25 @@
 // 엔딩 3종 장면 (HANDOFF 5-5) + 결과 카드·이미지 저장·공유 (5-6). 문구는 cards.json 의 results.
 //   marked  찍힘     : 네 사람이 한꺼번에 둘러서서 째려봄
-//   burnout 번아웃   : 고개가 책상으로 떨어지며 화면이 흐려지고 어두워짐
+//   burnout 번아웃   : 고개가 책상으로 툭 떨어졌다가, 눈을 뜨면 네 사람이 위에서 내려다봄. 팀장 얼굴이 코앞에서 화를 냄
 //   success 퇴근 성공: 일어나 출입문으로 걸어감 → 문 앞에서 뒤에서 부르지만 못 들은 척 → 저녁 햇빛으로 나가며 축하 화면
 import * as THREE from 'three';
 import { DOOR } from './scene/floor.js';
 import { formatTime } from './ui.js';
 
 export const ENDING = {
-  hold: { marked: 3.2, burnout: 3.6, success: 6.6 },   // 장면을 보여준 뒤 결과 카드가 뜨기까지 (초)
+  hold: { marked: 3.2, burnout: 4.8, success: 6.6 },   // 장면을 보여준 뒤 결과 카드가 뜨기까지 (초)
   // 찍힘: 둘러서는 자리 [x, z] (화면 왼쪽부터), 담는 줌
   crowd: { 인턴: [1.55, -0.3], 팀장: [1.38, 0.1], 대표: [1.45, 0.58], 대리: [1.5, 1.0] },
   crowdFov: 47,     // 가로 화면 기준. 좁은 화면은 네 명이 다 들어오게 자동으로 넓힘
+  // 번아웃: 책상에 툭 쓰러졌다가(slump초) 뒤로 젖혀진 채 눈을 뜨면, 뒤에서 네 명이 내려다봄. 팀장이 코앞
+  burn: {
+    slump: 0.9,
+    spots: { 팀장: [0.05, 1.05], 인턴: [-0.85, 0.95], 대리: [-0.4, 1.55], 대표: [0.85, 0.95] },
+    look: [0.0, 1.7, 1.15], fov: 88,   // 올려다보는 자리·줌 (가로 화면 기준. 좁은 화면은 자동으로 넓힘)
+    tilt: 0.1,                          // 천천히 기울어지는 화면 (rad)
+    who: '김 팀장',
+    lines: ['지금 자요?', '이거 다 언제 끝낼 거예요?', '일어나요. 아직 안 끝났어요.', '벌써 지쳤어요? 아직 한참 남았는데', '내가 이럴 줄 알았지…'],
+  },
   // 퇴근
   exit: {
     stand: 0.9,       // 의자에서 일어나는 시간 (초)
@@ -72,8 +81,8 @@ export function createEnding({ look, cam, canvas, cast, portraits, onCard }) {
     if (was < E.fade[0] + 0.4 && time >= E.fade[0] + 0.4) { callUi.classList.remove('on'); callUi.classList.add('gone'); }
   }
 
-  function gather() {
-    for (const [key, [x, z]] of Object.entries(ENDING.crowd)) {
+  function gather(spots = ENDING.crowd) {
+    for (const [key, [x, z]] of Object.entries(spots)) {
       const c = cast[key];
       c.group.position.set(x, 0, z);
       c.group.rotation.y = Math.atan2(NECK.x - x, NECK.z - z);
@@ -82,8 +91,23 @@ export function createEnding({ look, cam, canvas, cast, portraits, onCard }) {
       c.head.rotation.set(0, 0, 0);
       crowd.push(c);
     }
+  }
+  function frameCrowd() {
     const t = Math.tan(ENDING.crowdFov * Math.PI / 360) * Math.max(1, 1.45 / Math.max(0.8, cam.aspect));
     look.cutTo(aim.set(1.45, 1.55, 0.35), null, Math.atan(t) * 360 / Math.PI);
+  }
+
+  // 번아웃: 쓰러진 뒤 컷. 뒤로 젖혀 올려다보는 시선에 네 명이 내려다봄
+  function loom() {
+    const B = ENDING.burn;
+    gather(B.spots);
+    const t = Math.tan(B.fov * Math.PI / 360) * Math.max(1, 1.45 / Math.max(0.8, cam.aspect));
+    look.cutTo(aim.set(...B.look), null, Math.atan(t) * 360 / Math.PI);
+    look.drift({ roll: B.tilt }, ENDING.hold.burnout);
+    callUi.classList.remove('side', 'gone'); callUi.classList.add('on');
+    callUi.querySelector('.who').textContent = B.who;
+    callUi.querySelector('.line').textContent = B.lines[Math.random() * B.lines.length | 0];
+    called = true;
   }
 
   function showCard() {
@@ -98,6 +122,7 @@ export function createEnding({ look, cam, canvas, cast, portraits, onCard }) {
     $('rComments').replaceChildren(...res.comments.map(commentItem));
     bShare.textContent = shareLabel;
     $('rCheer').hidden = kind !== 'success';
+    if (kind === 'burnout') { callUi.classList.remove('on'); callUi.classList.add('gone'); }
     box.hidden = false;
     document.body.classList.add('result');
     $('bAgain').focus({ preventScroll: true });
@@ -135,7 +160,6 @@ export function createEnding({ look, cam, canvas, cast, portraits, onCard }) {
     // 장면: 가운데를 잘라 채움
     const H = 400, s = Math.max(1080 / shot.width, H / shot.height);
     g.save(); g.beginPath(); g.rect(0, 0, 1080, H); g.clip();
-    if (res.ending === 'burnout') g.filter = 'blur(10px) brightness(.55) saturate(.4)';
     g.drawImage(shot, (1080 - shot.width * s) / 2, (H - shot.height * s) / 2, shot.width * s, shot.height * s);
     g.restore();
 
@@ -186,13 +210,14 @@ export function createEnding({ look, cam, canvas, cast, portraits, onCard }) {
 
   return {
     get kind() { return kind; },
+    get staring() { return crowd.length > 0; },   // 사람들이 둘러선 장면 (찍힘·번아웃 후반)
 
     // result = game.result()
     start(result) {
       res = result; kind = res.ending; left = ENDING.hold[kind]; shot = image = null;
       document.body.classList.add('ending', kind);
-      if (kind === 'marked') gather();
-      else if (kind === 'burnout') look.drift({ yaw: 0.06, pitch: -0.5, roll: 0.2, fov: 48, lean: 1 }, ENDING.hold.burnout);
+      if (kind === 'marked') { gather(); frameCrowd(); }
+      else if (kind === 'burnout') { look.drift({ yaw: 0.06, pitch: -0.5, roll: 0.2, lean: 1 }, ENDING.burn.slump); time = 0; called = false; }
       else {
         look.reset(); look.lock();
         seat.copy(cam.position); seatQ.copy(cam.quaternion);
@@ -211,6 +236,7 @@ export function createEnding({ look, cam, canvas, cast, portraits, onCard }) {
         c.head.rotation.set(hx + c.pose.hx, hy + c.pose.hy, c.pose.hz);
       }
       if (kind === 'success') walkOut(dt);
+      else if (kind === 'burnout' && !called && (time += dt) >= ENDING.burn.slump) loom();
       if (left > 0 && (left -= dt) <= 0) showCard();
     },
 
@@ -229,7 +255,7 @@ export function createEnding({ look, cam, canvas, cast, portraits, onCard }) {
       document.body.classList.remove('ending', 'result', 'marked', 'burnout', 'success');
       box.hidden = true;
       light.style.opacity = 0;
-      if (kind === 'success') { callUi.classList.remove('on'); callUi.classList.add('gone'); }
+      if (kind === 'success' || kind === 'burnout') { callUi.classList.remove('on'); callUi.classList.add('gone'); }
       kind = null; res = shot = image = null; wantShot = false;
     },
   };
