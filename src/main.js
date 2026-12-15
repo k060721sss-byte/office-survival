@@ -130,6 +130,7 @@ const ask = createAsk(choice => {
   sound.play(choice);                                  // yes = 한숨, no = 도장 쾅, timeout = 삐
   if (choice !== 'yes') sound.play('stare', { delay: 0.3 });
   const moved = game.answer(card, choice);
+  if (choice === 'yes') office.addPaper(card.type === 'big' ? 2 : 1); else office.addNote();   // 책상에 흔적이 남음
   const feel = game.feel(card, choice, moved);                               // 눈치가 얼마나 오르내리나에 따라 표정 세기·한마디가 달라짐
   const no = choice === 'no';
   const shown = no ? Math.max(game.react + REACT_HOLD, stareLen()) : game.react + REACT_HOLD;
@@ -154,6 +155,7 @@ function negotiate() {
   hideAskIn = 0.35;
   const shown = game.react + REACT_HOLD;
   if (r.ok) {
+    office.addPaper(1);
     sound.play('yes');
     talk.react('yes', r.line, shown, 0.35);
     sound.mood('yes', 0.35, shown);
@@ -236,7 +238,7 @@ function finish(kind) {
 function start() {
   ending.reset(); rank.reset(); talk.reset(); ask.hide(); look.reset();
   sound.unlock(); sound.stop(); sound.room(true);
-  game = createGame(); card = null; forced = null; hud.reset();
+  game = createGame(); card = null; forced = null; hud.reset(); office.clearDesk();
   nextTalk = FIRST_TALK; endIn = hideAskIn = pressIn = -1; stare = null;
   refusals = 0; dmAt = -99; floor.people.forEach(p => { p.watch = false; }); dmUi.classList.remove('on'); dread = 0; refused = 0; hold = 0; slam = 0;
   mode = 'play';
@@ -312,7 +314,6 @@ function tick(dt) {
   if (stare) runStare(dt);
   hud.update(game.hour, game.work, game.eye);
   office.setStress(mode === 'play' ? Math.max(game.work, game.eye) / 100 : 0);
-  office.setEye(mode === 'title' ? 0 : game.eye);
   office.setLoad(mode === 'title' ? 0 : game.work);   // 업무량만큼 책상 위에 서류가 쌓임
   const min = Math.floor(game.hour * 60);
   if (min !== clockMin) { clockMin = min; floor.clock.set(game.hour); }

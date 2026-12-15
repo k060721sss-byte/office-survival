@@ -1,6 +1,6 @@
 // 엔딩 3종 장면 (HANDOFF 5-5) + 결과 카드·이미지 저장·공유 (5-6). 문구는 cards.json 의 results.
-//   marked  찍힘     : 네 사람이 한꺼번에 둘러서서 째려봄
-//   burnout 번아웃   : 고개가 책상으로 툭 떨어졌다가, 눈을 뜨면 네 사람이 위에서 내려다봄. 팀장 얼굴이 코앞에서 화를 냄
+//   marked  찍힘     : 네 사람이 한꺼번에 둘러싸고 째려봄
+//   burnout 번아웃   : 고개가 책상으로 툭 떨어졌다가, 눈을 뜨면 네 사람이 위에서 내려다봄. 팀장이 화를 냄
 //   success 퇴근 성공: 일어나 출입문으로 걸어감 → 문 앞에서 뒤에서 부르지만 못 들은 척 → 저녁 햇빛으로 나가며 축하 화면
 import * as THREE from 'three';
 import { DOOR } from './scene/floor.js';
@@ -8,14 +8,16 @@ import { formatTime } from './ui.js';
 
 export const ENDING = {
   hold: { marked: 3.2, burnout: 4.8, success: 6.6 },   // 장면을 보여준 뒤 결과 카드가 뜨기까지 (초)
-  // 찍힘: 둘러서는 자리 [x, z] (화면 왼쪽부터), 담는 줌
-  crowd: { 인턴: [1.55, -0.3], 팀장: [1.38, 0.1], 대표: [1.45, 0.58], 대리: [1.5, 1.0] },
-  crowdFov: 47,     // 가로 화면 기준. 좁은 화면은 네 명이 다 들어오게 자동으로 넓힘
+  // 둘러싸는 얼굴 배치 (두 게임오버 공통, 반원: 양끝 둘은 위, 가운데 둘은 아래).
+  // [가로, 세로] = 화면 가운데가 0, 가장자리가 ±1
+  faces: { 인턴: [-0.62, 0.3], 팀장: [-0.22, -0.13], 대표: [0.23, -0.15], 대리: [0.63, 0.28] },
+  // 찍힘: 오른쪽을 올려다봄. dist = 얼굴까지 거리(m, 작을수록 크게), lean = 허리 숙이는 각(rad)
+  marked: { look: [1.35, 1.52, 0.58], fov: 52, dist: 1.05, lean: 0.55 },
   // 번아웃: 책상에 툭 쓰러졌다가(slump초) 뒤로 젖혀진 채 눈을 뜨면, 뒤에서 네 명이 내려다봄. 팀장이 코앞
   burn: {
     slump: 0.9,
-    spots: { 팀장: [0.05, 1.05], 인턴: [-0.85, 0.95], 대리: [-0.4, 1.55], 대표: [0.85, 0.95] },
-    look: [0.0, 1.7, 1.15], fov: 88,   // 올려다보는 자리·줌 (가로 화면 기준. 좁은 화면은 자동으로 넓힘)
+    look: [0.0, 1.7, 1.15], fov: 50,    // 올려다보는 자리·줌 (가로 화면 기준. 좁은 화면은 자동으로 넓힘)
+    dist: 0.9, lean: 1.05,              // 얼굴까지 거리(m), 허리 숙이는 각(rad)
     tilt: 0.1,                          // 천천히 기울어지는 화면 (rad)
     who: '김 팀장',
     lines: ['지금 자요?', '이거 다 언제 끝낼 거예요?', '일어나요. 아직 안 끝났어요.', '벌써 지쳤어요? 아직 한참 남았는데', '내가 이럴 줄 알았지…'],
@@ -81,28 +83,33 @@ export function createEnding({ look, cam, canvas, cast, portraits, onCard }) {
     if (was < E.fade[0] + 0.4 && time >= E.fade[0] + 0.4) { callUi.classList.remove('on'); callUi.classList.add('gone'); }
   }
 
-  function gather(spots = ENDING.crowd) {
-    for (const [key, [x, z]] of Object.entries(spots)) {
-      const c = cast[key];
-      c.group.position.set(x, 0, z);
-      c.group.rotation.y = Math.atan2(NECK.x - x, NECK.z - z);
-      c.group.visible = true;
+  // 카메라를 먼저 돌려 놓고, 화면의 정해진 자리에 네 얼굴이 오게 몸을 통째로 옮김
+  const bounds = new THREE.Box3();
+  function surround(S) {
+    const t = Math.tan(S.fov * Math.PI / 360) * Math.max(1, 1.2 / Math.max(0.7, cam.aspect));
+    const fov = Math.atan(t) * 360 / Math.PI;
+    look.cutTo(aim.set(...S.look), null, fov);
+    look.update(0, performance.now());
+    const halfH = S.dist * t, halfW = halfH * cam.aspect;
+    for (const [key, [x, y]] of Object.entries(ENDING.faces)) {
+      const c = cast[key], g = c.group;
+      const face = new THREE.Vector3(x * halfW, y * halfH, -S.dist).applyQuaternion(cam.quaternion).add(cam.position);
+      g.rotation.order = 'YXZ';
+      g.rotation.set(S.lean, Math.atan2(cam.position.x - face.x, cam.position.z - face.z), 0);
+      g.position.set(0, 0, 0); g.visible = true;
       c.react(null); c.react('no');
       c.head.rotation.set(0, 0, 0);
+      g.updateMatrixWorld(true);
+      const mid = bounds.setFromObject(c.head).getCenter(local);   // 머리 가운데를 먼저 잰 뒤
+      g.position.copy(face).sub(mid);                              // 그 자리에 오게 옮김
       crowd.push(c);
     }
-  }
-  function frameCrowd() {
-    const t = Math.tan(ENDING.crowdFov * Math.PI / 360) * Math.max(1, 1.45 / Math.max(0.8, cam.aspect));
-    look.cutTo(aim.set(1.45, 1.55, 0.35), null, Math.atan(t) * 360 / Math.PI);
   }
 
   // 번아웃: 쓰러진 뒤 컷. 뒤로 젖혀 올려다보는 시선에 네 명이 내려다봄
   function loom() {
     const B = ENDING.burn;
-    gather(B.spots);
-    const t = Math.tan(B.fov * Math.PI / 360) * Math.max(1, 1.45 / Math.max(0.8, cam.aspect));
-    look.cutTo(aim.set(...B.look), null, Math.atan(t) * 360 / Math.PI);
+    surround(B);
     look.drift({ roll: B.tilt }, ENDING.hold.burnout);
     callUi.classList.remove('side', 'gone'); callUi.classList.add('on');
     callUi.querySelector('.who').textContent = B.who;
@@ -216,7 +223,7 @@ export function createEnding({ look, cam, canvas, cast, portraits, onCard }) {
     start(result) {
       res = result; kind = res.ending; left = ENDING.hold[kind]; shot = image = null;
       document.body.classList.add('ending', kind);
-      if (kind === 'marked') { gather(); frameCrowd(); }
+      if (kind === 'marked') surround(ENDING.marked);
       else if (kind === 'burnout') { look.drift({ yaw: 0.06, pitch: -0.5, roll: 0.2, lean: 1 }, ENDING.burn.slump); time = 0; called = false; }
       else {
         look.reset(); look.lock();
@@ -228,11 +235,10 @@ export function createEnding({ look, cam, canvas, cast, portraits, onCard }) {
     update(dt) {
       if (!kind) return;
       for (const c of crowd) {
-        c.walk(dt, 0, 0);
         c.update(cam, dt);
         c.group.worldToLocal(cam.getWorldPosition(local)).sub(c.head.position);
         const hy = Math.max(-0.7, Math.min(0.7, Math.atan2(local.x, local.z)));
-        const hx = Math.max(0, Math.min(0.5, Math.atan2(-local.y, Math.hypot(local.x, local.z)))) + 0.04;
+        const hx = Math.max(-1.2, Math.min(0.5, Math.atan2(-local.y, Math.hypot(local.x, local.z)))) + 0.04;
         c.head.rotation.set(hx + c.pose.hx, hy + c.pose.hy, c.pose.hz);
       }
       if (kind === 'success') walkOut(dt);
@@ -250,7 +256,7 @@ export function createEnding({ look, cam, canvas, cast, portraits, onCard }) {
     },
 
     reset() {
-      for (const c of crowd) { c.group.visible = false; c.react(null); }
+      for (const c of crowd) { c.group.visible = false; c.react(null); c.group.rotation.set(0, 0, 0); c.group.rotation.order = 'XYZ'; }
       crowd.length = 0;
       document.body.classList.remove('ending', 'result', 'marked', 'burnout', 'success');
       box.hidden = true;

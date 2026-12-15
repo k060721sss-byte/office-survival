@@ -1,7 +1,7 @@
 // 내 자리: 책상, 타자 치는 모니터, 내 팔, 주 조명 (시안 그대로). 방·다른 자리는 floor.js
 import * as THREE from 'three';
 import { M, box, cyl, sph, add } from './helpers.js';
-import { buildPapers, buildNotes } from './papers.js';
+import { buildPapers } from './papers.js';
 
 const DOC_TEXT = '- 프로모션 시안은 다음 주까지 정리해서 공유드리겠습니다';
 
@@ -73,18 +73,20 @@ export function buildOffice(scene) {
   const rim = new THREE.PointLight(0xfff6e6, 1.0, 4); rim.position.set(1.6, 2.6, 0.2); scene.add(rim);
   const fill = new THREE.PointLight(0xbfd2ff, 0.35, 2.5); fill.position.set(0.2, 1.1, 0.4); scene.add(fill);
 
-  const papers = buildPapers(scene), notes = buildNotes(scene);
+  const papers = buildPapers(scene);
 
   return {
     lights: { key, rim, fill },
-    setLoad: w => papers.set(w),
-    setEye: e => notes.set(e),   // 눈치(0~100)에 따라 포스트잇이 붙음
+    setLoad: w => papers.set(w),          // 업무량이 아주 높으면 낱장이 흘러내림
+    addPaper: n => papers.add(n),         // 수락: 서류 뭉치가 놓임
+    addNote: () => papers.note(),         // 거절: 포스트잇이 붙음
+    clearDesk: () => papers.clear(),
     setStress: v => { stress = Math.max(0, Math.min(1, v)); },   // 0~1: 높은 쪽 게이지. 클수록 타자가 급해지고 손이 떨림
     get speed() { return stressNow; },   // 업무량(0~100)에 따라 책상 위 서류가 쌓임
     // typing=true 일 때만 회의록이 한 글자씩 써진다
     // 돌려주는 값: 이번에 글자가 하나 써졌으면 true (타자 소리용)
     update(dt, typing) {
-      papers.update(dt); notes.update(dt);
+      papers.update(dt);
       stressNow += (stress - stressNow) * (1 - Math.exp(-dt * 2));
       const sn = Math.max(0, (stressNow - 0.3) / 0.7);          // 30%부터 급해짐
       let struck = false;
