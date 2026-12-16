@@ -32,28 +32,43 @@ export function createSound(button) {
   button.addEventListener('click', () => {
     muted = !muted;
     try { localStorage.setItem(MUTE_KEY, muted ? '1' : '0'); } catch {}
-    paint(); button.blur();
+    paint(); playbackMode(); button.blur();
   });
   paint();
 
   document.addEventListener('visibilitychange', () => {
     const on = document.visibilityState === 'visible';
-    if (ctx) on ? ctx.resume() : ctx.suspend();
-    if (keepAlive) on ? keepAlive.play().catch(() => {}) : keepAlive.pause();
+    if (ctx) on ? ctx.resume().catch(() => {}) : ctx.suspend();
+    if (keepAlive) on && !muted ? keepAlive.play().catch(() => {}) : keepAlive.pause();
   });
 
   // 아이폰 무음 모드(옆 스위치)에서도 소리가 나게: WebAudio 는 기본이 '벨소리' 취급이라 무음 스위치에 막힘.
-  // 새 사파리는 audioSession 을 'playback'(음악·영상과 같은 취급)으로, 옛 사파리는 소리 없는 <audio>를
-  // 계속 틀어 두면 같은 효과. 반드시 터치(출근하기) 안에서 불려야 함.
+  // iOS 16.4+ 사파리는 audioSession 을 'playback'(음악·영상과 같은 취급)으로 두면 되고,
+  // 그보다 옛 사파리에서만 소리 없는 <audio>를 계속 틀어 같은 효과를 냄 (잠금 화면 재생 위젯이 떠서 꼭 필요할 때만).
+  // 게임 안에서 소리를 끄면 'ambient'로 내려 다른 앱 음악을 끊지 않음. 터치 안에서 불려야 하므로 모든 터치·소리 버튼 때 맞춤.
+  const IOS = /iP(hone|ad|od)/.test(navigator.userAgent) || (/Macintosh/.test(navigator.userAgent) && navigator.maxTouchPoints > 1);
   let keepAlive = null;
   function playbackMode() {
-    try { if (navigator.audioSession) navigator.audioSession.type = 'playback'; } catch {}
-    if (keepAlive || !/iP(hone|ad|od)|Macintosh/.test(navigator.userAgent) || !('ontouchend' in document)) return;
-    keepAlive = new Audio(silentWav());
-    keepAlive.loop = true;
-    keepAlive.setAttribute('playsinline', '');
-    keepAlive.play().catch(() => { keepAlive = null; });
+    if (!IOS || document.hidden) return;
+    if (navigator.audioSession) {
+      try { navigator.audioSession.type = muted ? 'ambient' : 'playback'; } catch {}
+      return;
+    }
+    if (muted) { if (keepAlive) keepAlive.pause(); return; }
+    if (!keepAlive) {
+      keepAlive = new Audio(silentWav());
+      keepAlive.loop = true;
+      keepAlive.setAttribute('playsinline', '');
+      keepAlive.setAttribute('x-webkit-airplay', 'deny');
+    }
+    if (keepAlive.paused) keepAlive.play().catch(() => {});
   }
+  // iOS는 잠금·전화 뒤 AudioContext 가 'interrupted'가 되므로 터치 때마다 되살림
+  function wake() {
+    playbackMode();
+    if (ctx && ctx.state !== 'running' && ctx.state !== 'closed') ctx.resume().catch(() => {});
+  }
+  ['touchend', 'pointerdown', 'keydown'].forEach(t => addEventListener(t, wake, { capture: true, passive: true }));
   // 0.5초짜리 무음 wav (파일 없이 만듦)
   function silentWav() {
     const rate = 8000, n = rate / 2, buf = new DataView(new ArrayBuffer(44 + n));
@@ -103,7 +118,7 @@ export function createSound(button) {
         paint();
         Object.keys(SOUND.vol).filter(n => n !== 'mood').forEach(load);
       }
-      ctx.resume();
+      if (ctx.state !== 'running') ctx.resume().catch(() => {});
     },
     // opts: delay(초 뒤), rate(빠르기·높낮이), volume(배율)
     play(name, opts) {
