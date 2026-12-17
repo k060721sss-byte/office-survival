@@ -101,7 +101,7 @@ const FIRST_TALK = 2.5; // 출근 후 첫 부탁까지 (초). 짧게: 시작하�
 let nextTalk = FIRST_TALK, card = null, hideAskIn = -1, forced = null;
 let pressIn = -1, pressCard = null;   // 협상이 안 통함 → 화난 얼굴을 잠깐 보여주고 더 세게 다시 물음
 let stare = null;                     // 거절 뒤 모두가 쳐다보는 장면 진행 상태
-let refusals = 0, dmAt = -99;
+let refusals = 0, dmAt = -99, lulled = false;
 const dmUi = document.getElementById('dm');
 const pick = list => list[Math.random() * list.length | 0];
 const dmUi2 = dmUi.cloneNode(true); dmUi2.id = 'dm2'; dmUi2.classList.add('dm2'); dmUi.after(dmUi2);   // 두 번째 알림 칸 (위에 겹쳐 쌓임)
@@ -211,12 +211,13 @@ talk.on('face', () => {
   ask.show(card, game.limit);
 });
 talk.on('leave', () => {
+  lulled = game.lull;                      // 큰 위기를 넘김 → 아무도 말 걸지 않는 정적 (심장 소리만 남김)
   nextTalk = game.nextGap();
   if (stare) {                             // 거절 장면 끝: 다들 동시에 홱 돌아 타자 → 메신저 알림
     EYES.all = 0; EYES.snap = 0.9;
     sound.typing(); showDm(stare.who);
   }
-  stare = null; sound.hush(false);
+  stare = null; sound.hush(lulled);
 });
 let clockMin = -1;
 
@@ -240,7 +241,7 @@ function start() {
   sound.unlock(); sound.stop(); sound.room(true);
   game = createGame(); card = null; forced = null; hud.reset(); office.clearDesk();
   nextTalk = FIRST_TALK; endIn = hideAskIn = pressIn = -1; stare = null;
-  refusals = 0; dmAt = -99; floor.people.forEach(p => { p.watch = false; }); dmUi.classList.remove('on'); dread = 0; refused = 0; hold = 0; slam = 0;
+  refusals = 0; dmAt = -99; lulled = false; floor.people.forEach(p => { p.watch = false; }); dmUi.classList.remove('on'); dread = 0; refused = 0; hold = 0; slam = 0;
   mode = 'play';
   document.body.classList.remove('title');
   document.getElementById('title').hidden = true;
@@ -297,6 +298,7 @@ function tick(dt) {
       nextTalk -= dt;
       if (nextTalk <= 0) {
         const who = forced || game.pickWho(); forced = null;
+        if (lulled) { lulled = false; sound.hush(false); }
         card = game.draw(who);
         talk.start(cast[who], { ...VISIT, line: card.call });
         if (!hintDone) hideHint();

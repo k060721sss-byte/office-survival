@@ -75,7 +75,7 @@ export function createRank() {
     if (!nick) { msg.textContent = '닉네임을 적어 주세요.'; nickIn.focus(); return; }
     busy = true; send.disabled = true; msg.textContent = '등록하는 중…';
     try {
-      const run = { player: playerId(), nick, survived: +res.t.toFixed(2), margin: +res.margin.toFixed(2), ending: res.ending, title: res.type.name.slice(0, 30), rate: res.rate };
+      const run = { player: playerId(), nick, survived: +(res.span * 300).toFixed(2), margin: +res.margin.toFixed(2), ending: res.ending, title: res.type.name.slice(0, 30), rate: res.rate };
       await api('runs', { method: 'POST', headers: { Prefer: 'return=minimal' }, body: JSON.stringify(run) });
       store.set(NICK_KEY, nick);
       sent = true;

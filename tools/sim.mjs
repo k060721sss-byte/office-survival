@@ -36,6 +36,7 @@ const randomPick = card => { const o = card.deal ? ['yes', 'no', 'deal'] : ['yes
 
 const PLAYERS = {
   '정답만 고름 (늘 최선, 빠름)': { rt: [0.45, 0.8], miss: 0 },
+  '꽤 잘함 (실수 10%)':        { rt: [0.5, 1.1], miss: 0.10 },
   '보통 실력 (가끔 틀림)':      { rt: [0.55, 1.3], miss: 0.25 },
   '항상 수락':                  { rt: [0.5, 0.9], fixed: 'yes' },
   '항상 거절':                  { rt: [0.5, 0.9], fixed: 'no' },
@@ -43,11 +44,11 @@ const PLAYERS = {
 
 function play(p) {
   const g = createGame();
-  let peak60 = 0, asked60 = 0, close = 0, wasClose = false, deals = 0, dealOk = 0; const count = {};   // 첫 1분 최고 게이지·부탁 수, 아슬아슬(85% 넘었다가 살아남) 횟수
+  let dull = 0, early = RULES.length * 0.2, peak60 = 0, asked60 = 0, close = 0, wasClose = false, deals = 0, dealOk = 0; const count = {};   // 첫 1분 최고 게이지·부탁 수, 아슬아슬(85% 넘었다가 살아남) 횟수
   const step = sec => { for (let t = 0; t < sec && !g.ending; t += 0.05) {
     g.update(Math.min(0.05, sec - t));
     const top = Math.max(g.work, g.eye);
-    if (g.t <= 60) peak60 = Math.max(peak60, top);
+    if (g.t <= early) { peak60 = Math.max(peak60, top); if (top < 35) dull += 0.05; }
     if (top >= 85) wasClose = true; else if (wasClose && top < 60) { close++; wasClose = false; }
   } };
   step(2.5);
@@ -66,7 +67,7 @@ function play(p) {
     let moved = card;
     if (choice === 'deal') {
       const r = g.deal(card); deals++; if (r.ok) dealOk++;
-      if (r.ok || g.ending) { if (g.t <= 60) asked60++; if (g.ending) break; step(g.react); step(Math.max(g.nextGap(), 1)); continue; }
+      if (r.ok || g.ending) { if (g.t <= early) asked60++; if (g.ending) break; step(g.react); step(Math.max(g.nextGap(), 1)); continue; }
       step(RULES.deal.wait);
       if (g.ending) break;
       moved = r.press;
@@ -77,25 +78,25 @@ function play(p) {
     }
     count[choice] = (count[choice] || 0) + 1;
     g.answer(moved, choice);
-    if (g.t <= 60) asked60++;
+    if (g.t <= early) asked60++;
     if (Math.max(g.work, g.eye) >= 85) wasClose = true;
     if (g.ending) break;
     step(g.react);
     step(Math.max(g.nextGap(), 1));
   }
-  return { ending: g.ending, t: g.t, asked: g.result().asked, peak60, asked60, close, deals, dealOk, count };
+  return { ending: g.ending, t: g.t, asked: g.result().asked, dull, peak60, asked60, close, deals, dealOk, count };
 }
 
 for (const [name, p] of Object.entries(PLAYERS)) {
-  const c = { success: 0, marked: 0, burnout: 0 }; let tEnd = 0, asked = 0, peak = 0, a60 = 0, close = 0, dead60 = 0, deals = 0, dealOk = 0; const pick = {};
+  const c = { success: 0, marked: 0, burnout: 0 }; let tEnd = 0, asked = 0, peak = 0, dullSum = 0, a60 = 0, close = 0, dead60 = 0, deals = 0, dealOk = 0; const pick = {};
   for (let i = 0; i < N; i++) {
     const r = play(p); c[r.ending]++; tEnd += r.t; asked += r.asked;
-    peak += r.peak60; a60 += r.asked60; close += r.close; if (r.t < 60) dead60++;
+    peak += r.peak60; dullSum += r.dull; a60 += r.asked60; close += r.close; if (r.t < RULES.length * 0.2) dead60++;
     deals += r.deals; dealOk += r.dealOk; for (const [k, v] of Object.entries(r.count)) pick[k] = (pick[k] || 0) + v;
   }
   const pct = k => (c[k] / N * 100).toFixed(1).padStart(5) + '%';
   console.log(`${name.padEnd(22)} 퇴근 ${pct('success')} · 찍힘 ${pct('marked')} · 번아웃 ${pct('burnout')} · 평균 ${(tEnd / N).toFixed(0)}초에 끝 · 부탁 ${(asked / N).toFixed(0)}번`);
   const tot = deals + Object.values(pick).reduce((a, b) => a + b, 0) - (deals - dealOk), pc = n => (n / Math.max(1, tot) * 100).toFixed(0) + '%';
   console.log(`${''.padEnd(24)}부탁 중: 끝내 수락 ${pc(pick.yes || 0)} · 끝내 거절 ${pc(pick.no || 0)} · 협상 시도 ${pc(deals)} (통함 ${deals ? (dealOk / deals * 100).toFixed(0) : 0}%)`);
-  console.log(`${''.padEnd(24)}첫 1분: 부탁 ${(a60 / N).toFixed(1)}번 · 최고 게이지 ${(peak / N).toFixed(0)}% · 1분 안에 끝 ${(dead60 / N * 100).toFixed(1)}% · 아슬아슬 ${(close / N).toFixed(1)}번/판`);
+  console.log(`${''.padEnd(24)}첫 20%(초반): 부탁 ${(a60 / N).toFixed(1)}번 · 최고 게이지 ${(peak / N).toFixed(0)}% · 초반에 끝 ${(dead60 / N * 100).toFixed(1)}% · 아슬아슬 ${(close / N).toFixed(1)}번/판 · 심심한(35%↓) 시간 ${(dullSum / N).toFixed(1)}초`);
 }
