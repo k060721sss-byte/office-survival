@@ -64,6 +64,16 @@ function play(p) {
     }
     if (g.ending) break;
     let moved = card;
+    if (choice === 'timeout') {
+      moved = g.ignore(card).press;
+      if (g.ending) break;
+      step(RULES.ignore.wait);
+      if (g.ending) break;
+      const lim = g.ignoreLimit, rt2 = rand(...p.rt);
+      if (rt2 > lim) { step(lim); choice = 'timeout'; }
+      else { step(rt2); choice = p.fixed || (Math.random() < p.miss ? (Math.random() < 0.5 ? 'yes' : 'no') : wiseRetry(g, moved)); }
+      if (g.ending) break;
+    }
     if (choice === 'deal') {
       const r = g.deal(card); deals++; if (r.ok) dealOk++;
       if (r.ok || g.ending) { if (g.t <= 60) asked60++; if (g.ending) break; step(g.react); step(Math.max(g.nextGap(), 1)); continue; }

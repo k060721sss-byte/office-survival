@@ -99,7 +99,7 @@ const REACT_HOLD = 0.8; // 고른 뒤 표정을 더 보여주는 시간 (초). �
 let hold = 0;
 const FIRST_TALK = 2.5; // 출근 후 첫 부탁까지 (초). 짧게: 시작하자마자 바로 말 걸림
 let nextTalk = FIRST_TALK, card = null, hideAskIn = -1, forced = null;
-let pressIn = -1, pressCard = null;   // 협상이 안 통함 → 화난 얼굴을 잠깐 보여주고 더 세게 다시 물음
+let pressIn = -1, pressCard = null, pressTime = 0;   // 협상이 안 통함·미선택 → 화난 얼굴을 잠깐 보여주고 더 세게 다시 물음
 let stare = null;                     // 거절 뒤 모두가 쳐다보는 장면 진행 상태
 let refusals = 0, dmAt = -99;
 const dmUi = document.getElementById('dm');
@@ -127,6 +127,7 @@ const headAt = new THREE.Vector3();
 const sound = createSound(document.getElementById('bSound'));
 const ask = createAsk(choice => {
   if (choice === 'deal') return negotiate();
+  if (choice === 'timeout' && !card.pressed) return ignored();
   sound.play(choice);                                  // yes = 한숨, no = 도장 쾅, timeout = 삐
   const moved = game.answer(card, choice);
   if (game.ending) { finish(); return; }               // 게이지가 꽉 참: 그 사람 반응·한마디 없이 바로 둘러싸는 엔딩
@@ -173,7 +174,17 @@ function negotiate() {
     return;
   }
   talk.press(r.line, 0.65);
-  pressCard = r.press; pressIn = RULES.deal.wait;
+  pressCard = r.press; pressIn = RULES.deal.wait; pressTime = game.pressLimit;
+}
+// 미선택: 벌점 + 화난 얼굴로 더 짧은 시간에 다시 물음
+function ignored() {
+  const r = game.ignore(card);
+  sound.play('timeout');
+  if (game.ending) { finish(); return; }
+  hideAskIn = 0.35;
+  sound.play('jolt'); look.slam('no'); sound.slam('no');
+  talk.press(r.line, 0.85);
+  pressCard = r.press; pressIn = RULES.ignore.wait; pressTime = game.ignoreLimit;
 }
 // 쳐다보는 장면에 쓸 동료 얼굴 몇 명 (무작위)
 const ndc = new THREE.Vector3();
@@ -313,7 +324,7 @@ function tick(dt) {
   if (pressIn >= 0 && (pressIn -= dt) < 0 && mode === 'play' && talk.state === 'face') {
     card = pressCard; sound.play('call');
     callUi.classList.remove('on'); callUi.classList.add('gone');   // 화난 한마디 → 더 세게 묻는 말풍선으로
-    ask.show(card, game.pressLimit);
+    ask.show(card, pressTime);
   }
   if (stare) runStare(dt);
   hud.update(game.hour, game.work, game.eye);
