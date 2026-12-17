@@ -7,7 +7,9 @@ import { DOOR } from './scene/floor.js';
 import { formatTime } from './ui.js';
 
 export const ENDING = {
-  hold: { marked: 3.2, burnout: 3.9, success: 6.6 },   // 장면을 보여준 뒤 결과 카드가 뜨기까지 (초)
+  hold: { marked: 4.2, burnout: 4.8, success: 6.6 },   // 장면을 먼저 충분히 보여준 뒤 결과 카드가 뜨기까지 (초)
+  // 세로 화면(폰)은 카드가 아래에서 올라와 화면 위쪽 40%를 비워 두므로, 둘러싼 얼굴을 그 안(위쪽)으로 올림
+  portraitFaces: { y: 0.5, scale: 0.3 },
   // 둘러싸는 얼굴 배치 (두 게임오버 공통, 반원: 양끝 둘은 위, 가운데 둘은 아래).
   // [가로, 세로] = 화면 가운데가 0, 가장자리가 ±1
   faces: { 인턴: [-0.62, 0.3], 팀장: [-0.22, -0.13], 대표: [0.23, -0.15], 대리: [0.63, 0.28] },
@@ -92,7 +94,8 @@ export function createEnding({ look, cam, canvas, cast, portraits, onCard }) {
     const halfH = S.dist * t, halfW = halfH * cam.aspect;
     for (const [key, [x, y]] of Object.entries(ENDING.faces)) {
       const c = cast[key], g = c.group;
-      const face = new THREE.Vector3(x * halfW, y * halfH, -S.dist).applyQuaternion(cam.quaternion).add(cam.position);
+      const P = ENDING.portraitFaces, py = cam.aspect < 0.8 ? P.y + y * P.scale : y;   // 세로 화면이면 위쪽으로 모음
+      const face = new THREE.Vector3(x * halfW, py * halfH, -S.dist).applyQuaternion(cam.quaternion).add(cam.position);
       g.rotation.order = 'YXZ';
       g.rotation.set(S.lean, Math.atan2(cam.position.x - face.x, cam.position.z - face.z), 0);
       g.position.set(0, 0, 0); g.visible = true;

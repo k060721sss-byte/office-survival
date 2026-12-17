@@ -39,7 +39,7 @@ export function buildOffice(scene) {
   screen.position.z = 0.016; mon.add(screen);
   add(box(0.05, 0.2, 0.04), M(0x5a5e66, 0.3, 0.7), 0, -0.27, -0.03, mon);
   add(box(0.24, 0.012, 0.16), M(0x4a4e56, 0.3, 0.7), 0, -0.355, -0.02, mon);
-  const glow = new THREE.PointLight(0xcfe0ff, 0.5, 1.6); glow.position.set(0, 1.05, -0.3); scene.add(glow);
+  const glow = new THREE.PointLight(0xcfe0ff, 0.5, 1.6); glow.position.set(0, 1.05, -0.3); scene.add(glow);   // 모니터 빛
   A(box(0.09, 0.09, 0.004), M(0xd9cc8e, 0.9), 0.36, 1.22, -0.48).rotation.z = 0.1;
 
   /* keyboard, mouse, mug, paper */
@@ -63,7 +63,7 @@ export function buildOffice(scene) {
   let stress = 0, stressNow = 0, hit = 0, handClock = 0;
 
   /* lights */
-  scene.add(new THREE.HemisphereLight(0xfff4e0, 0x3a3530, 0.5));
+  const hemi = new THREE.HemisphereLight(0xfff4e0, 0x3a3530, 0.5); scene.add(hemi);
   const key = new THREE.DirectionalLight(0xfff1dc, 1.1);
   key.position.set(0.6, 2.9, 0.3); key.target.position.set(0.5, 1.2, 0);
   key.castShadow = true; key.shadow.mapSize.set(1024, 1024);   // 2048은 무거움. 범위가 5m라 1024로도 충분
@@ -76,7 +76,7 @@ export function buildOffice(scene) {
   const papers = buildPapers(scene);
 
   return {
-    lights: { key, rim, fill },
+    lights: { key, rim, fill, hemi },
     setLoad: w => papers.set(w),          // 업무량이 아주 높으면 낱장이 흘러내림
     addPaper: n => papers.add(n),         // 수락: 서류 뭉치가 놓임
     addNote: () => papers.note(),         // 거절: 포스트잇이 붙음

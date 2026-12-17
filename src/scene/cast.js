@@ -53,7 +53,7 @@ const ceo = {
       if (y > 0.4) p.setY(i, p.getY(i) + R * 0.15 * Math.min(1, (y - 0.4) * 2) * Math.max(0, Math.min(1, z + 0.5)));
     }
     const cut = trimGeo(geo, R, (x, y, z) => {
-      const front = z > 0.3 && y < 0.58 - 0.08 * Math.abs(x);
+      const front = z > 0.3 && y < 0.58 - 0.08 * Math.abs(x) + 0.026 * Math.sin(x * 27 + 1) + 0.016 * Math.sin(x * 61);   // 이마선이 곧지 않게
       const low = y < (z < 0 ? -0.35 : -0.05) || (z > -0.15 && y < 0.2);
       return !(front || low);
     });
@@ -96,7 +96,7 @@ const boss = {
   hair(head) {
     // M자 이마 (앞·아래 삼각형을 잘라냄)
     const geo = trimGeo(sculptHead(R * 1.035), R, (x, y, z) => {
-      const front = z > 0.3 && y < 0.62 - 0.25 * Math.abs(x);
+      const front = z > 0.3 && y < 0.62 - 0.25 * Math.abs(x) + 0.022 * Math.sin(x * 33 + 0.5) + 0.014 * Math.sin(x * 71);
       const low = y < -0.05 + (z < 0 ? -0.25 : 0) || (z > -0.2 && y < 0.15);
       return !(front || low);
     });
@@ -137,24 +137,33 @@ const daeri = {
   hair(head) {
     // 턱선 단발: 귀 아래는 머리통을 따라 좁아지지 않고 그대로 떨어지다 끝이 살짝 안으로 말림. 옆가르마 앞머리
     const k = 1.1, r = R * k;
-    const geo = new THREE.SphereGeometry(1, 96, 72);
-    const p = geo.attributes.position, v = new THREE.Vector3();
-    for (let i = 0; i < p.count; i++) {
-      v.fromBufferAttribute(p, i);
-      let { x, y, z } = v;
-      if (y < 0) {
-        const h = Math.hypot(x, z) || 1, depth = -y;
-        const flare = depth > 0.75 ? 1 - (depth - 0.75) * 0.7 : 1 + 0.04 * depth;
-        x = x / h * flare; z = z / h * flare; y = -depth * 0.98;
-        if (depth > 0.96) { x *= 0.86; z *= 0.86; }
+    const shell = () => {
+      const geo = new THREE.SphereGeometry(1, 160, 120);
+      const p = geo.attributes.position, v = new THREE.Vector3();
+      for (let i = 0; i < p.count; i++) {
+        v.fromBufferAttribute(p, i);
+        let { x, y, z } = v;
+        if (y < 0) {
+          const h = Math.hypot(x, z) || 1, depth = -y;
+          const flare = depth > 0.75 ? 1 - (depth - 0.75) * 0.7 : 1 + 0.04 * depth;
+          x = x / h * flare; z = z / h * flare; y = -depth * 0.98;
+          if (depth > 0.96) { x *= 0.86; z *= 0.86; }
+        }
+        p.setXYZ(i, x * 0.83 * r, y * r, z * 0.94 * r);
       }
-      p.setXYZ(i, x * 0.83 * r, y * r, z * 0.94 * r);
-    }
-    const cut = trimGeo(geo, r, (x, y, z) => {
-      const face = z > 0.28 && y < 0.5 + 0.28 * x && Math.abs(x) < 0.66 - Math.max(0, y) * 0.1;
-      return !face && y > -0.95;
-    });
+      return geo;
+    };
+    // 앞머리 끝: 곧은 선이 아니라 머리카락 뭉치마다 들쭉날쭉 (곧게 잘리면 얼굴이 가면처럼 붙어 보임)
+    const fringe = x => 0.5 + 0.28 * x + 0.05 * Math.sin(x * 17 + 0.6) + 0.03 * Math.sin(x * 31 + 2.1);
+    const inFace = (x, y, z) => z > 0.28 && Math.abs(x) < 0.66 - Math.max(0, y) * 0.1;
+    const cut = trimGeo(shell(), r, (x, y, z) => !(inFace(x, y, z) && y < fringe(x)) && y > -0.95);
     add(cut, hairMat({ base: '#2b1c15', base2: '#3d291e', strand: [110, 80, 60], alpha: 0.22, dx: 1, dy: 14 }, 0.55, THREE.DoubleSide), 0, 0.007, -0.008, head);
+    // 앞머리 아래로 드리운 그림자 (이마에 머리가 얹힌 두께감): 연한 띠 두 겹
+    for (const [h, a] of [[0.07, 0.22], [0.16, 0.12]]) {
+      const band = trimGeo(shell(), r * 1.001, (x, y, z) => inFace(x, y, z) && y < fringe(x) && y > fringe(x) - h);
+      const m = new THREE.MeshBasicMaterial({ color: 0x1a0f0b, transparent: true, opacity: a, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -4 });
+      add(band, m, 0, 0.007, -0.008, head);
+    }
     for (const s of [-1, 1]) add(sph(0.0045, 12, 8), M(0xcbb88a, 0.3, 0.7), 0.086 * s, -0.02, 0.0, head);   // 귀걸이
   },
   sleeve: 0x6e4f48, legs: 0x2f2d31, shoes: 0x2a1d18,

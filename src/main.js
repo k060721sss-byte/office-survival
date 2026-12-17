@@ -41,7 +41,12 @@ const office = buildOffice(scene);
 const cast = buildCast(scene);
 
 // 역광: 서 있는 사람 머리 뒤 천장 쪽 빛. 따로 조명을 두면 무거워서, 거의 같은 자리에 있는 rim 조명을 마주볼 때 세게 함
-const base = { fill: office.lights.fill.intensity, key: office.lights.key.intensity, rim: office.lights.rim.intensity };
+const base = { fill: office.lights.fill.intensity, key: office.lights.key.intensity, rim: office.lights.rim.intensity, hemi: office.lights.hemi.intensity };
+// 평소 사무실 분위기: 눈치와 상관없이 처음부터 형광등이 차갑고 낮게 가라앉아 있다가, 시간이 갈수록 조금씩 더 (소름이 터지기 전부터 깔리는 불안)
+//   mood = 바탕값 + 진행 정도. 눈치가 오르면(unease) 그 위에 더해짐. 형광등은 가끔 한 박자 깜빡임(말 거는 중엔 없음)
+export const MOOD = { base: 0.5, grow: 0.2, cold: 0.9, dim: { key: 1.0, hemi: 0.9, fill: 0.4, rim: 0.7, exposure: 0.4 }, flicker: [7, 15], flickLen: 0.11, flickDip: 0.5 };
+const warm = { key: office.lights.key.color.clone(), hemi: office.lights.hemi.color.clone() }, cold = new THREE.Color(0xd8e4ff);
+let flickIn = 9, flickT = 0;
 
 optimizeScene(scene);   // 다 만든 뒤 같은 재질 조각 합치기 (렉 줄이기)
 
@@ -255,7 +260,7 @@ const blur = document.getElementById('whipBlur');
 const blurOk = !matchMedia('(pointer: coarse)').matches;   // 폰에선 캔버스 필터가 버벅일 수 있어 끔
 const fx = document.documentElement.style;
 let refused = 0, refuseT = 0;   // 거절 반응 중이면 그 세기(0~1): 조명이 끊기듯 깜빡이고, 가장자리가 조이고, 사무실 사람들이 일제히 쳐다봄
-let blurOn = false, lastTalkFx = '', dread = 0, unease = 0, lastUnease = '', slam = 0, lastSlam = '';   // dread: 반응하는 동안 주변이 어두워지는 정도 0~1
+let blurOn = false, lastTalkFx = '', dread = 0, unease = 0, mood = 0, lastUnease = '', slam = 0, lastSlam = '';   // dread: 반응하는 동안 주변이 어두워지는 정도 0~1
 
 /* 렉 줄이기: 그림자는 말 거는 사람이 있을 땐 매 프레임, 아니면 3프레임에 한 번 (멀리 걷는 동료 그림자용)
    해상도는 최근 프레임 시간을 보고 자동 조절 (느리면 낮추고, 한참 여유 있으면 조금 올림) */
@@ -350,8 +355,20 @@ function tick(dt) {
   const want = mode === 'play' ? Math.max(0, Math.min(1, (game.eye - 40) / 60)) : 0;
   unease += (want - unease) * Math.min(1, dt * 1.5);
   EYES.u = unease;
-  office.lights.fill.intensity *= 1 - 0.25 * unease;
-  office.lights.key.intensity *= 1 - 0.2 * unease;
+  // 바탕 분위기: 출근한 순간부터 깔림 (title·end 에서는 0)
+  const moodBase = mode === 'play' ? MOOD.base + MOOD.grow * Math.min(1, game.t / RULES.length) : 0;
+  mood += (Math.max(moodBase, unease) - mood) * Math.min(1, dt * 1.5);
+  office.lights.key.color.copy(warm.key).lerp(cold, mood * MOOD.cold);
+  office.lights.hemi.color.copy(warm.hemi).lerp(cold, mood * MOOD.cold);
+  office.lights.hemi.intensity = base.hemi * (1 - MOOD.dim.hemi * mood);
+  office.lights.fill.intensity *= 1 - MOOD.dim.fill * mood;
+  office.lights.key.intensity *= 1 - MOOD.dim.key * mood;
+  office.lights.rim.intensity *= 1 - MOOD.dim.rim * mood * (1 - f);   // 마주볼 때는 역광 유지
+  // 형광등 한 박자 깜빡임: 아무도 말 걸지 않는 조용한 때만
+  if (mode === 'play' && talk.state === 'idle' && !stare) {
+    if ((flickIn -= dt) <= 0) { flickT = MOOD.flickLen; flickIn = MOOD.flicker[0] + Math.random() * (MOOD.flicker[1] - MOOD.flicker[0]); }
+  }
+  if (flickT > 0) { flickT -= dt; office.lights.key.intensity *= MOOD.flickDip; office.lights.hemi.intensity *= 0.7; }
   // 거절 반응: 형광등이 지직거리듯 몇 번 뚝 꺼졌다 켜지고(색 번쩍임 X, 어두워지기만), 주변이 더 가라앉음
   const rf = talk.state === 'react' ? refused : 0;
   if (talk.state === 'react') refuseT += dt; else refused = 0;
@@ -361,10 +378,10 @@ function tick(dt) {
   office.lights.key.intensity *= flick * (1 - 0.35 * rf);
   office.lights.fill.intensity *= flick * (1 - 0.35 * rf);
   slam += (Math.max(look.slamming, rf * 0.6) - slam) * Math.min(1, dt * (look.slamming > slam ? 14 : 2.2));   // 큰 데미지·거절: 가장자리가 까맣게 조여 듦
-  renderer.toneMappingExposure = 1.05 - 0.1 * dread - 0.12 * unease - 0.12 * slam - 0.12 * rf;
+  renderer.toneMappingExposure = 1.05 - 0.1 * dread - MOOD.dim.exposure * mood - 0.12 * slam - 0.12 * rf;
   const sl = slam.toFixed(2);
   if (sl !== lastSlam) { lastSlam = sl; fx.setProperty('--slam', sl); }
-  const us = (unease * unease * (3 - 2 * unease)).toFixed(3);
+  const us = (mood * mood * (3 - 2 * mood)).toFixed(3);
   if (us !== lastUnease) { lastUnease = us; fx.setProperty('--unease', us); }
   const fs = f.toFixed(3);
   if (fs !== lastTalkFx) { lastTalkFx = fs; fx.setProperty('--talk', fs); }   // 값이 그대로면 스타일 재계산을 건너뜀

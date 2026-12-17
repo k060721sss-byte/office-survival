@@ -44,7 +44,7 @@ export const SLAM = {
 };
 
 // 세로 화면(폰) 구도: 얼굴을 zoom 만큼 멀리(fov 배율 증가) 잡고 화면 높이의 shift 만큼 위로 올림 (아래는 말풍선·버튼 자리)
-export const PORTRAIT = { zoom: 0.5, shift: 0.18, floor: 0.8 };   // floor = 아무리 당겨도 평소 마주본 줌의 이 비율보다 더 가까이는 안 감 (이마가 잘리지 않게)
+export const PORTRAIT = { zoom: -0.1, shift: 0.1, floor: 0.95 };   // floor = 아무리 당겨도 평소 마주본 줌의 이 비율보다 더 가까이는 안 감 (이마가 잘리지 않게)
 
 // 거절 반응 카메라: 줌 배율(작을수록 바짝)·기울기 배율·걸리는 시간
 export const DREAD = { fov: 0.72, roll: 4.5, dur: 2.3 };
