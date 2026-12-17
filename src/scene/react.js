@@ -163,6 +163,14 @@ export const NO_MORE = {
   ],
 };
 
+// 화난 얼굴 (게임오버 엔딩용: 반응 kind 'angry'). 눈썹을 찌푸리고 이를 악물고 째려봄. 사람마다 세기만 조금씩 다름
+const ANGRY_GRIT = { ceo: 0.9, boss: 1, daeri: 0.8, intern: 0.75 };
+const angry = (style, t) => {
+  const k = pop(t, 0.15);
+  return { browIn: 1.2 * k, smile: -0.9 * k, grit: (ANGRY_GRIT[style] ?? 0.8) * k, squint: -0.5 * k, shadow: 0.55 * k, flush: 0.8 * ease(t, 0, 1.2),
+    hx: 0.1 * k, hz: quake(t, 0.02), lunge: 0.04 * k };
+};
+
 // 지금 표정 상태를 부드럽게 따라가게 하는 도우미. 인물 파일에서 만들어 매 프레임 update.
 export function createExpression(style) {
   const cur = { ...NEUTRAL };
@@ -184,11 +192,11 @@ export function createExpression(style) {
     pick(i) { noLast = i; noFn = noPool[i]; },                    // 개발 확인용: 특정 조합 고정
     update(dt) {
       t += dt;
-      const strong = kind === 'yes' || kind === 'no';
+      const strong = kind === 'yes' || kind === 'no' || kind === 'angry';
       const at = Math.floor(t / FEEL.step) * FEEL.step;             // 끊어 읽기 → 뚝뚝 바뀜
-      const target = kind === 'no' ? noFn(at) : kind ? STYLES[style][kind](at) : NEUTRAL;
+      const target = kind === 'angry' ? angry(style, at) : kind === 'no' ? noFn(at) : kind ? STYLES[style][kind](at) : NEUTRAL;
       const k = fade ? 1 : Math.min(1, dt * 3);                     // 나타날 땐 중간 과정 없이 툭, 돌아올 땐 서서히
-      const no = kind === 'no', scale = no ? FEEL.noScale : FEEL.scale;
+      const no = kind === 'no' || kind === 'angry', scale = no ? FEEL.noScale : FEEL.scale;
       for (const key in cur) {
         let v = (target[key] ?? 0) * (scale[key] ?? 1) * (strong ? (no ? 0.65 + 0.35 * power : 0.4 + 0.6 * power) : 1);   // 거절은 약해도 충분히 섬뜩하게
         if (key === 'squint' && v < 0) v *= no ? FEEL.noWide : FEEL.wide;

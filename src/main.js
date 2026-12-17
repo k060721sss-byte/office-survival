@@ -81,7 +81,7 @@ export const STARE = {
   first: 0.5,               // 거절 뒤 첫 컷까지 (초)
   shots: 3, each: 0.3,      // 동료 얼굴 컷 개수·길이
   frame: 0.9,               // 동료 얼굴 컷에 담기는 높이 (m). 멀수록 더 당김
-  pan: 0.85, panFov: 50,    // 사무실 훑기 (왼쪽 박 대리 자리 → 앞 칸막이 → 오른쪽 블록. 그 사람은 안 지나가게)
+  pan: 0, panFov: 50,       // pan 0 = 훑기 없음(넓은 컷이 공포를 깨서 뺌. 다시 켜려면 0.85). 설명: 사무실 훑기 (왼쪽 박 대리 자리 → 앞 칸막이 → 오른쪽 블록. 그 사람은 안 지나가게)
   panFrom: new THREE.Vector3(-2.6, 1.35, 0.3), panTo: new THREE.Vector3(3.6, 1.3, -1.0),
   back: 0.55,               // 다시 그 사람 얼굴 (줌 = WHIP.fov × back)
   after: 1.7,              // 돌아온 뒤 한마디를 보여주는 시간 (여운)
@@ -119,7 +119,7 @@ function showDm(who) {
     used.push(line);
     ui.querySelector('.from').textContent = froms[i % froms.length];
     ui.querySelector('.msg').textContent = line;
-    setTimeout(() => { if (mode !== 'play') return; ui.classList.add('on'); sound.ding(); }, at * 1000);
+    setTimeout(() => { if (mode !== 'play' || !['idle', 'leave'].includes(talk.state)) return; ui.classList.add('on'); sound.ding(); }, at * 1000);
     setTimeout(() => ui.classList.remove('on'), (at + AFTER.dm.show) * 1000);
   }
 }
@@ -128,8 +128,9 @@ const sound = createSound(document.getElementById('bSound'));
 const ask = createAsk(choice => {
   if (choice === 'deal') return negotiate();
   sound.play(choice);                                  // yes = 한숨, no = 도장 쾅, timeout = 삐
-  if (choice !== 'yes') sound.play('stare', { delay: 0.3 });
   const moved = game.answer(card, choice);
+  if (game.ending) { finish(); return; }               // 게이지가 꽉 참: 그 사람 반응·한마디 없이 바로 둘러싸는 엔딩
+  if (choice !== 'yes') sound.play('stare', { delay: 0.3 });
   if (choice === 'yes') office.addPaper(card.type === 'big' ? 2 : 1); else office.addNote();   // 책상에 흔적이 남음
   const feel = game.feel(card, choice, moved);                               // 눈치가 얼마나 오르내리나에 따라 표정 세기·한마디가 달라짐
   const no = choice === 'no';
@@ -152,6 +153,7 @@ const ask = createAsk(choice => {
 // 협상: 통하면 일을 덜 받고 끝, 안 통하면 눈치가 바로 오르고 화난 얼굴로 더 세게 다시 물음 (버튼 둘, 짧은 제한시간)
 function negotiate() {
   const r = game.deal(card);
+  if (game.ending) { finish(); return; }
   hideAskIn = 0.35;
   const shown = game.react + REACT_HOLD;
   if (r.ok) {
@@ -188,14 +190,15 @@ function runStare(dt) {
   stare.t += dt;
   const S = STARE, cuts = [];
   for (let i = 0; i < S.shots; i++) cuts.push(S.first + i * S.each);
-  cuts.push(S.first + S.shots * S.each, S.first + S.shots * S.each + S.pan);
+  if (S.pan > 0) cuts.push(S.first + S.shots * S.each);   // 훑기 시작
+  cuts.push(S.first + S.shots * S.each + S.pan);          // 다시 그 사람 얼굴
   while (stare.step < cuts.length && stare.t >= cuts[stare.step]) {
     const i = stare.step++;
     if (i < S.shots) {
       const h = stare.shots[i].getWorldPosition(headAt), d = Math.hypot(h.x, h.z - 0.45);
       look.glance(h, THREE.MathUtils.radToDeg(2 * Math.atan(S.frame / 2 / d)), { roll: (i % 2 ? 1 : -1) * 0.07 });
     }
-    else if (i === S.shots) look.glance(S.panFrom, S.panFov, { to: S.panTo, dur: S.pan, roll: 0.05 });
+    else if (S.pan > 0 && i === S.shots) look.glance(S.panFrom, S.panFov, { to: S.panTo, dur: S.pan, roll: 0.05 });
     else {
       const c = talk.caller;
       if (c) look.cutTo(headAt.set(VISIT.spot.x, c.headY - 0.1, VISIT.spot.z), null, WHIP.fov * S.back);
@@ -205,8 +208,9 @@ function runStare(dt) {
     }
   }
 }
-talk.on('call', () => { sound.play('jolt'); sound.play('call', { delay: 0.08 }); });
+talk.on('call', () => { dmUi.classList.remove('on'); dmUi2.classList.remove('on'); sound.play('jolt'); sound.play('call', { delay: 0.08 }); });
 talk.on('face', () => {
+  dmUi.classList.remove('on'); dmUi2.classList.remove('on');   // 다음 사람 얼굴이 뜨면 알림은 바로 치움 (얼굴 가림 방지)
   callUi.classList.remove('on'); callUi.classList.add('gone');   // 부름 자막 → 말풍선으로 바뀜
   ask.show(card, game.limit);
 });

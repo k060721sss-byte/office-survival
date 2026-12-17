@@ -171,7 +171,7 @@ const daeri = {
   arms: { '-1': { x: -1.2, elbow: -2.45, y: 0.6, z: 0 }, '1': { z: 0.06 } },
   thumbArm: { side: 1, x: -1.3, elbow: -2.65, z: 0.1 },
   hold({ arms, skin }) {
-    const cup = new THREE.Group(); cup.position.set(0, -0.32, 0.01); arms[-1].el.add(cup);
+    const cup = new THREE.Group(); cup.name = 'cup'; cup.position.set(0, -0.32, 0.01); arms[-1].el.add(cup);
     cup.quaternion.copy(arms[-1].sh.quaternion).multiply(arms[-1].el.quaternion).invert();   // 팔을 꺾어도 컵은 똑바로
     const ceramic = M(0x56705f, 0.35);
     add(cyl(0.038, 0.034, 0.09), ceramic, 0, 0.03, 0.045, cup);

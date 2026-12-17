@@ -46,15 +46,15 @@ export const RULES = {
   phases: [
     { until: 60,  gap: [1.2, 1.6], limit: 2.5,   react: 1.5, types: ['half', 'big', 'scary'],                    // 출근하자마자 몰려듦 (보통 실력이면 절반은 여기서 끝)
       levels: { 1: 1, 2: 5, 3: 3 }, who: { 대표: 1, 팀장: 4, 대리: 3, 인턴: 3 } },
-    { until: 85,  gap: [3, 5],     limit: 2.5, react: 1.8, types: ['bonus', 'bonus', 'trap', 'half', 'drink'], // 숨 돌림 (커피·간식)
+    { until: 85,  gap: [3, 5],     limit: 2.5, react: 1.8, types: ['half', 'half', 'drink'], // 숨 돌림
       levels: { 1: 1 }, who: { 팀장: 3, 대리: 4, 인턴: 3 } },
-    { until: 150, gap: [2, 4],     limit: 2,   react: 1.8, types: ['half', 'big', 'scary', 'bonus', 'trap'],
+    { until: 150, gap: [2, 4],     limit: 2,   react: 1.8, types: ['half', 'big', 'scary'],
       levels: { 1: 3, 2: 5, 3: 2 }, who: { 대표: 1, 팀장: 4, 대리: 3, 인턴: 2 } },
     { until: 180, gap: [0.8, 1.5], limit: 1.8, react: 1.5, types: ['half', 'big', 'scary', 'scary', 'drink'],  // 점심 뒤 폭탄
       levels: { 1: 2, 2: 5, 3: 3 }, who: { 대표: 2, 팀장: 4, 대리: 2, 인턴: 2 } },
-    { until: 240, gap: [2, 3.5],   limit: 1.5, react: 1.7, types: ['half', 'big', 'scary', 'trap', 'bonus', 'drink'],
+    { until: 240, gap: [2, 3.5],   limit: 1.5, react: 1.7, types: ['half', 'big', 'scary', 'drink'],
       levels: { 1: 4, 2: 4, 3: 2 }, who: { 대표: 2, 팀장: 4, 대리: 2, 인턴: 2 } },
-    { until: 300, gap: [1, 1.6],   limit: 1,   react: 1.3, types: ['half', 'big', 'scary', 'trap', 'bonus', 'drink'],
+    { until: 300, gap: [1, 1.6],   limit: 1,   react: 1.3, types: ['half', 'big', 'scary', 'drink'],
       levels: { 1: 2, 2: 3, 3: 5 }, who: { 대표: 3, 팀장: 3, 대리: 2, 인턴: 2 } },
   ],
 };

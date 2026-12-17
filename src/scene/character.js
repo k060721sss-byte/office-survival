@@ -302,6 +302,13 @@ export function buildCharacter(scene, spec) {
       P.position.y = Math.abs(Math.cos(phase)) * 0.022 * amount + lift;
     },
     pose,
+    // 머그컵 든 팔을 내리고 컵을 치움 (게임오버 장면에서 얼굴을 가리지 않게). 컵이 없는 사람은 아무 일도 없음
+    lowerCup(on) {
+      const cup = P.getObjectByName('cup'); if (!cup) return;
+      const a = arms[-1], r = a.rest;
+      a.sh.rotation.set(on ? 0 : r.x, on ? 0 : r.y, on ? -0.07 : r.z); a.el.rotation.x = on ? 0 : r.elbow;
+      cup.visible = !on;
+    },
     // 반응 표정: 'yes' | 'no' | 'timeout' | null(평소 얼굴로 서서히)
     react(kind, power) { expr.set(kind, power); },
     pickNo(i) { expr.pick(i); },   // 개발 확인용: 다음 거절 조합 고정은 안 되고, 지금 반응을 i번 조합으로 바꿈
