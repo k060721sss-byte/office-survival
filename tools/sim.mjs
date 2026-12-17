@@ -38,6 +38,8 @@ const PLAYERS = {
   '정답만 고름 (늘 최선, 빠름)': { rt: [0.45, 0.8], miss: 0 },
   '꽤 잘함 (실수 10%)':        { rt: [0.5, 1.1], miss: 0.10 },
   '보통 실력 (가끔 틀림)':      { rt: [0.55, 1.3], miss: 0.25 },
+  '거절 위주 (무서운 부탁만 수락)': { rt: [0.5, 0.9], rule: c => c.type === 'scary' ? 'yes' : 'no' },
+  '거절 위주 (대표만 수락)':   { rt: [0.5, 0.9], rule: c => c.who === '대표' ? 'yes' : 'no' },
   '항상 수락':                  { rt: [0.5, 0.9], fixed: 'yes' },
   '항상 거절':                  { rt: [0.5, 0.9], fixed: 'no' },
 };
@@ -61,7 +63,7 @@ function play(p) {
     if (rt > limit) { step(limit); choice = 'timeout'; }
     else {
       step(rt);
-      choice = p.fixed || (Math.random() < p.miss ? randomPick(card) : wise(g, card));
+      choice = p.fixed || (p.rule ? p.rule(card) : Math.random() < p.miss ? randomPick(card) : wise(g, card));
     }
     if (g.ending) break;
     let moved = card;

@@ -99,7 +99,7 @@ export const AFTER = {
 };
 // 거절이 쌓이면 장면이 끝나도 계속 이쪽을 보고 있는 동료가 하나씩 늘어남
 export const GRUDGE = { every: 2, max: 4 };
-const stareLen = () => STARE.first + STARE.shots * STARE.each + STARE.pan + STARE.after;
+const stareLen = () => STARE.first + STARE.shots * STARE.each + STARE.after;
 const REACT_HOLD = 0.8; // 고른 뒤 표정을 더 보여주는 시간 (초). 이 동안은 근무 시계·게이지가 멈춰 난이도엔 영향 없음
 let hold = 0;
 const FIRST_TALK = 2.5; // 출근 후 첫 부탁까지 (초). 짧게: 시작하자마자 바로 말 걸림
@@ -193,14 +193,13 @@ function runStare(dt) {
   stare.t += dt;
   const S = STARE, cuts = [];
   for (let i = 0; i < S.shots; i++) cuts.push(S.first + i * S.each);
-  cuts.push(S.first + S.shots * S.each, S.first + S.shots * S.each + S.pan);
+  cuts.push(S.first + S.shots * S.each);   // 동료 얼굴 컷들 → 곧장 그 사람 얼굴로 (사무실 훑는 내 시점 컷은 뺌)
   while (stare.step < cuts.length && stare.t >= cuts[stare.step]) {
     const i = stare.step++;
     if (i < S.shots) {
       const h = stare.shots[i].getWorldPosition(headAt), d = Math.hypot(h.x, h.z - 0.45);
       look.glance(h, THREE.MathUtils.radToDeg(2 * Math.atan(S.frame / 2 / d)), { roll: (i % 2 ? 1 : -1) * 0.07 });
     }
-    else if (i === S.shots) look.glance(S.panFrom, S.panFov, { to: S.panTo, dur: S.pan, roll: 0.05 });
     else {
       const c = talk.caller;
       if (c) look.cutTo(headAt.set(VISIT.spot.x, c.headY - 0.1, VISIT.spot.z), null, WHIP.fov * S.back);
@@ -349,8 +348,8 @@ function tick(dt) {
   const tense = marked || talk.state === 'react';
   dread += ((tense ? 1 : 0) - dread) * Math.min(1, dt * (tense ? 3.5 : 5));
   office.lights.rim.intensity = base.rim + (1.3 + 0.2 * dread) * f;
-  office.lights.fill.intensity = base.fill * (1 - 0.6 * f) * (1 - 0.3 * dread);   // 내 쪽(앞)에서 오는 빛을 줄여 얼굴이 살짝 어둡게
-  office.lights.key.intensity = base.key * (1 - 0.4 * f) * (1 - 0.2 * dread);    // 머리 위 빛도 줄여 이마가 덜 번쩍이게 (역광)
+  office.lights.fill.intensity = base.fill * (1 - 0.6 * f) * (1 - 0.12 * dread);   // 내 쪽(앞)에서 오는 빛을 줄여 얼굴이 살짝 어둡게
+  office.lights.key.intensity = base.key * (1 - 0.4 * f) * (1 - 0.08 * dread);    // 머리 위 빛도 줄여 이마가 덜 번쩍이게 (역광)
   // 눈치 분위기: 눈치 40%부터 서서히 시작해 100%에 가까울수록 조명이 가라앉고 가장자리가 어둡고 차가워지며, 동료들이 힐끔거림
   const want = mode === 'play' ? Math.max(0, Math.min(1, (game.eye - 40) / 60)) : 0;
   unease += (want - unease) * Math.min(1, dt * 1.5);
@@ -360,10 +359,11 @@ function tick(dt) {
   mood += (Math.max(moodBase, unease) - mood) * Math.min(1, dt * 1.5);
   office.lights.key.color.copy(warm.key).lerp(cold, mood * MOOD.cold);
   office.lights.hemi.color.copy(warm.hemi).lerp(cold, mood * MOOD.cold);
-  office.lights.hemi.intensity = base.hemi * (1 - MOOD.dim.hemi * mood);
-  office.lights.fill.intensity *= 1 - MOOD.dim.fill * mood;
-  office.lights.key.intensity *= 1 - MOOD.dim.key * mood;
-  office.lights.rim.intensity *= 1 - MOOD.dim.rim * mood * (1 - f);   // 마주볼 때는 역광 유지
+  const m = mood * (1 - 0.85 * f);   // 마주볼 때는 얼굴이 어둡지 않게 바탕 분위기를 거의 걷음
+  office.lights.hemi.intensity = base.hemi * (1 - MOOD.dim.hemi * m);
+  office.lights.fill.intensity *= 1 - MOOD.dim.fill * m;
+  office.lights.key.intensity *= 1 - MOOD.dim.key * m;
+  office.lights.rim.intensity *= 1 - MOOD.dim.rim * m;   // 마주볼 때는 역광 유지
   // 형광등 한 박자 깜빡임: 아무도 말 걸지 않는 조용한 때만
   if (mode === 'play' && talk.state === 'idle' && !stare) {
     if ((flickIn -= dt) <= 0) { flickT = MOOD.flickLen; flickIn = MOOD.flicker[0] + Math.random() * (MOOD.flicker[1] - MOOD.flicker[0]); }
@@ -375,10 +375,10 @@ function tick(dt) {
   EYES.all += ((rf ? 1 : 0) - EYES.all) * Math.min(1, dt * (rf ? 6 : 1.5));
   if (EYES.snap > 0) { EYES.snap -= dt; EYES.all = 0; }
   const flick = rf && FLICKER.some(([a, b]) => refuseT >= a && refuseT < b) ? 1 - 0.75 * rf : 1;
-  office.lights.key.intensity *= flick * (1 - 0.35 * rf);
-  office.lights.fill.intensity *= flick * (1 - 0.35 * rf);
-  slam += (Math.max(look.slamming, rf * 0.6) - slam) * Math.min(1, dt * (look.slamming > slam ? 14 : 2.2));   // 큰 데미지·거절: 가장자리가 까맣게 조여 듦
-  renderer.toneMappingExposure = 1.05 - 0.1 * dread - MOOD.dim.exposure * mood - 0.12 * slam - 0.12 * rf;
+  office.lights.key.intensity *= flick * (1 - 0.18 * rf);
+  office.lights.fill.intensity *= flick * (1 - 0.18 * rf);
+  slam += (Math.max(look.slamming, rf * 0.35) - slam) * Math.min(1, dt * (look.slamming > slam ? 14 : 2.2));   // 큰 데미지·거절: 가장자리가 까맣게 조여 듦
+  renderer.toneMappingExposure = 1.05 - 0.04 * dread - MOOD.dim.exposure * m - 0.06 * slam - 0.05 * rf;
   const sl = slam.toFixed(2);
   if (sl !== lastSlam) { lastSlam = sl; fx.setProperty('--slam', sl); }
   const us = (mood * mood * (3 - 2 * mood)).toFixed(3);

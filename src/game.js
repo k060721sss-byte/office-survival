@@ -13,13 +13,15 @@ export const RULES = {
   length: 240,        // 게임 길이 (초). 웹게임은 4분: 심심한 구간을 줄이고 한 판이 가볍게
   start: 30,        // 출근할 때 업무량·눈치가 이미 차 있는 정도 (%)
   startHour: 9, endHour: 18,
-  relief: 6,          // 수락하면 눈치가 조금 내려감 (그 사람 눈치 배율을 곱함: 대표 부탁을 받아주면 더 많이)
+  relief: 7,          // 수락하면 눈치가 조금 내려감 (그 사람 눈치 배율을 곱함: 대표 부탁을 받아주면 더 많이)
   workDecay: 1.6,     // 업무량이 저절로 줄어드는 빠르기 (%/초)
   eyeDecay: 0.7,      // 눈치도 가만히 있으면 서서히 가라앉음 (%/초). 변화량이 큰 만큼 숨 돌릴 틈이 있어야 오르내림이 살아남
   // 엇갈림: 지금 상태에 따라 같은 선택도 값이 달라진다 (게이지가 한쪽만 치솟다 끝나지 않고 아슬아슬하게 오가게)
   //   busy  = 업무량이 높을수록 거절해도 눈치가 덜 오름 ("바쁜 거 다 아니까"). 업무 100%면 눈치 상승 × (1 - busy)
   //   soothe = 눈치가 높을수록 수락하면 눈치가 더 많이 풀림 ("그래도 해 주네"). 눈치 100%면 relief + soothe
   busy: 0.3, soothe: 8,
+  // 앙금: 거절이 쌓이면 사무실이 기억한다. 거절할 때마다 앙금이 1 쌓이고(시간이 지나면 풀림), 앙금 1당 거절 때 눈치 상승이 grudge.per 만큼 커짐 (거절만 계속하는 길을 막음)
+  grudge: { per: 0.06, decay: 0.1, max: 5 },
   // 협상 (가운데 버튼): 통할 확률은 사람마다 (cards.json people 의 deal). 통하면 일을 덜 받고 눈치는 조금만,
   // 안 통하면 눈치가 바로 오르고 그 사람이 화난 얼굴로 더 세게 다시 묻는다 (짧은 제한시간, 버튼 둘뿐)
   deal: {
@@ -101,7 +103,7 @@ function pickComments(log, ending, rate) {
 }
 
 export function createGame() {
-  const s = { t: 0, work: RULES.start, eye: RULES.start, asked: 0, refused: 0, idle: 0, topics: {}, log: [], fail: null, lull: false };   // idle = 연속 무응답 횟수
+  const s = { t: 0, work: RULES.start, eye: RULES.start, asked: 0, refused: 0, idle: 0, topics: {}, log: [], fail: null, lull: false, grudge: 0 };   // idle = 연속 무응답 횟수
   const recent = [];        // 최근에 나온 카드 id (같은 부탁이 연달아 안 나오게)
   const lastWho = [];       // 최근에 말 건 사람 (한 사람이 세 번 연달아 오지 않게)
   let opened = 0;           // 오프닝 각본에서 몇 번째까지 썼나
@@ -138,6 +140,7 @@ export function createGame() {
 
     update(dt) {
       s.t = Math.min(RULES.length, s.t + dt);
+      s.grudge = Math.max(0, s.grudge - RULES.grudge.decay * dt);
       s.work = clamp(s.work - RULES.workDecay * dt);
       s.eye = clamp(s.eye - RULES.eyeDecay * dt);
     },
@@ -220,6 +223,7 @@ export function createGame() {
       let work = (fx.work || 0) * (w.work ?? 1), eye = (fx.eye || 0) * (w.eye ?? 1);
       if (choice === 'no' && eye > 0) eye *= 1 - RULES.busy * s.work / 100;
       if (choice === 'no' && card.pressed) eye *= RULES.deal.no;
+      if (choice === 'no' && eye > 0) eye *= 1 + RULES.grudge.per * s.grudge;
       if (choice === 'yes' && card.type !== 'trap') eye -= (RULES.relief + RULES.soothe * s.eye / 100) * (w.eye ?? 1);
       return { work, eye };
     },
@@ -247,11 +251,12 @@ export function createGame() {
     // 협상 시도: 통할 확률 = 그 사람의 deal. 반환 { ok, fx, line, press }
     //   ok    = 통함 → fx 만큼 반영하고 끝 (line = 그 사람 한마디)
     //   !ok   = 안 통함 → 눈치가 바로 오르고, line = 화난 한마디, press = 다시 물을 카드 (버튼 둘뿐, pressed)
-    failEye(card) { return RULES.deal.fail * (card.person?.weight?.eye ?? 1); },
+    failEye(card) { return RULES.deal.fail * (card.person?.weight?.eye ?? 1) * (1 + RULES.grudge.per * s.grudge); },
     deal(card) {
       const chance = card.person?.deal ?? 0.5;
       const ok = Math.random() < chance;
       const fx = ok ? this.effect(card, 'deal') : { work: 0, eye: this.failEye(card) };
+      if (!ok) s.grudge = Math.min(RULES.grudge.max, s.grudge + 1);
       s.work = clamp(s.work + fx.work);
       s.eye = clamp(s.eye + fx.eye);
       s.asked++; s.idle = 0;
@@ -270,7 +275,7 @@ export function createGame() {
       const fx = this.effect(card, choice);
       s.work = clamp(s.work + fx.work);
       s.eye = clamp(s.eye + fx.eye);
-      if (choice === 'no') s.refused++;
+      if (choice === 'no') { s.refused++; s.grudge = Math.min(RULES.grudge.max, s.grudge + 1); }
       s.idle = choice === 'timeout' ? s.idle + 1 : 0;
       if (card.pressed && s.log.length) s.log[s.log.length - 1].choice = choice;   // 협상 뒤 다시 물은 것: 같은 부탁 한 번으로 셈
       else { s.asked++; s.log.push({ id: card.id, type: card.type, level: card.level, text: card.text, who: card.who, choice, hour: this.hour }); }
