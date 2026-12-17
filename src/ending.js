@@ -7,7 +7,7 @@ import { DOOR } from './scene/floor.js';
 import { formatTime } from './ui.js';
 
 export const ENDING = {
-  hold: { marked: 3.2, burnout: 3.9, success: 6.6 },   // 장면을 보여준 뒤 결과 카드가 뜨기까지 (초)
+  hold: { marked: 3.2, burnout: 5.2, success: 6.6 },   // 장면을 보여준 뒤 결과 카드가 뜨기까지 (초)
   // 둘러싸는 얼굴 배치 (두 게임오버 공통, 반원: 양끝 둘은 위, 가운데 둘은 아래).
   // [가로, 세로] = 화면 가운데가 0, 가장자리가 ±1
   faces: { 인턴: [-0.62, 0.3], 팀장: [-0.22, -0.13], 대표: [0.23, -0.15], 대리: [0.63, 0.28] },
