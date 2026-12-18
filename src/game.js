@@ -65,7 +65,7 @@ export const RULES = {
   ],
 };
 
-const clamp = v => Math.max(0, Math.min(100, v));
+const clamp = v => Math.max(0, v);   // 100은 넘어갈 수 있음: 끝나는 순간 105% 처럼 넘친 만큼 그대로 보여 줌
 const pickOne = list => list[Math.random() * list.length | 0];
 
 // 오늘 한 행동 → 칭호 키 (cards.json results.titles). 위에서부터 먼저 맞는 것
@@ -281,7 +281,7 @@ export function createGame() {
       const no = s.log.filter(l => l.choice === 'no');
       const pick = no.reduce((a, l) => (!a || (l.level || 1) >= (a.level || 1) ? l : a), null);
       return {
-        ending, ...endings[ending], rate, hour: this.hour, t: s.t, margin: 200 - s.work - s.eye, asked: s.asked,
+        ending, ...endings[ending], rate, hour: this.hour, t: s.t, margin: 200 - Math.min(100, s.work) - Math.min(100, s.eye), asked: s.asked,
         type: titles[pickTitle(s.log, ending, rate)],
         accepted: s.log.filter(l => l.choice === 'yes').length, refused: s.refused,
         comments: pickComments(s.log, ending, rate),

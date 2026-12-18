@@ -95,7 +95,7 @@ body {
 .gauge b i { border-radius: 6px; }
 .gauge { grid-template-columns: max-content 1fr max-content; }
 .gauge span { font-size: calc(12px + var(--d, 0) * 4px); white-space: nowrap; min-width: 3.2em; }
-.gauge em { min-width: 2.9em; }
+.gauge em { min-width: 2.9em; margin-left: calc(var(--d, 0) * 16px); }   /* 커진 숫자(105% 등)가 바 끝을 가리지 않게 */
 .gauge em { font-size: calc(12px + var(--d, 0) * 7px); }
 .gauge + .gauge { margin-top: calc(6px + var(--d, 0) * 4px); }
 .gauge.hit b { animation: gHit .45s ease-out; }

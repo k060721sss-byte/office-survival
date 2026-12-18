@@ -45,7 +45,7 @@ export function createHud() {
     r.v = value;
     const p = Math.round(value);
     if (p !== r.shown) { r.num.textContent = `${p}%`; r.shown = p; }
-    r.bar.style.transform = `scaleX(${(value / 100).toFixed(4)})`;
+    r.bar.style.transform = `scaleX(${Math.min(1, value / 100).toFixed(4)})`;
     const d = Math.max(0, Math.min(1, (value - HUD_FX.from) / (100 - HUD_FX.from)));   // 위급도 0~1
     const speed = HUD_FX.pulse[0] + (HUD_FX.pulse[1] - HUD_FX.pulse[0]) * d;
     const beat = d > 0 ? Math.pow(Math.abs(Math.sin(now / 1000 * Math.PI * speed / 2)), 6) : 0;  // 쿵·쿵 하는 맥박
