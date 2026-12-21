@@ -2,6 +2,8 @@
 // 브라우저는 누르기 전에는 소리를 못 내므로, '출근하기'에서 unlock()을 부른다.
 // 정답·오답 소리는 없다 (HANDOFF 2-4): 고른 버튼에 따른 소리와 상대의 긴장음뿐.
 
+import { tr } from './lang.js';
+
 export const SOUND = {
   master: 0.8,
   // 소리별 크기 (파일은 모두 같은 최대 크기로 만들어져 있어 여기서 맞춤)
@@ -26,7 +28,7 @@ export function createSound(button) {
 
   const paint = () => {
     button.textContent = muted ? '🔇' : '🔊';
-    button.setAttribute('aria-label', muted ? '소리 켜기' : '소리 끄기');
+    button.setAttribute('aria-label', tr(muted ? '소리 켜기' : '소리 끄기'));
     if (master) master.gain.value = muted ? 0 : SOUND.master;
   };
   button.addEventListener('click', () => {

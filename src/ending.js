@@ -5,6 +5,7 @@
 import * as THREE from 'three';
 import { DOOR } from './scene/floor.js';
 import { formatTime } from './ui.js';
+import { tr, trf, LANG } from './lang.js';
 
 export const ENDING = {
   hold: { marked: 3.2, burnout: 5.2, success: 6.6 },   // 장면을 보여준 뒤 결과 카드가 뜨기까지 (초)
@@ -22,8 +23,8 @@ export const ENDING = {
     look: [0.0, 1.7, 1.15], fov: 50,    // 올려다보는 자리·줌 (가로 화면 기준. 좁은 화면은 자동으로 넓힘)
     dist: 0.9, lean: 1.05,              // 얼굴까지 거리(m), 허리 숙이는 각(rad)
     tilt: 0.1,                          // 천천히 기울어지는 화면 (rad)
-    who: '김 팀장',
-    lines: ['지금 자요?', '이거 다 언제 끝낼 거예요?', '일어나요. 아직 안 끝났어요.', '벌써 지쳤어요? 아직 한참 남았는데', '내가 이럴 줄 알았지…'],
+    who: tr('김 팀장'),
+    lines: ['지금 자요?', '이거 다 언제 끝낼 거예요?', '일어나요. 아직 안 끝났어요.', '벌써 지쳤어요? 아직 한참 남았는데', '내가 이럴 줄 알았지…'].map(tr),
   },
   // 퇴근
   exit: {
@@ -31,7 +32,7 @@ export const ENDING = {
     walk: 5.2,        // 문밖까지 걷는 시간 (초)
     eye: 1.58,        // 선 눈높이
     call: 3.9,        // 장면 시작 뒤 뒤에서 부르는 때 (초)
-    callWho: '김 팀장', callLine: '저기, 잠깐만~',
+    callWho: tr('김 팀장'), callLine: tr('저기, 잠깐만~'),
     fade: [5.0, 6.5], // 햇빛이 화면을 채우기 시작·끝 (초)
   },
 };
@@ -124,9 +125,9 @@ export function createEnding({ look, cam, canvas, cast, portraits, onCard }) {
     $('rType').textContent = res.type.name;
     $('rTypeLine').textContent = res.type.line;
     $('rRate').textContent = `${res.rate}%`;
-    $('rAccepted').textContent = `${res.accepted}건`;
-    $('rNo').textContent = `${res.refused}건`;
-    $('rRefused').textContent = res.refusedLine ? `거절한 말 → ${res.refusedLine}` : '오늘 거절한 요청은 없습니다.';
+    $('rAccepted').textContent = trf('{n}건', { n: res.accepted });
+    $('rNo').textContent = trf('{n}건', { n: res.refused });
+    $('rRefused').textContent = res.refusedLine ? trf('거절한 말 → {t}', { t: res.refusedLine }) : tr('오늘 거절한 요청은 없습니다.');
     $('rComments').replaceChildren(...res.comments.map(commentItem));
     bShare.textContent = shareLabel;
     $('rCheer').hidden = kind !== 'success';
@@ -160,7 +161,7 @@ export function createEnding({ look, cam, canvas, cast, portraits, onCard }) {
   /* 저장·공유용 그림 (1080×1350): 위 = 엔딩 장면, 가운데 = 칭호, 아래 = 동료들의 한 줄 평 */
   async function makeImage() {
     // 한글 글꼴은 글자 묶음별로 나눠 받으므로, 그림에 쓸 글자를 모두 알려 줘야 중간에 다른 글꼴이 섞이지 않음
-    const used = [res.title, res.type.name, res.type.line, ...res.comments.map(m => m.name + m.text), '동료들의 한 줄 평 하겠습니다 · 5분만 게임 거절률 오전 오후'].join('');
+    const used = [res.title, res.type.name, res.type.line, ...res.comments.map(m => m.name + m.text), '동료들의 한 줄 평 하겠습니다 · 5분만 게임 거절률 오전 오후 ' + tr('동료들의 한 줄 평') + tr('하겠습니다 · 5분만 게임') + tr('거절률')].join('');
     await Promise.all([document.fonts.load('80px "Do Hyeon"', used), document.fonts.load('700 30px "Noto Sans KR"', used)]).catch(() => {});
     const c = document.createElement('canvas'); c.width = 1080; c.height = 1350;
     const g = c.getContext('2d');
@@ -178,11 +179,11 @@ export function createEnding({ look, cam, canvas, cast, portraits, onCard }) {
       while (size > 18 && g.measureText(text).width > max) set(size -= 2);
       g.fillStyle = color; g.fillText(text, x, y);
     };
-    write(`${formatTime(res.hour)} ${res.title} · 거절률 ${res.rate}%`, 70, 465, 32, '#6b665e', 'Noto Sans KR');
+    write(trf('{time} {title} · 거절률 {r}%', { time: formatTime(res.hour), title: res.title, r: res.rate }), 70, 465, 32, '#6b665e', 'Noto Sans KR');
     write(res.type.name, 70, 570, 100, '#1d1d1f');
     write(res.type.line, 70, 635, 36, '#4a4640', 'Noto Sans KR');
     g.fillStyle = '#fff'; g.fillRect(40, 675, 1000, 590);
-    write('동료들의 한 줄 평', 70, 730, 38, '#1d1d1f');
+    write(tr('동료들의 한 줄 평'), 70, 730, 38, '#1d1d1f');
     g.fillStyle = '#1d1d1f'; g.fillRect(70, 750, 940, 3);
     res.comments.forEach((m, i) => {
       const y = 770 + i * 122;
@@ -192,11 +193,11 @@ export function createEnding({ look, cam, canvas, cast, portraits, onCard }) {
       write(`${i ? '' : 'BEST · '}${m.name}  👍 ${m.likes}`, 190, y + 44, 26, '#6b665e', 'Noto Sans KR');
       write(m.text, 190, y + 88, 32, '#1d1d1f', 'Noto Sans KR');
     });
-    write('하겠습니다 · 5분만 게임', 70, 1318, 32, '#8a857c');
+    write(tr('하겠습니다 · 5분만 게임'), 70, 1318, 32, '#8a857c');
     return new Promise(done => c.toBlob(done, 'image/png'));
   }
 
-  const FILE = '하겠습니다-결과.png';
+  const FILE = tr('하겠습니다-결과.png');
   $('bSave').addEventListener('click', () => {
     if (!image) return;
     const a = document.createElement('a');
@@ -204,15 +205,15 @@ export function createEnding({ look, cam, canvas, cast, portraits, onCard }) {
     setTimeout(() => URL.revokeObjectURL(a.href), 1000);
   });
   bShare.addEventListener('click', async () => {
-    const text = `[하겠습니다] ${formatTime(res.hour)} ${res.title} · 나는 “${res.type.name}” (거절률 ${res.rate}%)`;
+    const text = trf('[하겠습니다] {time} {title} · 나는 “{type}” (거절률 {r}%)', { time: formatTime(res.hour), title: res.title, type: res.type.name, r: res.rate });
     const url = location.origin + location.pathname;
     try {
       const file = image && new File([image], FILE, { type: 'image/png' });
       if (file && navigator.canShare?.({ files: [file] })) await navigator.share({ files: [file], text: `${text}\n${url}` });
       else if (navigator.share) await navigator.share({ text, url });
-      else { await navigator.clipboard.writeText(`${text}\n${url}`); bShare.textContent = '복사했어요'; }
+      else { await navigator.clipboard.writeText(`${text}\n${url}`); bShare.textContent = tr('복사했어요'); }
     } catch (e) {
-      if (e.name !== 'AbortError') bShare.textContent = '공유할 수 없어요';
+      if (e.name !== 'AbortError') bShare.textContent = tr('공유할 수 없어요');
     }
   });
 

@@ -7,7 +7,9 @@
 //   - 회사엔 정답이 없다: 어느 쪽을 골라도 한쪽 게이지가 오른다. 카드마다 무게(half/big/scary)와 단계(level 1~3)만 다르다
 //   - 업무량 100% = 번아웃, 눈치 100% = 찍힘, 18:00까지 버티면 퇴근 성공
 // 엔딩·칭호·동료 한 줄 평 문구는 cards.json 의 results.
-import DATA from './cards.json';
+import { DATA } from './data.js';
+import { tr } from './lang.js';
+export { DATA };
 
 export const RULES = {
   length: 300,        // 게임 길이 (초)
@@ -170,7 +172,7 @@ export function createGame() {
       const type = DATA.types[card.type] || DATA.types.half;
       const fx = Array.isArray(type.fx) ? type.fx[Math.min(type.fx.length, lv(card)) - 1] : type.fx;
       const person = DATA.people[who];
-      const calls = DATA.calls[who] || ['저기요~'];
+      const calls = DATA.calls[who] || [tr('저기요~')];
       return {
         id: card.id, type: card.type, level: lv(card), text: says(card), who, person, reactYes: card.reactYes, reactNo: card.reactNo,
         call: card.call || calls[Math.random() * calls.length | 0],
@@ -247,7 +249,7 @@ export function createGame() {
       const D = DATA.deal || {}, lines = k => D[k]?.[card.who] || D[k]?.팀장 || [''];
       if (ok) return { ok, fx, line: pickOne(lines('ok')) };
       return { ok, fx, line: pickOne(lines('angry')),
-        press: { ...card, text: pickOne(lines('press')), deal: null, pressed: true, no: D.buttons?.no || '그래도 안 됩니다', yes: D.buttons?.yes || '…하겠습니다' } };
+        press: { ...card, text: pickOne(lines('press')), deal: null, pressed: true, no: D.buttons?.no || tr('그래도 안 됩니다'), yes: D.buttons?.yes || tr('…하겠습니다') } };
     },
 
     // 처음 미선택: 벌점을 반영하고, line = 화난 한마디, press = 다시 물을 카드

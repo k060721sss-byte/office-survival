@@ -14,6 +14,7 @@
 //   z=6.5    ──────────── 뒷벽 ─────────────[출입문 x=2.15]──────────────
 //   걷는 사람은 모두 출입문 밖(z=7.2)에서 나타나 일을 보고 출입문으로 나간다 → 화면 안에서 갑자기 사라지지 않음
 import * as THREE from 'three';
+import { tr } from '../lang.js';
 import { M, box, cyl, sph, add, seeded, canvasTex } from './helpers.js';
 import { seatedPerson, walkingPerson } from './people.js';
 import { buildPantry, SLOT } from './pantry.js';
@@ -72,9 +73,9 @@ function whiteboardTex() {
   return canvasTex(512, 256, (g, w, h) => {
     g.fillStyle = '#f1f1ee'; g.fillRect(0, 0, w, h);
     g.strokeStyle = '#2a4fae'; g.lineWidth = 4; g.lineCap = 'round';
-    g.font = 'bold 30px "Noto Sans KR", sans-serif'; g.fillStyle = '#2a4fae'; g.fillText('12월 마감 일정', 24, 46);
+    g.font = 'bold 30px "Noto Sans KR", sans-serif'; g.fillStyle = '#2a4fae'; g.fillText(tr('12월 마감 일정'), 24, 46);
     g.font = '22px "Noto Sans KR", sans-serif'; g.fillStyle = '#333';
-    ['· 연말 프로모션 → 12/15', '· 4분기 보고 → 대표님', '· 협력사 정산 ASAP!!'].forEach((s, i) => g.fillText(s, 30, 92 + i * 38));
+    ['· 연말 프로모션 → 12/15', '· 4분기 보고 → 대표님', '· 협력사 정산 ASAP!!'].map(tr).forEach((s, i) => g.fillText(s, 30, 92 + i * 38));
     g.strokeStyle = '#c0392b'; g.beginPath(); g.ellipse(410, 150, 70, 40, -0.1, 0, 7); g.stroke();
     g.fillStyle = '#c0392b'; g.fillText('D-7', 388, 158);
   });

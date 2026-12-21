@@ -4,12 +4,15 @@
 //         협상 버튼은 카드에 deal 문구가 있을 때만 (협상이 안 통해 다시 물을 땐 버튼 둘뿐)
 // 정답·오답 표시는 절대 없음 (HANDOFF 2-4): 고른 뒤 바뀌는 건 게이지뿐.
 
+import { LANG } from './lang.js';
+
 const $ = id => document.getElementById(id);
 
 // 9.0~18.0 → "오전 9:00"
 export function formatTime(hour) {
   const h = Math.floor(hour), m = Math.floor((hour % 1) * 60);
-  return `${h < 12 ? '오전' : '오후'} ${h > 12 ? h - 12 : h}:${String(m).padStart(2, '0')}`;
+  const mm = String(m).padStart(2, '0'), h12 = h > 12 ? h - 12 : h;
+  return LANG === 'en' ? `${h12}:${mm} ${h < 12 ? 'AM' : 'PM'}` : `${h < 12 ? '오전' : '오후'} ${h12}:${mm}`;
 }
 
 // 게이지 연출: 값이 확 바뀌면 바가 번쩍·튀고 옆에 +N% 가 떠오름. 위급할수록(50%부터) 바가 빛나고 맥박이 빨라지며,

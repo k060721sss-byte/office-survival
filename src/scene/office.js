@@ -1,9 +1,10 @@
 // 내 자리: 책상, 타자 치는 모니터, 내 팔, 주 조명 (시안 그대로). 방·다른 자리는 floor.js
 import * as THREE from 'three';
+import { tr } from '../lang.js';
 import { M, box, cyl, sph, add } from './helpers.js';
 import { buildPapers } from './papers.js';
 
-const DOC_TEXT = '- 프로모션 시안은 다음 주까지 정리해서 공유드리겠습니다';
+const DOC_TEXT = tr('- 프로모션 시안은 다음 주까지 정리해서 공유드리겠습니다');
 
 export function buildOffice(scene) {
   const A = (geo, mat, x, y, z) => add(geo, mat, x, y, z, scene);
@@ -24,10 +25,10 @@ export function buildOffice(scene) {
   function paintScreen() {
     g.fillStyle = '#f4f6f9'; g.fillRect(0, 0, 1024, 576);
     g.fillStyle = '#e3e7ee'; g.fillRect(0, 0, 1024, 44);
-    g.fillStyle = '#4a4e58'; g.font = '22px "Noto Sans KR", sans-serif'; g.fillText('회의록_최종_진짜최종.docx — 편집 중', 24, 30);
-    g.fillStyle = '#1f2430'; g.font = 'bold 36px "Noto Sans KR", sans-serif'; g.fillText('12월 2주차 주간 회의록', 60, 120);
+    g.fillStyle = '#4a4e58'; g.font = '22px "Noto Sans KR", sans-serif'; g.fillText(tr('회의록_최종_진짜최종.docx — 편집 중'), 24, 30);
+    g.fillStyle = '#1f2430'; g.font = 'bold 36px "Noto Sans KR", sans-serif'; g.fillText(tr('12월 2주차 주간 회의록'), 60, 120);
     g.font = '24px "Noto Sans KR", sans-serif'; g.fillStyle = '#2e323c';
-    ['1. 4분기 마케팅 성과 공유', '2. 연말 프로모션 일정 확정', '3. 협력사 미팅 일정 조율', '결정 사항'].forEach((t, i) => g.fillText(t, 60, 190 + i * 46));
+    ['1. 4분기 마케팅 성과 공유', '2. 연말 프로모션 일정 확정', '3. 협력사 미팅 일정 조율', '결정 사항'].map(tr).forEach((t, i) => g.fillText(t, 60, 190 + i * 46));
     const s = DOC_TEXT.slice(0, typed); g.fillText(s, 60, 374);
     const w = g.measureText(s).width;
     if (Math.floor(performance.now() / 500) % 2 === 0) g.fillRect(62 + w, 350, 3, 30);

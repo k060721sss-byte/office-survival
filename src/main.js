@@ -5,14 +5,17 @@ import { buildFloor, DOOR } from './scene/floor.js';
 import { createLook, WHIP } from './look.js';
 import { createTalk } from './talk.js';
 import { optimizeScene } from './scene/optimize.js';
-import { createGame, RULES } from './game.js';
-import DATA from './cards.json';
+import { createGame, RULES, DATA } from './game.js';
+import { LANG, tr, applyStaticLang } from './lang.js';
 import { createHud, createAsk } from './ui.js';
 import { createEnding, ENDING } from './ending.js';
 import { createRank } from './rank.js';
 import { EYES, SNEAK } from './scene/people.js';
 import { createSound } from './sound.js';
 import { makePortraits } from './scene/portraits.js';
+
+applyStaticLang();   // index.html의 고정 글자를 현재 언어로 (아래에서 글자를 읽어 가는 코드보다 먼저)
+if (LANG === 'en') document.querySelector('#title h1 span').textContent = 'Will Do';
 
 /* renderer: 시안과 같은 톤 (r128, sRGB 출력, ACES 톤매핑) */
 const canvas = document.getElementById('c');
@@ -63,7 +66,7 @@ addEventListener('resize', resize); resize();
 
 /* 안내 문구: 한 번 크게 둘러보면 사라짐 */
 const hint = document.getElementById('hint');
-if (matchMedia('(pointer: coarse)').matches) hint.textContent = '화면을 좌우로 드래그해 둘러보기';
+if (matchMedia('(pointer: coarse)').matches) hint.textContent = tr('화면을 좌우로 드래그해 둘러보기');
 let hintDone = false;
 const hideHint = () => { hintDone = true; hint.classList.add('gone'); };
 
