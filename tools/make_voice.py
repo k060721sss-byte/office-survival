@@ -11,14 +11,14 @@ KEY = os.environ.get('GOOGLE_TTS_KEY', '')
 # 사람별 목소리: 게임이 빠르니 빠르게 뽑음 (rate), pitch = 반음. 일부러 티 나는 Standard 음성.
 VOICES = {
     'ko': {
-        '대표': dict(name='ko-KR-Standard-D', pitch=-9, rate=1.05),
-        '팀장': dict(name='ko-KR-Standard-C', pitch=-3, rate=1.3),
+        '대표': dict(name='ko-KR-Standard-D', pitch=-9, rate=1.25),
+        '팀장': dict(name='ko-KR-Standard-C', pitch=-3, rate=1.4),
         '대리': dict(name='ko-KR-Standard-A', pitch=1, rate=1.4),
         '인턴': dict(name='ko-KR-Standard-C', pitch=6, rate=1.55),
     },
     'en': {
-        '대표': dict(name='en-US-Standard-B', pitch=-9, rate=1.0),
-        '팀장': dict(name='en-US-Standard-J', pitch=-3, rate=1.25),
+        '대표': dict(name='en-US-Standard-B', pitch=-9, rate=1.3),
+        '팀장': dict(name='en-US-Standard-J', pitch=-3, rate=1.4),
         '대리': dict(name='en-US-Standard-H', pitch=1, rate=1.3),
         '인턴': dict(name='en-US-Standard-I', pitch=6, rate=1.4),
     },
