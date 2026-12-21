@@ -3,7 +3,7 @@
   - 키는 환경변수로만 받는다 (저장소에 넣지 말 것). 이미 만든 파일은 건너뜀. 읽을 대사 목록은 lines() 참고.
   - 파일 이름의 해시는 src/voice.js 의 hashLine 과 같은 계산 (사람 키 + 대사)
 """
-import base64, json, os, sys, urllib.request, pathlib
+import base64, json, os, re, sys, urllib.request, pathlib
 
 ROOT = pathlib.Path(__file__).resolve().parent.parent
 KEY = os.environ.get('GOOGLE_TTS_KEY', '')
@@ -39,7 +39,7 @@ def lines(lang):
     d = json.load(open(ROOT / 'src' / ('cards.json' if lang == 'ko' else 'cards.en.json'), encoding='utf-8'))
     out = {}
     def add(who, t):
-        if isinstance(t, str) and t.strip(): out.setdefault((who, t), 1)
+        if isinstance(t, str) and re.search(r'\w', t): out.setdefault((who, t), 1)
     for who, l in d['calls'].items():
         for t in l: add(who, t)
     for who, kinds in d['reacts'].items():

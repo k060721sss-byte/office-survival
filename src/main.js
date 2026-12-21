@@ -223,10 +223,13 @@ function runStare(dt) {
   }
 }
 talk.on('call', () => { dmUi.classList.remove('on'); dmUi2.classList.remove('on'); sound.play('jolt'); sound.play('call', { delay: 0.08 }); });
+const keyOfName = name => Object.keys(DATA.people).find(k => DATA.people[k].name === name);
+talk.on('say', (name, line) => sound.speak(keyOfName(name), line));   // 자막 = 음성
 talk.on('face', () => {
   dmUi.classList.remove('on'); dmUi2.classList.remove('on');   // 다음 사람 얼굴이 뜨면 알림은 바로 치움 (얼굴 가림 방지)
   callUi.classList.remove('on'); callUi.classList.add('gone');   // 부름 자막 → 말풍선으로 바뀜
   ask.show(card, shootLimit ?? game.limit);
+  sound.speak(card.who, card.text);   // 부탁 말풍선도 읽음
 });
 talk.on('leave', () => {
   nextTalk = game.nextGap();
