@@ -224,7 +224,7 @@
   },
   "buttons": {
    "no": "I won't",
-   "yes": "Will do!"
+   "yes": "I'll do it!"
   }
  },
  "deal": {
@@ -280,7 +280,7 @@
   },
   "buttons": {
    "no": "Still no",
-   "yes": "…Will do"
+   "yes": "…I'll do it"
   }
  },
  "gossip": {
@@ -397,7 +397,7 @@
     "line": "More committed to happy hour than the job."
    },
    "autoyes": {
-    "name": "Will-Do Vending Machine",
+    "name": "I'll-Do-It Vending Machine",
     "line": "Their soul clocked out at 3 PM."
    },
    "allround": {
@@ -529,7 +529,7 @@
     "burnout": [
      "omg you hustled so hard you turned into a hustle corpse",
      "I told you to take it easy lol your body is your asset, seriously",
-     "kept saying 'will do' until the person shut down… let's practice 'won't do' together",
+     "kept saying 'I'll do it' until the person shut down… let's practice 'I won't' together",
      "forget hustle culture just survive please",
      "someone at 1% battery downloading an update",
      "this isn't a willpower problem… it's a system problem"
@@ -537,7 +537,7 @@
     "yes": [
      "thanks to you I left on time lol overwhelmingly grateful",
      "this person says yes to everything (saving that tip)",
-     "lol certified will-do master, respect",
+     "lol certified I'll-do-it master, respect",
      "this person doesn't know how to say no lol see you for more requests tomorrow~"
     ],
     "no": [
@@ -554,33 +554,33 @@
    },
    "인턴": {
     "marked": [
-     "Senpai… I don't think I can acknowledge you anymore sorry",
+     "I… can't act like I know you anymore. Sorry.",
      "OMG when's your resignation vlog coming out",
-     "This is Instagram Reels material, but I'll restrain myself…",
+     "This is Reels material, but I'll restrain myself…",
      "I got pulled into the meeting just for sitting next to you…"
     ],
     "burnout": [
-     "Senpai… but you'll still review my stuff before you go, right?",
+     "…but you'll still review my stuff before you go, right?",
      "This is… full-time…? (considering rejecting conversion)",
-     "Bottom line is I'm following you soon, Senpai…",
+     "Bottom line: I'm following you out the door soon…",
      "I was going to cry today anyway, but you cried first"
     ],
     "yes": [
-     "Senpai is a god… the god of servitude…",
+     "You're a god… the god of servitude…",
      "Whoa you take everything omg I'll bring 12 more tomorrow!!",
-     "Senpai's 'will do'… heard it a hundred times since my first day",
-     "I want to become a will-do master like Senpai too!! (not really)"
+     "'I'll do it'… I've heard you say it a hundred times since day one",
+     "I want to become a I'll-do-it master like you!! (not really)"
     ],
     "no": [
-     "Senpai's block-click was terrifying… I'm stealing it",
+     "That block was terrifying… I'm stealing it",
      "I tried to talk and got cut… (still hurts)",
      "I won't… maybe someday I'll say it too (practicing)",
-     "Can I post Senpai's 'no' as a video? It'll go viral"
+     "Can I post your 'no' as a video? It'll go viral"
     ],
     "mid": [
-     "Please teach a workplace survival course, Senpai",
+     "Please teach a workplace survival course",
      "Oh… is this seniority…? Noted",
-     "You know the middle is the hardest, Senpai? I didn't…"
+     "You know the middle is the hardest? I didn't…"
     ]
    }
   }
@@ -588,7 +588,7 @@
  "types": {
   "half": {
    "no": "I won't",
-   "yes": "Will do",
+   "yes": "I'll do it",
    "deal": "Can I do it tomorrow?",
    "fx": [
     {
@@ -619,7 +619,7 @@
   },
   "big": {
    "no": "I won't",
-   "yes": "Will do",
+   "yes": "I'll do it",
    "deal": "I'll do half",
    "fx": [
     {
@@ -650,7 +650,7 @@
   },
   "scary": {
    "no": "I won't",
-   "yes": "Will do",
+   "yes": "I'll do it",
    "deal": "I'll get it to you by tomorrow morning",
    "fx": [
     {
@@ -740,7 +740,7 @@
    "type": "half",
    "text": "Can you clean up this Excel sheet?",
    "대리": "Can you help me clean up this spreadsheet?",
-   "인턴": "Senpai, could you help with this Excel sheet…?",
+   "인턴": "Hey, could you help me with this Excel sheet…?",
    "no": "Honestly, AI would be faster than me",
    "yes": "Sure, I'll tidy it up and share"
   },
@@ -888,7 +888,7 @@
    "type": "scary",
    "text": "The server's down. Check it!",
    "대리": "The server blew up! Check it!",
-   "인턴": "Senpai, I pressed something and the server…!",
+   "인턴": "Hey, I pressed something and the server…!",
    "no": "Am I the server person?!",
    "yes": "Reboot first!!",
    "deal": "I'll look in 10 minutes"
@@ -918,7 +918,7 @@
    "type": "trap",
    "text": "I'll handle that. Take a break.",
    "대리": "I'll handle that. Take a break.",
-   "인턴": "Senpai, I'll try that! Take a rest.",
+   "인턴": "I'll try that! Take a rest.",
    "no": "No, I'll do it!",
    "yes": "Wait, really? Thank you!"
   },
@@ -943,7 +943,7 @@
    "text": "Coffee's on me. What do you want?",
    "대표": "Care for a coffee? I'm buying.",
    "대리": "I'm grabbing coffee, what do you want?",
-   "인턴": "Senpai, I got an extra coffee… want it?",
+   "인턴": "I got an extra coffee… want it?",
    "no": "I quit coffee…",
    "yes": "Venti iced Americano!!"
   },
@@ -993,7 +993,7 @@
    "type": "drink",
    "text": "Want to grab a drink tonight?",
    "대표": "How about a drink tonight?",
-   "인턴": "Senpai, are you free tonight…?",
+   "인턴": "Are you free tonight…?",
    "no": "I'm on medication right now…",
    "yes": "Just one drink!"
   },
@@ -1020,7 +1020,7 @@
    "type": "half",
    "level": 2,
    "text": "You saw the email, right? I just sent it.",
-   "인턴": "Senpai, did you see my email…? I just sent it…",
+   "인턴": "Hey, did you see my email…? I just sent it…",
    "no": "If you just sent it, it hasn't arrived yet…",
    "yes": "Sure, opening it now",
    "deal": "Can I check it later?"
@@ -1046,7 +1046,7 @@
    "id": "s05",
    "type": "half",
    "level": 2,
-   "인턴": "Senpai… could you explain this just one more time…?",
+   "인턴": "Could you explain this just one more time…?",
    "no": "Could you take notes this time…?",
    "yes": "Okay… let's start from the top",
    "deal": "Can I explain tomorrow?"
@@ -1172,7 +1172,7 @@
    "to": 13.5,
    "type": "half",
    "level": 2,
-   "인턴": "Senpai… can the company card cover my lunch too…?",
+   "인턴": "Can the company card cover my lunch too…?",
    "no": "Audit will come looking for you",
    "yes": "…this once I'll treat you",
    "deal": null
@@ -1268,7 +1268,7 @@
    "id": "x10",
    "type": "big",
    "level": 3,
-   "인턴": "Senpai… this was my mistake, but could you say it was you…",
+   "인턴": "This was my mistake, but could you say it was you…",
    "no": "That's really not okay. Seriously.",
    "yes": "…just this once",
    "deal": "Let's tell them together"
@@ -1281,7 +1281,7 @@
    "level": 3,
    "text": "It's almost quitting time, but this can get done today, right?",
    "대리": "It's right before quitting time… could this be done today?",
-   "인턴": "Senpai… sorry to ask right before quitting time… could this be today…",
+   "인턴": "Sorry to ask right before quitting time… could this be today…",
    "no": "Right now?!",
    "yes": "Sure… today…"
   },

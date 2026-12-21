@@ -15,7 +15,7 @@ import { createSound } from './sound.js';
 import { makePortraits } from './scene/portraits.js';
 
 applyStaticLang();   // index.html의 고정 글자를 현재 언어로 (아래에서 글자를 읽어 가는 코드보다 먼저)
-if (LANG === 'en') document.querySelector('#title h1 span').textContent = 'Will Do';
+if (LANG === 'en') document.querySelector('#title h1 span').textContent = "I'll Do It";
 
 /* renderer: 시안과 같은 톤 (r128, sRGB 출력, ACES 톤매핑) */
 const canvas = document.getElementById('c');

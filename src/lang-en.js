@@ -2,7 +2,7 @@
 // 부탁 카드·엔딩·한 줄 평은 cards.en.json (같은 구조의 영어판)에 있음.
 export const EN = {
   // 페이지
-  '하겠습니다': 'Will do',
+  '하겠습니다': "I'll do it",
   '갑자기 말 거는 사람들의 부탁을 골라 가며 18시 칼퇴까지 5분을 버티는 게임': "Survive 5 minutes until 6 PM clock-out by choosing which favors to take from people who keep ambushing you.",
   '18시 칼퇴까지 5분. 당신은 몇 번이나 거절할 수 있을까.': '5 minutes until 6 PM. How many times can you say no?',
   '3D 사무실 불러오는 중…': 'Loading the 3D office…',
@@ -52,9 +52,9 @@ export const EN = {
   '거절한 말 → {t}': 'What you said → {t}',
   '오늘 거절한 요청은 없습니다.': 'You refused nothing today.',
   '{time} {title} · 거절률 {r}%': '{time} {title} · Refusal rate {r}%',
-  '하겠습니다 · 5분만 게임': 'Will Do · a 5분만 game',
-  '[하겠습니다] {time} {title} · 나는 “{type}” (거절률 {r}%)': "[Will Do] {time} {title} · I'm a “{type}” (refusal rate {r}%)",
-  '하겠습니다-결과.png': 'will-do-result.png',
+  '하겠습니다 · 5분만 게임': "I'll Do It · a 5분만 game",
+  '[하겠습니다] {time} {title} · 나는 “{type}” (거절률 {r}%)': "[I'll Do It] {time} {title} · I'm a “{type}” (refusal rate {r}%)",
+  '하겠습니다-결과.png': 'i-will-do-it-result.png',
   '복사했어요': 'Copied',
   '공유할 수 없어요': "Can't share",
   // 엔딩 장면
@@ -67,7 +67,7 @@ export const EN = {
   '저기, 잠깐만~': 'Hey, got a sec~',
   '저기요~': 'Heyyy~',
   '그래도 안 됩니다': 'Still no',
-  '…하겠습니다': '…Will do',
+  '…하겠습니다': "…I'll do it",
   // 랭킹
   '퇴근': 'Clocked out', '번아웃': 'Burnout', '찍힘': 'On the List',
   '불러오는 중…': 'Loading…',
