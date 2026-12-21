@@ -25,7 +25,7 @@ export const EN = {
   '18시 칼퇴까지 5분을 버티세요.': 'and survive 5 minutes until clock-out at 6 PM.',
   '조작': 'Controls',
   '거절': 'Refuse',
-  '협상': 'Negotiate',
+  '협상': 'Haggle',
   '수락': 'Accept',
   '출근하기': 'Clock in',
   '🏆 전체 랭킹': '🏆 Global ranking',
