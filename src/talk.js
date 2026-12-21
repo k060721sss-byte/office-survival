@@ -28,7 +28,7 @@ export function createTalk({ look, cam }) {
   let state = 'idle', who = null, route = [], seg = 0, t = 0, called = false;
   let focus = 0;        // 마주보는 정도 0~1 (조명·화면 효과가 따라감)
   let reactFor = TALK.react;
-  const listeners = { call: [], face: [], leave: [] };
+  const listeners = { call: [], face: [], leave: [], say: [] };
   const emit = (k, ...a) => listeners[k].forEach(f => f(...a));
   const dir = new THREE.Vector3(), aim = new THREE.Vector3(), camL = new THREE.Vector3();
 
@@ -57,6 +57,7 @@ export function createTalk({ look, cam }) {
     ui.classList.toggle('side', side);
     uiName.textContent = name;
     uiLine.textContent = line;
+    emit('say', who?.c.name, line);   // 소리: 자막이 뜰 때 그 대사를 읽음
     ui.classList.remove('gone', 'on'); void ui.offsetWidth;   // 자막 튀어나오는 효과를 다시 재생
     ui.classList.add('on');
   }

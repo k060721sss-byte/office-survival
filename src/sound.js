@@ -2,10 +2,12 @@
 // 브라우저는 누르기 전에는 소리를 못 내므로, '출근하기'에서 unlock()을 부른다.
 // 정답·오답 소리는 없다 (HANDOFF 2-4): 고른 버튼에 따른 소리와 상대의 긴장음뿐.
 
-import { tr } from './lang.js';
+import { tr, LANG } from './lang.js';
 
 export const SOUND = {
   master: 0.8,
+  voice: 1.1,  // 캐릭터 대사 음성 크기 (public/voice)
+  duck: 0.4,   // 대사 음성이 나오는 동안 배경음 배율
   // 소리별 크기 (파일은 모두 같은 최대 크기로 만들어져 있어 여기서 맞춤)
   vol: {
     call: 0.9, jolt: 0.35, yes: 0.7, no: 0.65, stare: 0.55, timeout: 0.35, tick: 0.35,
@@ -18,12 +20,27 @@ export const SOUND = {
 // 심장박동: from = 이 게이지(0~1)부터 들림, bpm = 시작~꽉 찼을 때 빠르기, vol = 시작~꽉 찼을 때 크기
 export const HEART = { from: 0.5, bpm: [66, 150], vol: [0.5, 1.4] };
 
+// 대사 음성 파일 이름: public/voice/<언어>/<사람>/<해시>.mp3 (tools/make_voice.py 와 같은 계산)
+const VOICE_ID = { 대표: 'boss', 팀장: 'mgr', 대리: 'asst', 인턴: 'intern' };
+function hashLine(who, text) {   // FNV-1a 32비트
+  let h = 0x811c9dc5;
+  for (const ch of `${who}|${text}`) {
+    for (let i = 0; i < ch.length; i++) { h ^= ch.charCodeAt(i); h = Math.imul(h, 0x01000193) >>> 0; }
+  }
+  return h.toString(16);
+}
+
 const MUTE_KEY = 'hagetsseumnida-muted';
 
 export function createSound(button) {
   let ctx = null, master = null, room = null, muted = false, beatAt = 0;
   const buffers = {};
   const playing = new Set();   // 장면이 바뀌면 한꺼번에 끊을 소리들
+  // 캐릭터 대사 음성: 파일은 말하는 사람이 처음 나올 때 불러옴. 새 대사가 나오면 앞 대사는 끊고, 말하는 동안 배경음을 줄임
+  const voiceBuf = {};         // 주소 → 디코딩된 소리 (없으면 null = 파일 없음)
+  let voiceNow = null, voiceTicket = null, hushed = false;
+  const roomLevel = () => hushed ? 0 : (voiceNow ? SOUND.duck : 1) * (SOUND.vol.room ?? 1);
+  const duck = () => { if (ctx && room && room !== 'wanted') room.gain.gain.setTargetAtTime(roomLevel(), ctx.currentTime, 0.12); };
   try { muted = localStorage.getItem(MUTE_KEY) === '1'; } catch {}
 
   const paint = () => {
@@ -265,9 +282,32 @@ export function createSound(button) {
     // 사무실이 정적에 빠짐 (on) / 다시 웅성거림. 거절하면 모두가 쳐다보는 동안
     hush(on) {
       if (!ctx || !room || room === 'wanted') return;
-      room.gain.gain.setTargetAtTime(on ? 0 : (SOUND.vol.room ?? 1), ctx.currentTime, on ? 0.02 : 0.7);
+      hushed = on;
+      room.gain.gain.setTargetAtTime(roomLevel(), ctx.currentTime, on ? 0.02 : 0.7);
     },
     // 울리는 중이거나 예약된 효과음을 모두 끊음
-    stop() { for (const src of playing) src.stop(); playing.clear(); beatAt = 0; },
+    stop() { for (const src of playing) src.stop(); playing.clear(); beatAt = 0; this.shush(); },
+    // 캐릭터 대사 읽기: who = 사람 키('대표'…), text = 화면에 뜬 대사 그대로
+    async speak(who, text) {
+      this.shush();
+      if (!ctx || muted || !text || !VOICE_ID[who]) return;
+      const url = `${import.meta.env.BASE_URL}voice/${LANG}/${VOICE_ID[who]}/${hashLine(who, text)}.mp3`;
+      const ticket = voiceTicket = {};
+      if (!(url in voiceBuf)) {
+        voiceBuf[url] = null;
+        try {
+          const r = await fetch(url);
+          if (r.ok) { const data = await r.arrayBuffer(); voiceBuf[url] = await new Promise((ok, no) => ctx.decodeAudioData(data, ok, no)); }
+        } catch { /* 파일 없음: 글자만 */ }
+      }
+      if (ticket !== voiceTicket || muted || !voiceBuf[url]) return;   // 그 사이 다음 대사가 왔거나 소리를 껐음
+      const src = ctx.createBufferSource(), gain = ctx.createGain();
+      src.buffer = voiceBuf[url]; gain.gain.value = SOUND.voice;
+      src.connect(gain).connect(master);
+      src.onended = () => { if (voiceNow === src) { voiceNow = null; duck(); } };
+      voiceNow = src; src.start(); duck();
+    },
+    // 대사 음성을 바로 끊음
+    shush() { voiceTicket = null; if (voiceNow) { const s = voiceNow; voiceNow = null; try { s.stop(); } catch {} duck(); } },
   };
 }
