@@ -1,0 +1,1332 @@
+{
+ "people": {
+  "대표": {
+   "name": "CEO Choi",
+   "team": "CEO",
+   "weight": {
+    "work": 1.3,
+    "eye": 1.9
+   },
+   "deal": 0.15
+  },
+  "팀장": {
+   "name": "Team Lead Kim",
+   "team": "Marketing",
+   "weight": {
+    "work": 1.2,
+    "eye": 1.35
+   },
+   "deal": 0.35
+  },
+  "대리": {
+   "name": "Park",
+   "team": "Marketing · Next Desk",
+   "weight": {
+    "work": 1,
+    "eye": 1
+   },
+   "deal": 0.6
+  },
+  "인턴": {
+   "name": "Intern Lee",
+   "team": "Marketing Intern",
+   "weight": {
+    "work": 0.9,
+    "eye": 0.6
+   },
+   "deal": 0.85
+  }
+ },
+ "calls": {
+  "대표": [
+   "You. A moment.",
+   "Hey, you. Got a minute?"
+  ],
+  "팀장": [
+   "Hey, got a sec~",
+   "Busy?",
+   "Quick chat?",
+   "Oh, you. One sec."
+  ],
+  "대리": [
+   "Heyyy~",
+   "Are you busy?",
+   "One sec~"
+  ],
+  "인턴": [
+   "Um… hi…",
+   "Is now… an okay time…?"
+  ]
+ },
+ "reacts": {
+  "대표": {
+   "yes": [
+    "Hm.",
+    "Hm. I'll remember your name.",
+    "Good. The next one's yours too."
+   ],
+   "yesBig": [
+    "…I'll be keeping an eye on you."
+   ],
+   "no": [
+    "……"
+   ],
+   "noMild": [
+    "…I see."
+   ],
+   "noHard": [
+    "……What was your name again?",
+    "People like you are the problem."
+   ],
+   "noSmile": [
+    "Heh heh. Yes. I understand you perfectly."
+   ],
+   "timeout": [
+    "……"
+   ],
+   "timeoutMore": [
+    "……Are you ignoring me?",
+    "……Do you not have ears?"
+   ]
+  },
+  "팀장": {
+   "yes": [
+    "Knew it~",
+    "Of course you would~",
+    "Okay, I'm counting on you, yeah?"
+   ],
+   "yesBig": [
+    "You're the only one I can trust~!!",
+    "I'll make sure you're taken care of this time~"
+   ],
+   "no": [
+    "Hah…",
+    "…Fine. Okay.",
+    "Wow. Okay."
+   ],
+   "noMild": [
+    "You can't do me this one favor?",
+    "…Well, if you're busy, you're busy.",
+    "Oh… sure. Yeah. That's fair."
+   ],
+   "noHard": [
+    "Oh~ is this a Gen Z thing? Learned something today.",
+    "Ugh… do I really have to say this?",
+    "Sure~ keep working like that and see how far it gets you~"
+   ],
+   "noSmile": [
+    "Mm-hm~ got it~ I'll remember that~"
+   ],
+   "timeout": [
+    "…Well?",
+    "Are you listening?"
+   ],
+   "timeoutMore": [
+    "Are you ignoring me right now? Is an answer that expensive?",
+    "No answer…? You're doing this on purpose, aren't you?"
+   ]
+  },
+  "대리": {
+   "yes": [
+    "You're the best!",
+    "Honestly, without you I'd have quit"
+   ],
+   "yesBig": [
+    "Wait, seriously?! I owe you big!!"
+   ],
+   "no": [
+    "Tsk…",
+    "Oh okay~ I'll remember this~ forever~"
+   ],
+   "noMild": [
+    "Ah~ well, can't be helped~",
+    "Yep… I'll ask someone else."
+   ],
+   "noHard": [
+    "Wow… you're doing this to me? Really?",
+    "Fine, I'll just do it all myself…"
+   ],
+   "noSmile": [
+    "Ohh~ yep yep~ totally fine~"
+   ],
+   "timeout": [
+    "…Hello?"
+   ],
+   "timeoutMore": [
+    "Am I invisible right now?",
+    "Can you please just answer… seriously."
+   ]
+  },
+  "인턴": {
+   "yes": [
+    "Thank you so much!!"
+   ],
+   "yesBig": [
+    "I'll follow you to the ends of the earth!!"
+   ],
+   "no": [
+    "Oh… okay…",
+    "Then I'll try on my own… if it goes wrong I won't blame you…"
+   ],
+   "noMild": [
+    "Oh, okay… that's fine…"
+   ],
+   "noHard": [
+    "What do I do now… it really can't be done…?",
+    "I'm sorry… I must have asked wrong…"
+   ],
+   "noSmile": [
+    "Oh yes! It's fine! Hehe…"
+   ],
+   "timeout": [
+    "Um… excuse me…?"
+   ],
+   "timeoutMore": [
+    "Um… you can't see me… right…?",
+    "You're… listening to me, right…?"
+   ]
+  }
+ },
+ "ignore": {
+  "angry": {
+   "대표": [
+    "……Are you ignoring me?",
+    "When a person speaks, you answer."
+   ],
+   "팀장": [
+    "Are you ignoring me?",
+    "Who do you think you're dealing with…"
+   ],
+   "대리": [
+    "Did you just leave me on read?",
+    "Wow, ignoring me?"
+   ],
+   "인턴": [
+    "Um… are you ignoring me…?"
+   ]
+  },
+  "press": {
+   "대표": [
+    "Answer. Now.",
+    "Will you do it or not."
+   ],
+   "팀장": [
+    "No answer? Are you doing it or not!",
+    "Answer me right now."
+   ],
+   "대리": [
+    "Quick. Will you do it or not?",
+    "Just answer me, okay?!"
+   ],
+   "인턴": [
+    "Please answer… you'll do it, right…?"
+   ]
+  },
+  "buttons": {
+   "no": "I won't",
+   "yes": "I'll do it!"
+  }
+ },
+ "deal": {
+  "ok": {
+   "대표": [
+    "…Hm. Fine."
+   ],
+   "팀장": [
+    "…Okay, do it that way this time.",
+    "Hmm… fine. But do it properly."
+   ],
+   "대리": [
+    "Oh okay, let's do that! Thanks~",
+    "Ooh deal! Let's do that~"
+   ],
+   "인턴": [
+    "Yes! That works, thank you so much!!",
+    "Oh yes yes, whatever's easier for you!"
+   ]
+  },
+  "angry": {
+   "대표": [
+    "……Are you negotiating with me?"
+   ],
+   "팀장": [
+    "…Are you trying to negotiate with me?",
+    "Huh. You're setting conditions?"
+   ],
+   "대리": [
+    "No, that's not what I meant…",
+    "Aw come on~ don't be like that~"
+   ],
+   "인턴": [
+    "Oh… well… it's kind of urgent, actually…"
+   ]
+  },
+  "press": {
+   "대표": [
+    "I'll say it again. You will do it.",
+    "Do not make me say it twice."
+   ],
+   "팀장": [
+    "That's not happening. Will you do it or not?",
+    "I'm asking again. Yes or no?"
+   ],
+   "대리": [
+    "I really need this. You'll do it, right?",
+    "Just this once. Please? Please??"
+   ],
+   "인턴": [
+    "I'm so sorry, but I really need this… is there any way…?"
+   ]
+  },
+  "buttons": {
+   "no": "Still no",
+   "yes": "…I'll do it"
+  }
+ },
+ "gossip": {
+  "from": [
+   "Jung (Ops)",
+   "Han (Sales)",
+   "Yoon (Design)",
+   "Oh (Finance)"
+  ],
+  "any": [
+   "WHAT WAS THAT??????",
+   "the air in this office just froze rip",
+   "lmaooo I have goosebumps rn",
+   "did you see everyone stare?? tell me I'm not the only one",
+   "I was literally holding my breath",
+   "even the air purifier went red lol",
+   "bro the whole office stopped breathing, real",
+   "our team chat is going OFF rn lol",
+   "first time I've ever seen a junior say no to that",
+   "where do you buy that kind of mental strength?? I want some",
+   "my heart dropped?? why am I the scared one lol",
+   "was he always like this? he wasn't as a new hire lol",
+   "saying no is equally terrifying for interns and juniors, right? lol",
+   "you ARE a junior, right?? that move was director-level",
+   "bold words for someone on a junior salary lol",
+   "intern pay, VP confidence",
+   "wait, juniors are allowed to do that?? maybe I'll try it",
+   "paycheck of a peasant, ego of a C-suite lol",
+   "if you can show up tomorrow it'll be a miracle",
+   "tell me you updated your resume",
+   "can I borrow a tiny bit of that courage?? serious",
+   "never seen a junior pull that, so... applause 👏",
+   "did you see his face after saying no? so proud of himself lol",
+   "who does he think he is lol",
+   "does he have a plan? he doesn't. we'll find out soon lol",
+   "between us, you can tell he's not great at the job lol",
+   "who's been feeding him confidence lol he did whatever he was told until yesterday",
+   "did you see his 'no' face? he's been practicing lol",
+   "🍿 for however tomorrow goes for him lol",
+   "the group chat is exploding about him lol and he's the only one who doesn't know",
+   "honestly, I don't love him… oh not because of that, from before lol"
+  ],
+  "대표": [
+   "You said no to the CEO?? legend, honestly",
+   "should I send you a resignation letter template (jk, respect)",
+   "did you see the CEO's face?? my hands are STILL shaking",
+   "a junior turning down the CEO = start of a legend lol",
+   "the CEO's assistant just dropped her pen",
+   "a junior vs the CEO?? even interns wouldn't lol"
+  ],
+  "팀장": [
+   "did you see Team Lead Kim's ears turn red?? lol",
+   "I won't sit next to you at the next team dinner lol (scared)",
+   "Kim's chat status just changed to 'busy' lol",
+   "Kim just went 'huh…' to himself lol",
+   "but honestly Kim's been a lot lately, felt so good tbh"
+  ],
+  "대리": [
+   "Park is talking about you in the group chat lol but nobody's taking Park's side",
+   "Park went out for coffee alone… sad back view",
+   "did you see Park's face?? honestly though Park crossed a line",
+   "Park went back to their desk and spun their chair once lol",
+   "Park is muttering to themselves 'what did I do' lol"
+  ],
+  "인턴": [
+   "the intern went to the bathroom and hasn't come out… should we check",
+   "even to the INTERN?? no heart no soul lol (jk)",
+   "the intern's eyes just welled up… going to comfort them",
+   "intern protection mode activated lol but the intern's asks were a lot",
+   "the intern just hid behind Team Lead Kim lol",
+   "Intern: wow you're braver than me…",
+   "thanks to you the intern learned to say no lol",
+   "the intern and the junior are both reading the room lol so sad"
+  ]
+ },
+ "results": {
+  "endings": {
+   "success": {
+    "title": "Clocked Out",
+    "line": "6:00 PM sharp. Didn't hear anyone calling from behind."
+   },
+   "burnout": {
+    "title": "Burnout",
+    "line": "The words on the monitor won't read anymore."
+   },
+   "marked": {
+    "title": "On the List",
+    "line": "Everyone is looking at you."
+   }
+  },
+  "titles": {
+   "invisible": {
+    "name": "Invisible Mode",
+    "line": "Showed up. Nobody saw."
+   },
+   "deaf": {
+    "name": "Professional Left-on-Read",
+    "line": "…Sorry, me? Did you call me?"
+   },
+   "quitter": {
+    "name": "Measuring Resignation Odds",
+    "line": "The resignation letter is already in the drawer."
+   },
+   "firewall": {
+    "name": "Human Firewall",
+    "line": "All requests have been blocked."
+   },
+   "deadline": {
+    "name": "Deadline Destroyer",
+    "line": "Urgent for you. Not for me."
+   },
+   "drinker": {
+    "name": "Team Dinner MVP",
+    "line": "More committed to happy hour than the job."
+   },
+   "autoyes": {
+    "name": "I'll-Do-It Vending Machine",
+    "line": "Their soul clocked out at 3 PM."
+   },
+   "allround": {
+    "name": "Junior Title, Director Workload",
+    "line": "Junior title, director workload, intern pay."
+   },
+   "pantry": {
+    "name": "Ruler of the Snack Room",
+    "line": "Declines work. Never declines snacks."
+   },
+   "veteran": {
+    "name": "Smiling No Master",
+    "line": "Says no with a smile. Every time."
+   },
+   "mz": {
+    "name": "Boundary Setting Pro",
+    "line": "That's not in my job description?"
+   },
+   "yesman": {
+    "name": "Yes-Man, Year 3",
+    "line": "Sure, I'll take it. Yeah, that too."
+   },
+   "survivor": {
+    "name": "Corporate Survivor",
+    "line": "Takes what's needed. Dodges what isn't."
+   },
+   "martyr": {
+    "name": "Hustle Culture Martyr",
+    "line": "You didn't take on too much work. You just couldn't say no."
+   },
+   "cortisol": {
+    "name": "Cortisol Spike",
+    "line": "Bottom line: this isn't a willpower problem."
+   },
+   "metafail": {
+    "name": "Almost Self-Aware",
+    "line": "Objectively processed my feelings. Not the workload."
+   },
+   "pariah": {
+    "name": "Office Thermostat",
+    "line": "Dropped the office temperature by 3 degrees."
+   },
+   "unlucky": {
+    "name": "Worked Hard, Still Got Marked",
+    "line": "Was going to cry today anyway."
+   },
+   "escape": {
+    "name": "Clock-Out Legend",
+    "line": "6 PM sharp, never looked back. Screenshot-worthy."
+   }
+  },
+  "comments": {
+   "대표": {
+    "marked": [
+     "Your desk… I'm moving it from the window to the hallway :)",
+     "Kids these days… (rest omitted) heh",
+     "Bottom line: we'll have a talk :) Don't be nervous",
+     "Your name has been saved in HR's notepad :)",
+     "You're the hottest topic on our floor heh. Not in a good way"
+    ],
+    "burnout": [
+     "While you're down there, take a look at this file too :)",
+     "What passion~~ see you tomorrow too",
+     "Burnout? We call that passion :)",
+     "Resting is also work, you know. Report due tomorrow :)"
+    ],
+    "yes": [
+     "A true talent!! Salary stays frozen :)",
+     "What was your name again… anyway, wonderful~~",
+     "Employees like you are worth bookmarking :) See you tomorrow",
+     "Thanks to you, we don't have to post a job opening :)"
+    ],
+    "no": [
+     "You do go home on time, I see…… heh heh",
+     "When I was a junior, let me tell you….. (long speech)",
+     "Saying no is a skill… as long as it's not to me :)",
+     "Kids these days are so good at 'no, thanks' heh"
+    ],
+    "mid": [
+     "Hm. Not bad. Not good either.",
+     "You've been standing out lately :) Not sure it's good",
+     "Solid. Solid is the hardest thing to be :)"
+    ]
+   },
+   "팀장": {
+    "marked": [
+     "heh meeting tomorrow at 10~ don't be nervous :)",
+     "Wow… I've never had a junior like this…",
+     "I really wanted to say this nicely… I'll book a room :)",
+     "You did every single thing on the 'please don't' list heh",
+     "See you at performance review~ not kidding this time"
+    ],
+    "burnout": [
+     "You okay?? Also, where's that file from earlier?",
+     "If you're sick, rest~ take your laptop though :)",
+     "Try some metacognition~ being tired is just a mindset :)",
+     "Cortisol? The company doesn't give you that~ heh",
+     "Bottom line: 9 AM tomorrow :)",
+     "Burnout is a routine too~ do it consistently and you'll get used to it :)",
+     "Sick? Use PTO~ just not this week :)",
+     "Burnout is the common cold of the mind~ and you cure a cold by showing up :)"
+    ],
+    "yes": [
+     "That's our ace~~ I already sent you tomorrow's stuff :)",
+     "This guy's 'no' button must be broken heh free labor",
+     "At this point we should raise your praise, not your salary :) (just praise)",
+     "Certified yes-man heh I'll give you next week's early~"
+    ],
+    "no": [
+     "Leaving so early :)… not that I'm saying anything~",
+     "See you at performance review~ heheh (not kidding)",
+     "A master of leaving on time :) You know I write all that down, right?",
+     "Everyone's working late… no no don't mind me~"
+    ],
+    "mid": [
+     "Playing it smart, huh? heh",
+     "Good work today~ but could you come in 30 min early tomorrow?",
+     "Right in the middle :) the middle is the least noticeable heh"
+    ]
+   },
+   "대리": {
+    "marked": [
+     "omg lol the mood just got so cold, for real",
+     "um… don't eat lunch with me anymore, the fallout will hit me too",
+     "this office is cooked lol no I mean this situation",
+     "I saved this moment as a meme lol sorry",
+     "your name showed up in the group chat 3 times. 0 of them nice"
+    ],
+    "burnout": [
+     "omg you hustled so hard you turned into a hustle corpse",
+     "I told you to take it easy lol your body is your asset, seriously",
+     "kept saying 'I'll do it' until the person shut down… let's practice 'I won't' together",
+     "forget hustle culture just survive please",
+     "someone at 1% battery downloading an update",
+     "this isn't a willpower problem… it's a system problem"
+    ],
+    "yes": [
+     "thanks to you I left on time lol overwhelmingly grateful",
+     "this person says yes to everything (saving that tip)",
+     "lol certified I'll-do-it master, respect",
+     "this person doesn't know how to say no lol see you for more requests tomorrow~"
+    ],
+    "no": [
+     "your 'no' form is insane… taking notes",
+     "I want to live like that, no lie lol",
+     "that 'I won't' part honestly made me emotional",
+     "ok but saying no is a skill, saving this"
+    ],
+    "mid": [
+     "slipping out with perfect timing lol are you a veteran?",
+     "ok yeah, that's corporate life",
+     "the balance is actually so good, I'll live like this too"
+    ]
+   },
+   "인턴": {
+    "marked": [
+     "I… can't act like I know you anymore. Sorry.",
+     "OMG when's your resignation vlog coming out",
+     "This is Reels material, but I'll restrain myself…",
+     "I got pulled into the meeting just for sitting next to you…"
+    ],
+    "burnout": [
+     "…but you'll still review my stuff before you go, right?",
+     "This is… full-time…? (considering rejecting conversion)",
+     "Bottom line: I'm following you out the door soon…",
+     "I was going to cry today anyway, but you cried first"
+    ],
+    "yes": [
+     "You're a god… the god of servitude…",
+     "Whoa you take everything omg I'll bring 12 more tomorrow!!",
+     "'I'll do it'… I've heard you say it a hundred times since day one",
+     "I want to become a I'll-do-it master like you!! (not really)"
+    ],
+    "no": [
+     "That block was terrifying… I'm stealing it",
+     "I tried to talk and got cut… (still hurts)",
+     "I won't… maybe someday I'll say it too (practicing)",
+     "Can I post your 'no' as a video? It'll go viral"
+    ],
+    "mid": [
+     "Please teach a workplace survival course",
+     "Oh… is this seniority…? Noted",
+     "You know the middle is the hardest? I didn't…"
+    ]
+   }
+  }
+ },
+ "types": {
+  "half": {
+   "no": "I won't",
+   "yes": "I'll do it",
+   "deal": "Can I do it tomorrow?",
+   "fx": [
+    {
+     "yes": {
+      "work": 20
+     },
+     "no": {
+      "eye": 16
+     }
+    },
+    {
+     "yes": {
+      "work": 26
+     },
+     "no": {
+      "eye": 20
+     }
+    },
+    {
+     "yes": {
+      "work": 32
+     },
+     "no": {
+      "eye": 26
+     }
+    }
+   ]
+  },
+  "big": {
+   "no": "I won't",
+   "yes": "I'll do it",
+   "deal": "I'll do half",
+   "fx": [
+    {
+     "yes": {
+      "work": 40
+     },
+     "no": {
+      "eye": 8
+     }
+    },
+    {
+     "yes": {
+      "work": 48
+     },
+     "no": {
+      "eye": 12
+     }
+    },
+    {
+     "yes": {
+      "work": 58
+     },
+     "no": {
+      "eye": 18
+     }
+    }
+   ]
+  },
+  "scary": {
+   "no": "I won't",
+   "yes": "I'll do it",
+   "deal": "I'll get it to you by tomorrow morning",
+   "fx": [
+    {
+     "yes": {
+      "work": 14
+     },
+     "no": {
+      "eye": 34
+     }
+    },
+    {
+     "yes": {
+      "work": 18
+     },
+     "no": {
+      "eye": 40
+     }
+    },
+    {
+     "yes": {
+      "work": 24
+     },
+     "no": {
+      "eye": 48
+     }
+    }
+   ]
+  },
+  "trap": {
+   "no": "No, I'll do more",
+   "yes": "Thank you!",
+   "fx": {
+    "yes": {
+     "work": -16,
+     "eye": 12
+    },
+    "no": {
+     "work": 10,
+     "eye": 2
+    }
+   }
+  },
+  "bonus": {
+   "no": "I'm good",
+   "yes": "Sounds great",
+   "fx": {
+    "yes": {
+     "work": -16
+    },
+    "no": {
+     "eye": 4
+    }
+   }
+  },
+  "drink": {
+   "no": "Early morning tomorrow",
+   "yes": "Let's go!!",
+   "deal": "I'll do round one only",
+   "fx": {
+    "yes": {
+     "work": 16,
+     "eye": -12
+    },
+    "no": {
+     "eye": 20
+    }
+   }
+  }
+ },
+ "timeout": {
+  "work": 14,
+  "eye": 18,
+  "streak": 0.6
+ },
+ "cards": [
+  {
+   "id": "n01",
+   "type": "half",
+   "text": "Can you write up the meeting notes?",
+   "대리": "Can you write the meeting notes for me?",
+   "인턴": "Um… could you possibly write the meeting notes just this once?",
+   "no": "I wasn't even invited to that meeting?",
+   "yes": "Sure, send me the recording and I'll have it done today"
+  },
+  {
+   "id": "n02",
+   "type": "half",
+   "text": "Can you clean up this Excel sheet?",
+   "대리": "Can you help me clean up this spreadsheet?",
+   "인턴": "Hey, could you help me with this Excel sheet…?",
+   "no": "Honestly, AI would be faster than me",
+   "yes": "Sure, I'll tidy it up and share"
+  },
+  {
+   "id": "n03",
+   "type": "half",
+   "text": "Polish the PPT for tomorrow's meeting.",
+   "대표": "Polish up tomorrow's presentation, would you.",
+   "대리": "Can you help me touch up a few slides?",
+   "no": "You know I have zero design skills…",
+   "yes": "Sure, is it okay if I just change the font?",
+   "deal": "Can I just do the first slides?"
+  },
+  {
+   "id": "n04",
+   "type": "half",
+   "text": "Send an email to the client for me.",
+   "대표": "Send the client an email, would you.",
+   "인턴": "It's a client email… could you send it for me?",
+   "no": "If I write it, it starts a fight",
+   "yes": "Sure, who should I CC?"
+  },
+  {
+   "id": "n05",
+   "type": "half",
+   "text": "Can you write this week's report for me?",
+   "대리": "Can you write mine too for this week's report?",
+   "no": "You're asking someone who hasn't finished their own?",
+   "yes": "Sure, I'll follow last week's format"
+  },
+  {
+   "id": "n07",
+   "type": "big",
+   "text": "Just check the typos. Won't take long. 120 pages.",
+   "no": "120 pages is beyond the definition of 'quick'",
+   "yes": "Sure… I'll be here late today"
+  },
+  {
+   "id": "n08",
+   "type": "half",
+   "text": "Can you order office supplies?",
+   "대리": "Can you order supplies, just this once?",
+   "no": "That's not in my R&R",
+   "yes": "Sure, how many sticky notes?"
+  },
+  {
+   "id": "n10",
+   "type": "half",
+   "text": "The printer jammed again, can you look?",
+   "대리": "Printer jammed again. Can you look?",
+   "인턴": "Um… the printer isn't working, what do I do…?",
+   "no": "I'm scared of the printer too",
+   "yes": "I'll try turning it off and on"
+  },
+  {
+   "id": "n11",
+   "type": "half",
+   "text": "Turn this data into a graph.",
+   "대표": "Make a chart out of these numbers.",
+   "no": "The numbers are wrong to begin with?",
+   "yes": "Sure, I'll make it pretty"
+  },
+  {
+   "id": "n12",
+   "type": "half",
+   "text": "Write a few customer inquiry replies.",
+   "no": "Apologizing to strangers is kind of hard",
+   "yes": "Sure, I'll start with 'we apologize'"
+  },
+  {
+   "id": "n13",
+   "type": "half",
+   "text": "Can you research competitor info?",
+   "대표": "Find out what the competition's been up to.",
+   "no": "I'm not a corporate spy",
+   "yes": "Sure, I'll start with social and news"
+  },
+  {
+   "id": "n15",
+   "type": "half",
+   "text": "Find a venue for the workshop.",
+   "대표": "You find the venue for the executive workshop.",
+   "대리": "Can you help me find a workshop venue?",
+   "no": "I'm not even going to the workshop?",
+   "yes": "Sure, I'll pick one on a budget"
+  },
+  {
+   "id": "n16",
+   "type": "half",
+   "text": "Can you sort out the survey results?",
+   "no": "There were 3 respondents…",
+   "yes": "Sure, I'll add charts too"
+  },
+  {
+   "id": "n17",
+   "type": "half",
+   "text": "Help me sort receipts?",
+   "대리": "Can you help me sort receipts?",
+   "인턴": "Could you possibly process these receipts for me…?",
+   "no": "Receipts are a personal responsibility…!",
+   "yes": "Sure, I'll start gluing"
+  },
+  {
+   "id": "n19",
+   "type": "half",
+   "text": "Can you check my laptop setup with me?",
+   "대리": "My laptop's acting weird, can you look at it once?",
+   "인턴": "I'm stuck on laptop setup… could you take a look?",
+   "no": "I'll give you IT's number",
+   "yes": "Let me check it out"
+  },
+  {
+   "id": "n20",
+   "type": "half",
+   "text": "Can you look over the press release draft?",
+   "no": "If I look at it, it gets worse",
+   "yes": "Sure, getting the red pen"
+  },
+  {
+   "id": "m01",
+   "type": "scary",
+   "text": "The report for the CEO is due today.",
+   "대표": "Put the report on my desk by today.",
+   "no": "There's no way today",
+   "yes": "Doing it right now!"
+  },
+  {
+   "id": "m02",
+   "type": "scary",
+   "text": "Audit paperwork is due today. You know that, right?",
+   "대리": "Audit papers are due today, you know? Please.",
+   "no": "Why is it always me for audits…",
+   "yes": "I'll skip lunch and do it"
+  },
+  {
+   "id": "m04",
+   "type": "scary",
+   "text": "If this quote doesn't go out today, we lose the contract.",
+   "대표": "Get that quote out today.",
+   "no": "We don't even have a unit price yet?!",
+   "yes": "Give me 10 minutes!!"
+  },
+  {
+   "id": "m06",
+   "type": "scary",
+   "text": "The server's down. Check it!",
+   "대리": "The server blew up! Check it!",
+   "인턴": "Hey, I pressed something and the server…!",
+   "no": "Am I the server person?!",
+   "yes": "Reboot first!!",
+   "deal": "I'll look in 10 minutes"
+  },
+  {
+   "id": "r01",
+   "type": "big",
+   "text": "Just a quick check on the weekend…",
+   "대표": "Check your email once on the weekend.",
+   "no": "My phone is off on weekends. Seriously.",
+   "yes": "Sure… just checking",
+   "deal": "I'll look Monday morning"
+  },
+  {
+   "id": "t01",
+   "topic": "leave",
+   "from": 16,
+   "type": "trap",
+   "text": "Head home early today.",
+   "대표": "Go home early today.",
+   "대리": "Go ahead, I'll wrap this up.",
+   "no": "No! I'll stay a bit longer!",
+   "yes": "Thank you! (bag already on)"
+  },
+  {
+   "id": "t02",
+   "type": "trap",
+   "text": "I'll handle that. Take a break.",
+   "대리": "I'll handle that. Take a break.",
+   "인턴": "I'll try that! Take a rest.",
+   "no": "No, I'll do it!",
+   "yes": "Wait, really? Thank you!"
+  },
+  {
+   "id": "t03",
+   "type": "trap",
+   "text": "Take tomorrow afternoon off. You've earned it.",
+   "대표": "Take tomorrow afternoon off. Good work.",
+   "no": "I'm fine, I'll come in!",
+   "yes": "Thank you!! Yes sir!!"
+  },
+  {
+   "id": "t04",
+   "type": "trap",
+   "text": "We're handing that task to another team. That's fine, right?",
+   "no": "I'll see it through to the end!",
+   "yes": "Yes! (inner celebration)"
+  },
+  {
+   "id": "b01",
+   "type": "bonus",
+   "text": "Coffee's on me. What do you want?",
+   "대표": "Care for a coffee? I'm buying.",
+   "대리": "I'm grabbing coffee, what do you want?",
+   "인턴": "I got an extra coffee… want it?",
+   "no": "I quit coffee…",
+   "yes": "Venti iced Americano!!"
+  },
+  {
+   "id": "b02",
+   "type": "bonus",
+   "text": "I brought snacks. Have one.",
+   "대리": "I brought snacks. Have one.",
+   "인턴": "Um… would you like some of these cookies?",
+   "no": "I'm on day 3 of my diet…",
+   "yes": "Thanks, dig in!!"
+  },
+  {
+   "id": "b03",
+   "topic": "lunch",
+   "from": 11.3,
+   "to": 13.5,
+   "type": "bonus",
+   "text": "Lunch is on me.",
+   "대표": "Let's have lunch. My treat.",
+   "대리": "Lunch is on me.",
+   "no": "I have plans (I don't)",
+   "yes": "Anything works for me!"
+  },
+  {
+   "id": "b04",
+   "type": "bonus",
+   "text": "Here's the company card. Go grab coffee.",
+   "no": "I'm on a caffeine detox today",
+   "yes": "On it!! (venti, mine only)"
+  },
+  {
+   "id": "d01",
+   "topic": "dinner",
+   "from": 15,
+   "type": "drink",
+   "text": "Going to round two, right?",
+   "대리": "You're coming to round two, right?",
+   "no": "My liver took the day off",
+   "yes": "Karaoke, let's go!!",
+   "deal": "I'll stay for 30 minutes"
+  },
+  {
+   "id": "d02",
+   "topic": "dinner",
+   "from": 15,
+   "type": "drink",
+   "text": "Want to grab a drink tonight?",
+   "대표": "How about a drink tonight?",
+   "인턴": "Are you free tonight…?",
+   "no": "I'm on medication right now…",
+   "yes": "Just one drink!"
+  },
+  {
+   "id": "d03",
+   "topic": "dinner",
+   "from": 14,
+   "type": "drink",
+   "text": "Friday team dinner, everyone's coming, right?",
+   "no": "That's my grandma's birthday… (third time this year)",
+   "yes": "Of course I'll be there!!"
+  },
+  {
+   "id": "s01",
+   "type": "half",
+   "level": 2,
+   "text": "This is simple~ it'll be quick.",
+   "대리": "This is really simple, trust me~",
+   "no": "If it's simple, you can do it yourself",
+   "yes": "Sure… quick (it won't be)"
+  },
+  {
+   "id": "s02",
+   "type": "half",
+   "level": 2,
+   "text": "You saw the email, right? I just sent it.",
+   "인턴": "Hey, did you see my email…? I just sent it…",
+   "no": "If you just sent it, it hasn't arrived yet…",
+   "yes": "Sure, opening it now",
+   "deal": "Can I check it later?"
+  },
+  {
+   "id": "s03",
+   "type": "half",
+   "level": 2,
+   "text": "Meeting notes… the new guy writes those, right?",
+   "no": "Writing notes because you're the youngest is so 2010s, no?",
+   "yes": "Sure… I'm the new guy…"
+  },
+  {
+   "id": "s04",
+   "type": "half",
+   "level": 2,
+   "text": "Same as last time. But, like, fresh.",
+   "대표": "Keep it the same as last time, but make it completely different.",
+   "no": "What does that even mean",
+   "yes": "Sure! (understood nothing)"
+  },
+  {
+   "id": "s05",
+   "type": "half",
+   "level": 2,
+   "인턴": "Could you explain this just one more time…?",
+   "no": "Could you take notes this time…?",
+   "yes": "Okay… let's start from the top",
+   "deal": "Can I explain tomorrow?"
+  },
+  {
+   "id": "s06",
+   "topic": "lunch",
+   "from": 11.3,
+   "to": 13.5,
+   "type": "half",
+   "level": 2,
+   "대리": "Pick a lunch spot. Not 'anything'.",
+   "no": "I'm truly fine with anything..!",
+   "yes": "Then… soup?",
+   "deal": "I'll give you options"
+  },
+  {
+   "id": "s07",
+   "topic": "dinner",
+   "from": 13,
+   "type": "half",
+   "level": 2,
+   "text": "Book a place for the team dinner. Somewhere everyone likes.",
+   "no": "The only place everyone likes is home",
+   "yes": "Sure, a safe pick: BBQ…"
+  },
+  {
+   "id": "s08",
+   "type": "scary",
+   "level": 2,
+   "text": "Not urgent, but by end of day.",
+   "대리": "It's not urgent… but could it be today?",
+   "no": "That's what 'urgent' means in English",
+   "yes": "Sure… today…"
+  },
+  {
+   "id": "s09",
+   "type": "scary",
+   "level": 2,
+   "text": "Redo this report. Figure out what's wrong yourself.",
+   "대표": "Redo it. You'll know what's wrong with it.",
+   "no": "At least tell me what's wrong!",
+   "yes": "Sure… from scratch"
+  },
+  {
+   "id": "s10",
+   "type": "big",
+   "level": 2,
+   "text": "Vacation? That week's tough… take it next month.",
+   "no": "My plane ticket is non-refundable. So am I",
+   "yes": "Sure… I'll reschedule",
+   "deal": "I'll move it by two days"
+  },
+  {
+   "id": "s11",
+   "type": "big",
+   "level": 2,
+   "대리": "Can you tell Team Lead Kim it was my mistake?",
+   "no": "Why would I be the one to tell them?",
+   "yes": "Sure… I'll tell them",
+   "deal": "Let's go tell them together"
+  },
+  {
+   "id": "s12",
+   "type": "scary",
+   "level": 2,
+   "대표": "We'll talk salary later. Do this first.",
+   "no": "Let's talk salary first.",
+   "yes": "Sure… this first"
+  },
+  {
+   "id": "s13",
+   "type": "big",
+   "level": 2,
+   "text": "I'm moving this weekend, can you help?",
+   "대리": "I'm moving this weekend, can you help?",
+   "no": "My weekend has its own routine",
+   "yes": "Sure… what time?",
+   "deal": "I'll come in the morning only"
+  },
+  {
+   "id": "s14",
+   "type": "big",
+   "level": 2,
+   "text": "Can you check my kid's summer homework? Quick one.",
+   "no": "I came to this company because I couldn't solve that homework",
+   "yes": "What grade is it…?",
+   "deal": "I'll check one subject"
+  },
+  {
+   "id": "s15",
+   "type": "big",
+   "level": 2,
+   "text": "Can you write my blog post for me?",
+   "대표": "Care to ghostwrite my op-ed?",
+   "no": "That's not work",
+   "yes": "Sure… how many posts?",
+   "deal": "I'll just do a rough draft"
+  },
+  {
+   "id": "s16",
+   "topic": "leave",
+   "from": 17,
+   "type": "trap",
+   "level": 2,
+   "text": "Looks like everyone's heading out? Go on~",
+   "no": "Um… I'll stay a little longer",
+   "yes": "Yes! I'll head out!"
+  },
+  {
+   "id": "s17",
+   "type": "big",
+   "level": 2,
+   "text": "I'm getting married, can you MC? And sing.",
+   "no": "If I sing, guests leave",
+   "yes": "Sure… it's an honor. I'll practice",
+   "deal": "MC only"
+  },
+  {
+   "id": "s18",
+   "topic": "lunch",
+   "from": 11.3,
+   "to": 13.5,
+   "type": "half",
+   "level": 2,
+   "인턴": "Can the company card cover my lunch too…?",
+   "no": "Audit will come looking for you",
+   "yes": "…this once I'll treat you",
+   "deal": null
+  },
+  {
+   "id": "x01",
+   "from": 15,
+   "type": "scary",
+   "level": 3,
+   "text": "9 AM report tomorrow. Put it together today.",
+   "대표": "First report tomorrow morning. Put it together today.",
+   "no": "That's not something I can organize today",
+   "yes": "Sure… before 9 tomorrow…",
+   "deal": "I'll come in at 7 tomorrow and do it"
+  },
+  {
+   "id": "x02",
+   "type": "scary",
+   "level": 3,
+   "text": "By Monday morning. There's a weekend, you know.",
+   "대표": "By Monday morning. The weekend exists, doesn't it.",
+   "no": "Weekends are protected by labor law",
+   "yes": "Sure… there is a weekend… haha",
+   "deal": "Could it be Monday afternoon?"
+  },
+  {
+   "id": "x03",
+   "type": "scary",
+   "level": 3,
+   "text": "Weren't you the one doing that yesterday?",
+   "대리": "Weren't you doing that from yesterday?",
+   "인턴": "I thought you said you'd do it… didn't you…?",
+   "no": "When did I?! When?!",
+   "yes": "Oh… yes… I'll do it"
+  },
+  {
+   "id": "x04",
+   "type": "scary",
+   "level": 3,
+   "text": "Why didn't you report that to me?",
+   "no": "I emailed you yesterday!!",
+   "yes": "Sorry… I'll send it again",
+   "deal": "I'll tell you verbally now first"
+  },
+  {
+   "id": "x05",
+   "type": "scary",
+   "level": 3,
+   "text": "I put your work up under my name. It's the team's, anyway.",
+   "no": "If it's the team's, do we split the bonus as a team?",
+   "yes": "Sure… understood",
+   "deal": "Put my name on it too"
+  },
+  {
+   "id": "x06",
+   "type": "big",
+   "level": 3,
+   "text": "On your PTO day, just hop in on the meeting.",
+   "대리": "Can you log in for a bit on your PTO day?",
+   "no": "It's PTO. P. T. O.",
+   "yes": "Sure… I'll keep my camera off",
+   "deal": "I'll join for 30 minutes"
+  },
+  {
+   "id": "x07",
+   "type": "scary",
+   "level": 3,
+   "text": "Let's have you step aside on this evaluation. Park needs the promotion.",
+   "no": "Stepping aside is only for the subway",
+   "yes": "Sure… next time it's me, right…?",
+   "deal": "Then what about my pay?"
+  },
+  {
+   "id": "x08",
+   "type": "big",
+   "level": 3,
+   "text": "Step off this project. But keep doing the work.",
+   "no": "Then take the work off me too!!",
+   "yes": "Sure… only my name is removed, right",
+   "deal": "I'll just hand over the materials"
+  },
+  {
+   "id": "x09",
+   "type": "big",
+   "level": 3,
+   "text": "I'm on vacation starting tomorrow. Cover my work. Two weeks.",
+   "대리": "I'm on vacation starting tomorrow. Cover my work. Two weeks.",
+   "no": "I'm on vacation that week too!!",
+   "yes": "Sure, just leave a thorough handoff",
+   "deal": "I'll only take the urgent stuff"
+  },
+  {
+   "id": "x10",
+   "type": "big",
+   "level": 3,
+   "인턴": "This was my mistake, but could you say it was you…",
+   "no": "That's really not okay. Seriously.",
+   "yes": "…just this once",
+   "deal": "Let's tell them together"
+  },
+  {
+   "id": "x11",
+   "topic": "leave",
+   "from": 17.2,
+   "type": "half",
+   "level": 3,
+   "text": "It's almost quitting time, but this can get done today, right?",
+   "대리": "It's right before quitting time… could this be done today?",
+   "인턴": "Sorry to ask right before quitting time… could this be today…",
+   "no": "Right now?!",
+   "yes": "Sure… today…"
+  },
+  {
+   "id": "x12",
+   "topic": "leave",
+   "from": 16,
+   "type": "big",
+   "level": 3,
+   "text": "Let's work late together tonight. Just till dawn.",
+   "대표": "Stay late with me tonight.",
+   "대리": "Let's work late tonight. Just till dawn.",
+   "no": "I'm managing my cortisol so I can't do late nights",
+   "yes": "Sure… I'll stay…",
+   "deal": "I'll stay till 9"
+  },
+  {
+   "id": "x13",
+   "topic": "leave",
+   "from": 17,
+   "type": "trap",
+   "level": 3,
+   "대표": "I hear kids these days leave on the dot? Heh heh. Go on home.",
+   "no": "No! I'll stay a bit longer!",
+   "yes": "Yes! Leaving on the dot!"
+  },
+  {
+   "id": "x14",
+   "topic": "dinner",
+   "from": 16,
+   "type": "drink",
+   "level": 3,
+   "text": "Sudden team dinner tonight. No one's skipping, right?",
+   "대표": "We're all dining together tonight. It's sudden.",
+   "no": "Tonight?! I have plans…",
+   "yes": "Yes!! Where are we going?!"
+  },
+  {
+   "id": "x15",
+   "type": "scary",
+   "level": 3,
+   "대표": "You. Present at tomorrow's executive meeting. We don't have materials yet.",
+   "no": "A presentation with no materials is a magic show",
+   "yes": "Sure, I'll make the materials first today",
+   "deal": "Is a one-pager okay?"
+  }
+ ]
+}

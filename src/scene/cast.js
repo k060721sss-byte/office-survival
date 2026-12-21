@@ -7,7 +7,7 @@
 import * as THREE from 'three';
 import { M, box, cyl, sph, add } from './helpers.js';
 import { buildCharacter, sculptHead, trimGeo, hairTex, R } from './character.js';
-import DATA from '../cards.json';
+import { DATA } from '../data.js';
 
 const hairMat = (opts, rough = 0.85, side = THREE.FrontSide) =>
   new THREE.MeshStandardMaterial({ map: hairTex(opts), roughness: rough, side });
