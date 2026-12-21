@@ -2,7 +2,7 @@ import * as THREE from 'three';
 import { buildOffice } from './scene/office.js';
 import { buildCast } from './scene/cast.js';
 import { buildFloor, DOOR } from './scene/floor.js';
-import { createLook, WHIP } from './look.js';
+import { createLook, WHIP, CUT, SLAM } from './look.js';
 import { createTalk } from './talk.js';
 import { optimizeScene } from './scene/optimize.js';
 import { createGame, RULES, DATA } from './game.js';
@@ -101,7 +101,7 @@ const stareLen = () => STARE.first + STARE.shots * STARE.each + STARE.pan + STAR
 const REACT_HOLD = 0.8; // 고른 뒤 표정을 더 보여주는 시간 (초). 이 동안은 근무 시계·게이지가 멈춰 난이도엔 영향 없음
 let hold = 0;
 const FIRST_TALK = 2.5; // 출근 후 첫 부탁까지 (초). 짧게: 시작하자마자 바로 말 걸림
-let nextTalk = FIRST_TALK, card = null, hideAskIn = -1, forced = null;
+let nextTalk = FIRST_TALK, card = null, hideAskIn = -1, forced = null, forcedId = null, shootLimit = null;   // forcedId·shootLimit = 촬영 모드(tools/shoot) 전용
 let pressIn = -1, pressCard = null, pressTime = 0;   // 협상이 안 통함·미선택 → 화난 얼굴을 잠깐 보여주고 더 세게 다시 물음
 let stare = null;                     // 거절 뒤 모두가 쳐다보는 장면 진행 상태
 let refusals = 0, dmAt = -99;
@@ -226,7 +226,7 @@ talk.on('call', () => { dmUi.classList.remove('on'); dmUi2.classList.remove('on'
 talk.on('face', () => {
   dmUi.classList.remove('on'); dmUi2.classList.remove('on');   // 다음 사람 얼굴이 뜨면 알림은 바로 치움 (얼굴 가림 방지)
   callUi.classList.remove('on'); callUi.classList.add('gone');   // 부름 자막 → 말풍선으로 바뀜
-  ask.show(card, game.limit);
+  ask.show(card, shootLimit ?? game.limit);
 });
 talk.on('leave', () => {
   nextTalk = game.nextGap();
@@ -251,7 +251,13 @@ function finish(kind) {
   if (ending.kind === 'success') {   // 문 열고 나가는 때에 맞춤 (ENDING.exit)
     sound.play('door', { delay: ENDING.exit.call + 0.4 });
     sound.play('success', { delay: ENDING.exit.fade[0] });
-  } else sound.play(ending.kind);
+  } else {
+    sound.play(ending.kind);
+    // 노려보는 동안(장면 내내) 소리가 끊기지 않게: 낮은 불협 웅웅·이명·숨소리 + 쿵. 번아웃은 파일이 짧아 쿵을 한 박자 늦게 한 번 더
+    sound.mood('no', 1, ENDING.hold[ending.kind]);
+    sound.slam('no');
+    if (ending.kind === 'burnout') setTimeout(() => { if (mode === 'end') sound.slam('no'); }, 1800);
+  }
 }
 function start() {
   ending.reset(); rank.reset(); talk.reset(); ask.hide(); look.reset();
@@ -291,7 +297,7 @@ function showPerfTip() {
 }
 let shadowTick = 0, slowAvg = 16.7, resCool = 3;   // 처음 3초(셰이더 준비로 끊김)는 보지 않음
 function adaptRes(ms) {
-  if (ms > 80) return;                     // 탭 전환·일시 멈춤 같은 튐은 무시
+  if (ms > 80 || window.__fixedRes) return;                     // 탭 전환·일시 멈춤 같은 튐은 무시
   slowAvg += (ms - slowAvg) * 0.05;
   // 해상도를 최저로 내렸는데도 초당 25장 아래인 상태가 5초 쌓이면 그래픽 가속 안내 (절전 모드 30장 제한은 걸리지 않게)
   if (pixelRatio === RES.min && slowAvg > 40 && (slowFor += ms / 1000) > 5) showPerfTip();
@@ -315,7 +321,7 @@ function tick(dt) {
       nextTalk -= dt;
       if (nextTalk <= 0) {
         const who = forced || game.pickWho(); forced = null;
-        card = game.draw(who);
+        card = game.draw(who, forcedId); forcedId = null;
         talk.start(cast[who], { ...VISIT, line: card.call });
         if (!hintDone) hideHint();
       }
@@ -391,7 +397,7 @@ function tick(dt) {
   if (!hintDone && (look.locked || Math.abs(look.yaw) > 0.9)) hideHint();   // 말이 걸리면 안내는 바로 치움 (말풍선·버튼과 겹침)
 }
 function frame(now) {
-  if (!window.__dev?.paused) tick(Math.min(0.05, (now - last) / 1000));
+  if (!window.__dev?.paused) tick(Math.min(0.05, (now - last) / 1000) * (window.__dev?.timeScale ?? 1));
   if (document.visibilityState === 'visible') adaptRes(now - last);
   last = now;
   if (talk.busy || ending.kind === 'marked' || ending.staring || ++shadowTick % 3 === 0) renderer.shadowMap.needsUpdate = true;
@@ -401,7 +407,8 @@ function frame(now) {
 }
 // 개발 중 확인용 (빌드에는 안 들어감): 콘솔에서 __dev.start() 출근, __dev.call() 또는 __dev.call('대리') 로 바로 말 걸기, __dev.end('marked'|'burnout'|'success') 엔딩,
 // __dev.step(초) 로 시간 빨리 감기, __dev.paused = true 로 멈춤
-if (import.meta.env.DEV) window.__dev = { office, sound, talk, look, cast, floor, STARE, get game() { return game; }, start, end: finish, get mode() { return mode; }, renderer, scene, showPerfTip, call: (who) => { forced = who || null; nextTalk = 0; },
+if (import.meta.env.DEV) window.__dev = { office, sound, talk, look, cast, floor, STARE, get game() { return game; }, start, end: finish, get mode() { return mode; }, renderer, scene, showPerfTip, call: (who, id) => { forced = who || null; forcedId = id || null; nextTalk = 0; },
+  timeScale: 1, CUT, SLAM, ask, hud, ending, ENDING, shoot: (work, eye, t, limit) => { game.shoot(work, eye, t); shootLimit = limit ?? null; }, get STARE_() { return STARE; },
   step: (sec) => { for (let i = 0; i < sec * 60; i++) tick(1 / 60); renderer.shadowMap.needsUpdate = true; renderer.render(scene, cam); ending.afterRender(); },
   get res() { return { pixelRatio, slowAvg: +slowAvg.toFixed(1) }; } };
 renderer.compile(scene, cam);   // 숨어 있는 인물까지 미리 준비 → 처음 나타나는 순간 끊기지 않게

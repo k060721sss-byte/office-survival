@@ -9,3 +9,7 @@ office3d-prototype.html
 layout.html
 .env.local
 .env
+
+tools/shoot/out/
+tools/shoot/out_take.log
+shorts/

@@ -146,7 +146,9 @@ export function createGame() {
     },
 
     // 부탁 하나 뽑기. who = cards.json people 의 키
-    draw(who) {
+    // 촬영 모드 전용: 게이지·근무 시각을 직접 맞춤
+    shoot(work, eye, t) { s.work = work; s.eye = eye; s.t = t; },
+    draw(who, forceId) {   // forceId = 촬영 모드 전용 (그 카드를 그대로 뽑음)
       let { types, levels } = phase();
       const script = RULES.opening[opened++];
       if (script && script.who === who) { types = [script.type]; levels = { 1: 1 }; }
@@ -166,7 +168,7 @@ export function createGame() {
       const key = c => c.type + lv(c), count = {}; pool.forEach(c => { count[key(c)] = (count[key(c)] || 0) + 1; });
       const wt = c => tw(c) * (levels[lv(c)] || 1) / count[key(c)];
       let r = Math.random() * pool.reduce((a, c) => a + wt(c), 0);
-      const card = pool.find(c => (r -= wt(c)) < 0) || pool[pool.length - 1];
+      const card = (forceId && DATA.cards.find(c => c.id === forceId)) || pool.find(c => (r -= wt(c)) < 0) || pool[pool.length - 1];
       if (card.topic) s.topics[card.topic] = s.t;
       recent.push(card.id); if (recent.length > 12) recent.shift();
       const type = DATA.types[card.type] || DATA.types.half;
