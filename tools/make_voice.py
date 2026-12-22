@@ -1,5 +1,6 @@
 """캐릭터 대사 음성 생성. 대표·팀장 = Gemini TTS(글로 설계한 목소리), 대리·인턴 = Google Cloud Text-to-Speech. 결과는 public/voice/<언어>/<사람>/<해시>.mp3
   사용: GOOGLE_TTS_KEY=키 GEMINI_API_KEY=키 python3 tools/make_voice.py [--sample 폴더] [--lang ko|en]
+  - Gemini TTS 는 모델마다 하루 요청 제한(Tier 1: 100회)이 있다. 넘치면 GEMINI_MODEL=gemini-3.8-flash-lite-tts 로 이어 뽑는다.
   - 키는 환경변수로만 받는다 (저장소에 넣지 말 것). 이미 만든 파일은 건너뜀. 읽을 대사 목록은 lines() 참고.
   - 파일 이름의 해시는 src/voice.js 의 hashLine 과 같은 계산 (사람 키 + 대사)
 """
@@ -77,7 +78,7 @@ def gemini(path, body):
         time.sleep(wait)
 
 def synth_gemini(cfg, text):
-    d = gemini('interactions', {'model': 'gemini-3.8-flash-tts', 'response_format': {'type': 'audio'},
+    d = gemini('interactions', {'model': os.environ.get('GEMINI_MODEL', 'gemini-3.8-flash-tts'), 'response_format': {'type': 'audio'},
                'input': [{'type': 'user_input', 'content': [{'type': 'text', 'text': text}]}],
                'generation_config': {'speech_config': [{'voice': cfg['id']}]}})
     wav = next(base64.b64decode(x['data']) for s in d['steps'] for x in (s.get('content') or []) if x.get('data'))
