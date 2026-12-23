@@ -252,6 +252,12 @@ body.title .hud, body.title .hint, body.ending .hint, body.result .hud { display
 .title-screen .more { display: flex; flex-wrap: wrap; justify-content: center; align-items: center; gap: 2px 14px; margin-top: 8px; }
 .screen .link { padding: 8px 4px; background: none; color: inherit; font: 700 14px/1.2 'Noto Sans KR', sans-serif; text-decoration: underline; text-underline-offset: 4px; }
 .title-screen .more .home { font-size: 14px; opacity: 1; padding: 8px 4px; text-decoration: underline; text-underline-offset: 4px; }
+/* 조금 낮은 가로 화면(폴드 펼침·작은 노트북): 글자 덩어리를 줄여 얼굴을 가리지 않게 */
+@media (max-height: 640px) and (min-aspect-ratio: 5/4) {
+  .title-screen h1 { font-size: 60px; } .title-screen p { margin: 4px 0 12px; }
+  .week { margin-bottom: 10px; } .week button { padding: 6px 4px 5px; } .week button b { font-size: 20px; }
+  .title-screen .go { min-height: 50px; font-size: 24px; } .title-screen .more { margin-top: 2px; }
+}
 /* 낮은 화면(가로로 눕힌 폰) */
 @media (max-height: 480px) {
   .title-screen h1 { font-size: 46px; }
