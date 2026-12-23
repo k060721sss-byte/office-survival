@@ -53,8 +53,6 @@ const easeInOut = x => x < 0.5 ? 4 * x * x * x : 1 - (-2 * x + 2) ** 3 / 2;
 const backOut = x => { const s = 1.1, u = x - 1; return 1 + (s + 1) * u * u * u + s * u * u; };  // 살짝 지나쳤다 돌아옴
 
 export function createLook(cam, canvas) {
-  // 동작 줄이기 설정이면 휙 돌지 않고 바로 넘어감 (개발 중 주소 끝에 #motion 을 붙이면 무시)
-  const reduce = matchMedia('(prefers-reduced-motion: reduce)').matches && !(import.meta.env.DEV && /motion/.test(location.search + location.hash));
   // 지금 상태 (yaw +: 왼쪽, pitch +: 위)
   const s = { yaw: 0, pitch: 0, fov: BASE_FOV, roll: 0, lean: 0 };   // fov는 아래 fit 뒤 update()가 대기 중 화면비에 맞춰 갱신
   let tYaw = 0, tPitch = 0;    // 마우스가 가려는 방향
@@ -98,7 +96,6 @@ export function createLook(cam, canvas) {
 
   // yawOnly: 지나쳤다 돌아오는 ease 는 좌우에만 (위아래까지 튀면 천장이 번쩍 보임)
   function tween(to, dur, ease, done, yawOnly = false) {
-    if (reduce) dur = 0.001;
     anim = { from: { ...s }, to, t: 0, dur, ease, done, yawOnly };
   }
 
@@ -134,8 +131,8 @@ export function createLook(cam, canvas) {
       s.yaw = Math.atan2(-dir.x, -dir.z) + WHIP.faceYaw;
       s.pitch = Math.atan2(dir.y, Math.hypot(dir.x, dir.z)) - BASE_PITCH;
       s.roll = WHIP.roll * 2.2; s.lean = 1;
-      s.fov = fit(reduce ? fov : fov * CUT.punchFov / WHIP.fov);
-      shake = reduce ? 0 : CUT.shake; cutFrame = true;
+      s.fov = fit(fov * CUT.punchFov / WHIP.fov);
+      shake = CUT.shake; cutFrame = true;
       tween({ ...s, fov: fit(fov), roll: WHIP.roll }, CUT.settle, x => 1 - (1 - x) ** 3, done);
     },
 
@@ -146,7 +143,7 @@ export function createLook(cam, canvas) {
         return { yaw: Math.atan2(-dir.x, -dir.z), pitch: Math.atan2(dir.y, Math.hypot(dir.x, dir.z)) - BASE_PITCH }; };
       const a = aimOf(point);
       Object.assign(s, { yaw: a.yaw, pitch: a.pitch, fov: fit(fov), roll });     // 컷이라 각을 감을 필요 없음
-      cutFrame = true; shake = reduce ? 0 : CUT.shake * 0.5;
+      cutFrame = true; shake = CUT.shake * 0.5;
       if (to) {
         const b = aimOf(to);   // atan2 값 그대로 (-π~π): 내 앞쪽을 지나며 훑음 (등 뒤로 돌지 않게)
         tween({ ...s, yaw: b.yaw, pitch: b.pitch, roll: -roll }, dur, easeInOut);
@@ -155,7 +152,7 @@ export function createLook(cam, canvas) {
 
     // 반응하는 동안 화면이 천천히 조여 듦 (수락·거절 똑같이. 색 번쩍임 없음: HANDOFF 2-4)
     jolt(kind) {
-      if (reduce || !locked || (kind !== 'yes' && kind !== 'no')) return;
+      if (!locked || (kind !== 'yes' && kind !== 'no')) return;
       if (kind === 'no') {   // 거절: 더 바짝, 화면이 비스듬히 기울며 조여 듦 (불안한 더치 앵글)
         shake = CUT.shake * 0.7;
         tween({ ...s, fov: fit(WHIP.fov * DREAD.fov), roll: WHIP.roll * DREAD.roll }, DREAD.dur, x => x * x * (3 - 2 * x));
@@ -165,7 +162,7 @@ export function createLook(cam, canvas) {
     // 큰 데미지 반응: jolt 뒤에 덧붙임. 줌이 쾅 당겨지고 흔들리며(거절) / 몸이 눌림(수락), 잠시 뒤 박동처럼 한두 번 더
     slam(kind) {
       const c = SLAM[kind];
-      if (reduce || !locked || !c) return;
+      if (!locked || !c) return;
       pun = c.punch; shake = Math.max(shake, c.shake);
       pressT = c.press || 0; slamT = 0; slamKind = kind;
     },
@@ -203,7 +200,7 @@ export function createLook(cam, canvas) {
         if (anim.t >= 1) { const d = anim.done; anim = null; d && d(); }
       } else if (!locked) {
         s.fov = fit(BASE_FOV);                                   // 폴드 커버처럼 아주 길쭉한 화면·접고 펼 때도 모니터가 안 잘리게
-        const k = reduce ? 1 : 1 - Math.exp(-dt * LOOK.follow);
+        const k = 1 - Math.exp(-dt * LOOK.follow);
         s.yaw += (tYaw - s.yaw) * k;
         s.pitch += (tPitch - s.pitch) * k;
       }

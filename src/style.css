@@ -63,7 +63,6 @@ body {
 }
 /* 반응 자막이 뜨면 같은 자리의 말풍선은 바로 비켜 줌 */
 .call.on ~ .ask { opacity: 0; transition: none; }
-@media (prefers-reduced-motion: reduce) { .call.on { animation: none; } #c.whip { filter: none; } }
 
 /* ---------- HUD: 시계 + 게이지 (ui.js) ---------- */
 .hud { position: fixed; left: max(3vw, 14px); top: calc(env(safe-area-inset-top, 0px) + 14px);
@@ -110,7 +109,6 @@ body {
 .gfloat.down { color: #a9e6c8; }
 @keyframes gFloat { 0% { opacity: 0; transform: translateY(6px) scale(.8); } 15% { opacity: 1; transform: translateY(0) scale(1.15); }
   100% { opacity: 0; transform: translateY(-16px) scale(1); } }
-@media (prefers-reduced-motion: reduce) { .gauge.hit b, .gauge.hit em, .gauge.ease b { animation: none; } .gfloat { animation-duration: .01s; } }
 
 /* ---------- 말풍선 (얼굴 아래, 버튼 위) ---------- */
 .ask { position: fixed; left: 50%; bottom: calc(env(safe-area-inset-bottom, 0px) + 36px + var(--ch, 76px));
@@ -123,7 +121,6 @@ body {
 .ask.press .text { font-weight: 700; letter-spacing: -.01em; }                /* 협상이 안 통해 더 세게 다시 물을 때: 말풍선이 덜덜 */
 .ask.press.on { animation: pressShake .09s steps(2) infinite; }
 @keyframes pressShake { 0% { translate: -1.5px 1px; } 100% { translate: 1.5px -1px; } }
-@media (prefers-reduced-motion: reduce) { .ask.press.on { animation: none; } }
 .ask .who { display: block; font-size: 12px; font-weight: 700; color: #6b665e; }
 .ask .who b { margin-left: 7px; padding: 2px 7px; border-radius: 99px; color: #fff; background: #1f7a4a; } .ask .who b.foe { background: #a8473f; }
 .ask .text { margin: 2px 0 10px; font: 25px/1.3 'Do Hyeon', 'Noto Sans KR', sans-serif; word-break: keep-all; }
@@ -467,7 +464,6 @@ html[lang="en"] .micro .seal { font-size: 42px; } html[lang="en"] .micro .seal.n
 .micro .cursor[hidden] { display: none; }
 @media (max-aspect-ratio: 4/5) { .micro { padding-top: 120px; } .micro .stage { height: min(56vh, 128vw); } .micro .cmd.small { top: -58px; } .micro .cmd.big { bottom: calc(100% - 50px); } }
 @media (max-height: 520px) { .micro { padding: 34px 8px 6px; } .micro .desk { width: min(70vw, 150vh); } .micro .stage { height: 62vh; } .micro header { padding: 3px 10px; font-size: 14px; } .micro .pc { border-width: 6px; } .micro .fuse { height: 8px; } .micro .cmd { gap: 4px; } .micro .cmd small, .micro .cmd span { font-size: 15px; padding-block: 4px; } .micro .cmd small { padding: 0; } .micro .cmd.big { bottom: calc(100% - 78px); } .micro .cmd.small { top: -26px; } .micro .rule:not(.fail) { display: none; } .micro .rule.fail { top: auto; bottom: 2px; } .micro .seal.no { width: 80px; height: 80px; font-size: 30px; border-width: 5px; } }
-@media (prefers-reduced-motion: reduce) { .micro *, .splash b { animation: none !important; } }
 /* 낱말·숫자 칸 */
 .micro .word, .micro .ans, .micro .tile { display: grid; place-items: center; border-radius: 8px; background: #fff; border: 2px solid #1d1d1f; font-size: calc(var(--u) * 8); }
 .g-typo .stage { background: #e8e4da; } .micro .word { font-size: calc(var(--u) * 7.4); } html[lang="en"] .micro .word { font-size: calc(var(--u) * 6.2); }

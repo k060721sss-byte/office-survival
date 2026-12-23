@@ -23,7 +23,6 @@ export const HUD_FX = {
   pulse: [2, 9],   // 맥박 빠르기 (위급 0 → 1, 초당 라디안/π)
   jump: 3,         // 한 번에 이만큼(%) 넘게 바뀌면 튀는 연출
 };
-const calm = matchMedia('(prefers-reduced-motion: reduce)').matches && !(import.meta.env.DEV && /motion/.test(location.search + location.hash));
 
 export function createHud() {
   const clock = $('hudClock'), work = $('gWork'), eye = $('gEye'), pWork = $('pWork'), pEye = $('pEye'), panel = $('hud');
@@ -54,7 +53,7 @@ export function createHud() {
     const beat = d > 0 ? Math.pow(Math.abs(Math.sin(now / 1000 * Math.PI * speed / 2)), 6) : 0;  // 쿵·쿵 하는 맥박
     r.row.style.setProperty('--d', d.toFixed(3));
     r.row.style.setProperty('--beat', (beat * d).toFixed(3));
-    const amp = calm ? 0 : HUD_FX.shake * Math.max(0, (d - 0.5) / 0.5) ** 1.5;          // 75%부터 떨림
+    const amp = HUD_FX.shake * Math.max(0, (d - 0.5) / 0.5) ** 1.5;          // 75%부터 떨림
     r.row.style.translate = amp ? `${((Math.random() - 0.5) * 2 * amp).toFixed(1)}px ${((Math.random() - 0.5) * amp).toFixed(1)}px` : '';
     r.row.classList.toggle('high', value > 75);
     return d;
