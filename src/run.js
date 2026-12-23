@@ -36,7 +36,7 @@ export function createRun({ hall, cam, cast, scene, sound, say, onHit }) {
     const end = rows.at(-1).z - 11;
     hall.lift.position.z = end; hall.doors(1); hall.root.visible = true;
     fogWas.near = scene.fog.near; fogWas.far = scene.fog.far; fogWas.color.copy(scene.fog.color);
-    scene.fog.near = 12; scene.fog.far = 34; scene.fog.color.set(0x8d857a);
+    scene.fog.near = 12; scene.fog.far = 34; scene.fog.color.set(0x8d857a); scene.background.set(0x8d857a);
     for (const c of Object.values(cast)) { c.group.visible = false; c.lowerCup?.(true); c.react(null); }
     st = { rows, end, z: 0, lane: 1, x: 0, v: 0, top: 6.4 * (1 + (speed - 1) * 0.42), t: 0, slow: 0, shake: 0, hits: 0, phase: 'run', helped: 0, roll: 0, stepAt: 0, last: WHO.reduce((a, b) => (rel[b] < rel[a] ? b : a)) };
     on = true;
@@ -111,7 +111,7 @@ export function createRun({ hall, cam, cast, scene, sound, say, onHit }) {
   function stop() {
     if (!on) return; on = false; hall.root.visible = false;
     for (const c of Object.values(cast)) { c.group.visible = false; c.group.rotation.set(0, 0, 0); c.head.scale.setScalar(1); c.lowerCup?.(false); c.grab(0); c.react(null); }
-    scene.fog.near = fogWas.near; scene.fog.far = fogWas.far; scene.fog.color.copy(fogWas.color);
+    scene.fog.near = fogWas.near; scene.fog.far = fogWas.far; scene.fog.color.copy(fogWas.color); scene.background.copy(fogWas.color);
     st = null;
   }
   return { start, update, stop, dodge, get on() { return on; }, get state() { return st; }, get left() { return st ? Math.max(0, (st.z - st.end) / -st.end) : 1; } };

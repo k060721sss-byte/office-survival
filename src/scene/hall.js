@@ -29,7 +29,7 @@ export function buildHall(scene) {
       g.fillStyle = '#fbf8f2'; g.fillRect(x + 505, 66, 160, 100); g.fillStyle = ['#a8473f', '#1f7a4a', '#2F5BD3'][i]; g.fillRect(x + 505, 66, 160, 20); g.fillStyle = '#1d1d1f'; g.font = 'bold 24px "Noto Sans KR", sans-serif'; g.fillText(POSTER[i], x + 585, 134, 148);
     }
   });
-  wallT.wrapS = THREE.RepeatWrapping; wallT.repeat.set(len / 18, 1);
+  wallT.anisotropy = 8; wallT.wrapS = THREE.RepeatWrapping; wallT.repeat.set(len / 18, 1);
   for (const s of [-1, 1]) { const m = put(new THREE.PlaneGeometry(len, h), mat({ map: wallT }), s * w / 2, h / 2, mid); m.rotation.y = -s * Math.PI / 2; }
   // 천장 등
   const lampM = new THREE.MeshBasicMaterial({ color: 0xfff6e2 }), lamps = new THREE.InstancedMesh(box(1.1, 0.04, 0.5), lampM, Math.ceil(len / 6)), m4 = new THREE.Matrix4();
@@ -48,7 +48,7 @@ export function buildHall(scene) {
   const lf = put(new THREE.PlaneGeometry(dw, 1.9), dark, 0, 0.012, -1, lift); lf.rotation.x = -Math.PI / 2;
   const lc = put(new THREE.PlaneGeometry(dw, 1.9), warm, 0, dh, -1, lift); lc.rotation.x = Math.PI / 2;
   const doors = [-1, 1].map(s => put(box(dw / 2, dh, 0.06), steel, s * dw / 4, dh / 2, -0.06, lift));
-  const sign = put(new THREE.PlaneGeometry(0.9, 0.3), new THREE.MeshBasicMaterial({ map: canvasTex(384, 128, (g, a, b) => { g.fillStyle = '#121316'; g.fillRect(0, 0, a, b); g.fillStyle = '#ffb14a'; g.font = '76px "Do Hyeon", sans-serif'; g.textAlign = 'center'; g.fillText('▼ 18:00', a / 2, 90); }) }), 0, dh + 0.28, 0.12, lift);
+  const sign = put(new THREE.PlaneGeometry(1.2, 0.4), new THREE.MeshBasicMaterial({ fog: false, map: canvasTex(384, 128, (g, a, b) => { g.fillStyle = '#121316'; g.fillRect(0, 0, a, b); g.fillStyle = '#ffb14a'; g.font = '76px "Do Hyeon", sans-serif'; g.textAlign = 'center'; g.fillText('▼ 18:00', a / 2, 90); }) }), 0, dh + 0.27, 0.13, lift);
 
   // 사람 발밑 그림자
   const shadowT = canvasTex(64, 64, (g) => { const r = g.createRadialGradient(32, 32, 2, 32, 32, 30); r.addColorStop(0, 'rgba(0,0,0,.55)'); r.addColorStop(1, 'rgba(0,0,0,0)'); g.clearRect(0, 0, 64, 64); g.fillStyle = r; g.fillRect(0, 0, 64, 64); });

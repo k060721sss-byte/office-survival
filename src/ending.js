@@ -29,7 +29,7 @@ export const ENDING = {
   // 퇴근: 엘리베이터 문이 닫히는 동안(run.js) 햇빛이 화면을 채우기 시작·끝 (초)
   exit: { shot: 1.3, fade: [2.9, 4.0] },
   // 시작 화면: 네 사람이 웃으며 내려다봄
-  title: { look: [0.0, 1.7, 1.15], fov: 54, dist: 0.95, lean: 0.95 },
+  title: { faces: { 인턴: [-0.74, 0.3], 팀장: [-0.26, 0.42], 대표: [0.25, 0.4], 대리: [0.74, 0.28] }, look: [0.0, 1.7, 1.15], fov: 54, dist: 0.95, lean: 0.95 },
 };
 
 const $ = id => document.getElementById(id);
@@ -60,7 +60,7 @@ export function createEnding({ look, cam, canvas, cast, portraits, onCard }) {
     look.update(0, performance.now());
     const dist = portrait ? S.dist * ENDING.near : S.dist;
     const halfH = dist * t, halfW = halfH * cam.aspect;
-    for (const [key, [x, y, turn = 0]] of Object.entries(portrait ? ENDING.facesPortrait : ENDING.faces)) {
+    for (const [key, [x, y, turn = 0]] of Object.entries(portrait ? ENDING.facesPortrait : S.faces || ENDING.faces)) {
       const c = cast[key], g = c.group;
       const face = new THREE.Vector3(x * halfW, y * halfH, -dist).applyQuaternion(cam.quaternion).add(cam.position);
       g.rotation.order = 'YXZ';

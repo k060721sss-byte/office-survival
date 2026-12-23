@@ -419,8 +419,8 @@ function tick(dt) {
 
   if (!hintDone && (look.locked || Math.abs(look.yaw) > 0.9)) hideHint();   // 말이 걸리면 안내는 바로 치움 (말풍선·버튼과 겹침)
 }
-function frame(now) {
-  if (!window.__dev?.paused) tick(Math.min(0.05, (now - last) / 1000) * (window.__dev?.timeScale ?? 1));
+function frame(now) {   // 불러오기가 길면 첫 프레임의 now 가 last 보다 옛날이라 시간이 거꾸로 갈 수 있음 → 0 아래로는 안 감
+  if (!window.__dev?.paused) tick(Math.max(0, Math.min(0.05, (now - last) / 1000)) * (window.__dev?.timeScale ?? 1));
   if (document.visibilityState === 'visible') adaptRes(now - last);
   last = now;
   shadowTick++;

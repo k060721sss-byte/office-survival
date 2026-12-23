@@ -172,7 +172,7 @@ body {
 @media (max-height: 520px) { .call { bottom: 88px; } .choices { bottom: 10px; } .ask { bottom: calc(18px + var(--ch, 60px)); padding: 8px 14px 10px; } .ask .text { font-size: 20px; } .choices button { min-height: 52px; font-size: 18px; } }
 
 /* 가로 화면: 말풍선을 얼굴 옆으로 빼서 표정을 가리지 않음 */
-@media (min-aspect-ratio: 5/4) {
+@media (min-aspect-ratio: 5/4) and (min-width: 760px) {
   .ask { left: min(50% + 37vh, 100% - 316px); right: 16px; width: auto; max-width: 460px; top: 27%; bottom: auto; transform: translateX(10px); }
   .ask.on { transform: none; }
   .ask::after { left: -9px; top: 50%; margin: -9px 0 0; border: 9px solid transparent; border-left: 0; border-right-color: #f4f1eb; }
