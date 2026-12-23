@@ -54,10 +54,11 @@
     <div class="pc">
       <header><span class="task"></span><span class="dots"></span></header>
       <div class="stage"></div>
-      <div class="cursor" hidden></div>
+      <div class="cursor" data-me="내 시선" hidden></div>
       <div class="fuse"><i></i></div>
     </div>
-    <div class="cmd" role="status" aria-live="assertive"></div>
+    <div class="cmd" role="status" aria-live="assertive"><small></small><b></b><span></span></div>
+    <div class="rule" aria-hidden="true"></div>
     <div class="seal" aria-hidden="true"></div>
   </div>
 </section>
@@ -70,6 +71,7 @@
   <div class="week" id="week" role="radiogroup" aria-label="요일 고르기"></div>
   <button type="button" class="go" id="bStart">출근하기</button>
   <div class="more">
+    <button type="button" class="link" id="bDrill">업무 연습 <b id="dCount"></b></button>
     <button type="button" class="link" id="bTitles">칭호 모음 <b id="tCount"></b></button>
     <button type="button" class="link" data-rank data-rank-open>전체 랭킹</button>
     <a class="home" href="https://5bunman.kr/">5분만 다른 게임</a>
@@ -121,6 +123,14 @@
     <h2>칭호 모음 <span id="titlesCount"></span></h2>
     <ul id="titlesList" class="titles"></ul>
     <button type="button" class="go" id="titlesClose">닫기</button>
+  </div>
+</section>
+<section class="screen rank-screen" id="drillScreen" aria-label="업무 연습" hidden>
+  <div class="board">
+    <h2>업무 연습 <span id="drillCount"></span></h2>
+    <p class="stats">통과할 때마다 한 단계씩 빨라져요. 점수와 랭킹에는 안 들어가요.</p>
+    <div id="drillList" class="drills"></div>
+    <button type="button" class="go" id="drillClose">닫기</button>
   </div>
 </section>
 <script type="module" src="/src/main.js"></script>

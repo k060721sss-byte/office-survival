@@ -6,7 +6,7 @@ import { createLook, WHIP, CUT, SLAM } from './look.js';
 import { createTalk } from './talk.js';
 import { optimizeScene } from './scene/optimize.js';
 import { createGame, DAYS, DATA, RULES } from './game.js';
-import { createMicro, pickGame } from './micro/index.js';
+import { createMicro, pickJobs, GAMES } from './micro/index.js';
 import { createRun } from './run.js';
 import { createMeta, TITLES } from './meta.js';
 import { AFTER } from './after.js';
@@ -198,9 +198,9 @@ async function accept(line) {
   if (!n) return;
   office.addPaper(n);
   look.drift({ yaw: 0, pitch: 0, fov: 30, roll: 0, lean: 0 }, 0.3);
-  let bad = 0; const marks = [];
-  for (let i = 0; i < n; i++) {
-    const r = await micro.play(pickGame(c, i), { level: Math.max(0, game.level - (c.dealt ? 1 : 0)), speed: game.speed * (c.dealt ? 0.88 : 1), who: c.who, label: c.task || c.text, marks, total: n, streak: game.s.streak });
+  let bad = 0; const marks = [], jobs = pickJobs(c, n, { first: day === 0 && game.s.beat < 3, played: micro.log });
+  for (const job of jobs) {
+    const r = await micro.play(job.id, { v: job.v, level: Math.max(0, game.level - (c.dealt ? 1 : 0)), speed: game.speed * (c.dealt ? 0.88 : 1), who: c.who, label: job.label, marks, total: n, streak: game.s.streak });
     game.round(c, r.win); marks.push(r.win); if (!r.win) bad++;
     if (game.ending) return;
   }
@@ -223,7 +223,7 @@ async function refuse() {
   if (r.power >= 1) { look.slam('no'); sound.slam('no'); }
   if (!r.dodge) { await wait(1.7); return leave(); }
   await stareCuts(refusals === 1 ? 3 : 1);
-  const m = await micro.play('eyes', { level: game.level, speed: game.speed, who: c.who });
+  const m = await micro.play('eyes', { level: game.level, speed: game.speed, who: c.who, label: tr('거절했더니 다들 쳐다보는 중') });
   game.dodged(c, m.win);
   if (game.ending) return;
   const fake = DATA.reacts[c.who].noSmile;
@@ -292,7 +292,7 @@ function paintWeek() {
     const n = document.createElement('b'), s = document.createElement('small'); n.textContent = LANG === 'en' ? D.name.slice(0, 3) : D.name[0]; s.textContent = !open ? '🔒' : meta.best[i] || '–'; b.append(n, s);
     b.addEventListener('click', () => { day = i; paintWeek(); }); return b;
   }));
-  $('bStart').textContent = trf('{d} 출근하기', { d: DAYS[day].name }); $('tCount').textContent = `${meta.titles.size}/${TITLES.length}`;
+  $('bStart').textContent = trf('{d} 출근하기', { d: DAYS[day].name }); $('tCount').textContent = `${meta.titles.size}/${TITLES.length}`; $('dCount').textContent = drilled();
 }
 // 결과 화면 큰 버튼: 퇴근했으면 다음 요일, 아니면 같은 요일 다시
 let after = 0;
@@ -310,8 +310,23 @@ function openTitles() {
   $('titlesCount').textContent = `${meta.titles.size}/${TITLES.length}`; $('titlesScreen').hidden = false; $('titlesClose').focus({ preventScroll: true });
 }
 const closeTitles = () => { $('titlesScreen').hidden = true; };
+/* 업무 연습: 첫 화면에서 미니 업무 하나만 골라 해 보기. 통과하면 다음 판이 한 단계 어려워짐 (창을 닫으면 처음부터) */
+const drill = {}, drillIds = Object.keys(GAMES), drilled = () => `${drillIds.filter(id => micro.log[id]?.ok).length}/${drillIds.length}`;
+function openDrill(focus) {
+  $('drillList').replaceChildren(...drillIds.map(id => { const b = document.createElement('button'), n = document.createElement('b'), s = document.createElement('small'), lv = drill[id] || 0; b.type = 'button'; b.className = micro.log[id]?.ok ? 'got' : '';
+    n.textContent = tr(GAMES[id].name); s.textContent = lv ? trf('{n}단계', { n: lv + 1 }) : tr(micro.log[id]?.ok ? '통과함' : micro.log[id]?.n ? '도전 중' : '아직 안 해봄'); b.append(n, s); b.addEventListener('click', () => playDrill(id)); if (id === focus) setTimeout(() => b.focus({ preventScroll: true })); return b; }));
+  $('drillCount').textContent = drilled(); $('drillScreen').hidden = false; if (!focus) $('drillClose').focus({ preventScroll: true });
+}
+async function playDrill(id) {
+  const lv = drill[id] || 0; sound.unlock(); $('drillScreen').hidden = true; $('title').hidden = true; document.activeElement?.blur();
+  const r = await micro.play(id, { level: lv, speed: 1 + lv * 0.16, who: pick(['대표', '팀장', '팀장', '대리']), label: tr('업무 연습'), total: 1 });
+  if (mode !== 'title') return;
+  drill[id] = r.win ? Math.min(4, lv + 1) : lv; $('title').hidden = false; paintWeek(); openDrill(id);
+}
+const closeDrill = () => { $('drillScreen').hidden = true; for (const id in drill) delete drill[id]; };
+$('bDrill').addEventListener('click', () => openDrill()); $('drillClose').addEventListener('click', closeDrill);
 $('bTitles').addEventListener('click', openTitles); $('rTitles').addEventListener('click', openTitles); $('titlesClose').addEventListener('click', closeTitles);
-addEventListener('keydown', e => { if (e.key === 'Escape') closeTitles(); });
+addEventListener('keydown', e => { if (e.key === 'Escape') { closeTitles(); closeDrill(); } });
 
 /* 휙 돌 때 가로 모션 블러 + 마주볼 때 역광 번짐·비네트 */
 const blur = document.getElementById('whipBlur');

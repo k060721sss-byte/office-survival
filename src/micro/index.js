@@ -1,23 +1,33 @@
 // 미니 업무 진행기: 화면 가운데에 모니터를 띄우고 games.js 의 게임 하나를 몇 초 동안 돌린다.
-//   흐름: 구호("때려!") → 시작 → 해내거나 / 망치거나 / 시간 끝 → 결재 도장(통과·반려) → 끝
+//   흐름: 안내(왜 하는지 · 구호 · 한 줄 설명 + 손가락 시범) → 시작 → 해내거나 / 망치거나 / 시간 끝 → 결재 도장(통과, 반려 + 이유) → 끝
+//   처음 하는 게임은 안내를 길게, 해 본 게임은 짧게. 안내 중에 누르면 바로 시작
 // 좌표: 무대 한가운데가 (0,0), 단위 u. 무대는 언제나 가로 120u × 세로 80u 이상 (폰 세로 화면은 위아래가 더 김)
 // 조작: 마우스·손가락, 키보드(방향키 = 커서 이동, 스페이스·엔터 = 누르기). 게임은 down/up/move/tap 만 받으면 된다
-import { GAMES } from './games.js';
+import { GAMES as BASIC } from './games.js';
+import { MORE } from './games-more.js';
+import { ART } from './art.js';
 import { tr, trf } from '../lang.js';
+export { pickJobs } from './jobs.js';
 
 const $ = id => document.getElementById(id);
-const HOW = { tap: '콕 누르기', mash: '마구 누르기', hold: '꾹 누르기', move: '움직이기', timing: '딱 맞춰 누르기' };
-const READY = 0.75, FIRST = 1.35, STAMP = 0.7;    // 구호를 보여 주는 시간 (처음 하는 게임은 FIRST) / 도장을 보여 주는 시간 (초)
+export const GAMES = { ...MORE, ...BASIC };
+const READY = [2.4, 1.25, 0.9];         // 안내를 보여 주는 시간 (초): 처음 / 두 번째 / 그 뒤
+const SKIP = [1, 0.5, 0.35];            // 이만큼 지나면 눌러서 안내를 넘길 수 있음 (앞 게임의 연타가 이어져 바로 넘어가지 않게)
+const STAMP = { win: 0.7, lose: 1.25 }; // 도장을 보여 주는 시간. 반려는 이유를 읽을 수 있게 더 길게
+const KEY = 'hs_micro';                 // 이 기기 기록 { 게임 id: { n 해 본 수, ok 통과한 수 } }
 
 export function createMicro({ sound, faces }) {
   const root = $('micro'), pc = root.querySelector('.pc'), stage = root.querySelector('.stage'), cmd = root.querySelector('.cmd');
   const fuse = root.querySelector('.fuse i'), task = root.querySelector('.task'), dots = root.querySelector('.dots'), seal = root.querySelector('.seal');
-  const cursor = root.querySelector('.cursor'), peek = root.querySelector('.peek');
+  const why = cmd.querySelector('small'), word = cmd.querySelector('b'), how = cmd.querySelector('span');
+  const cursor = root.querySelector('.cursor'), peek = root.querySelector('.peek'), rule = root.querySelector('.rule');
   let cur = null;                   // 지금 게임 { def, c, game, phase, t, left, limit, done }
-  const keys = new Set(), seen = new Set();
+  const keys = new Set(), log = {};
+  try { const d = JSON.parse(localStorage.getItem(KEY)) || {}; for (const id in GAMES) if (d[id]) log[id] = { n: +d[id].n || 0, ok: +d[id].ok || 0 }; } catch { /* 저장소 막힘·깨진 값 */ }
+  const save = () => { try { localStorage.setItem(KEY, JSON.stringify(log)); } catch { /* 저장 못 해도 진행 */ } };
 
   function open(id, opt) {
-    const def = GAMES[id];
+    const def = GAMES[id], n = (log[id] ??= { n: 0, ok: 0 }).n++; save();
     root.hidden = false; root.className = `micro ${def.bare ? 'bare' : ''} g-${id}`;
     stage.replaceChildren(); peek.replaceChildren(); peek.className = 'peek';
     task.textContent = opt.label || ''; seal.className = 'seal';
@@ -26,7 +36,7 @@ export function createMicro({ sound, faces }) {
     const W = stage.clientWidth, H = stage.clientHeight, u = Math.min(W / 120, H / 80);
     stage.style.setProperty('--u', `${u}px`); peek.style.setProperty('--u', `${u}px`);
     const c = {
-      stage, peek, faces, sound, u, hw: W / u / 2, hh: H / u / 2, lv: opt.level || 0, speed: opt.speed || 1, who: opt.who,
+      stage, peek, faces, sound, u, hw: W / u / 2, hh: H / u / 2, lv: Math.max(0, (opt.level || 0) - (n ? 0 : 1)), v: opt.v, speed: opt.speed || 1, who: opt.who,
       p: { x: 0, y: 0, on: false }, value: 0, onSlack: opt.onSlack,
       rand: (a, b) => a + Math.random() * (b - a), pick: a => a[Math.random() * a.length | 0],
       shuffle: a => { const b = [...a]; for (let i = b.length - 1; i > 0; i--) { const j = Math.random() * (i + 1) | 0; [b[i], b[j]] = [b[j], b[i]]; } return b; },
@@ -34,29 +44,38 @@ export function createMicro({ sound, faces }) {
       el(cls, html = '', k = null, parent = stage) { const n = document.createElement('div'); n.className = cls; n.innerHTML = html; if (k !== null) n.dataset.k = k; parent.append(n); return n; },
       // 가운데 기준 (x, y)에 w×h 크기로 놓기
       put(n, x, y, w, h, extra = '') { n._x = x; n._y = y; if (w) n.style.width = `${w * u}px`; if (h) n.style.height = `${h * u}px`; n.style.transform = `translate(-50%, -50%) translate(${x * u}px, ${y * u}px) ${extra}`; },
-      say(text) { cmd.textContent = text; cmd.className = 'cmd small'; fit(); },
-      win() { finish(true); }, lose() { finish(false); },
-      cut(k) { if (cur) cur.left -= cur.limit * k; shake(); sound.fx('bad'); },   // 틀리면 시간이 확 줄어듦
+      say(text) { word.textContent = text; fit(); },
+      win() { finish(true); }, lose(why) { finish(false, why); },
+      cut(k) { if (cur) cur.left -= cur.limit * k; shake(); fuse.parentElement.classList.add('cut'); setTimeout(() => fuse.parentElement.classList.remove('cut'), 250); sound.fx('bad'); },   // 틀리면 시간이 확 줄어듦
       shake,
     };
     const limit = def.time / (def.fixed ? 1 : 1 + ((opt.speed || 1) - 1) * 0.75);
-    cur = { id, def, c, game: null, phase: 'ready', t: 0, left: limit, limit, win: null, resolve: null, streak: opt.streak || 0 };
+    rule.classList.remove('fail'); cur = { id, def, c, game: null, hand: null, phase: 'ready', t: 0, left: limit, limit, win: null, resolve: null, streak: opt.streak || 0 };
+    word.textContent = def.cmd(c);          // 구호가 먼저 (누구 잔인지처럼 구호에서 정하는 값을 make 가 씀)
     cur.game = def.make(c) || {};
-    cmd.textContent = def.cmd(c); cmd.className = 'cmd big'; cmd.dataset.how = tr(HOW[def.how]); fit();
-    cur.ready = seen.has(id) ? READY : FIRST; seen.add(id);
+    why.textContent = opt.label || ''; rule.textContent = how.textContent = def.rule(c); cmd.className = 'cmd big'; fit();
+    cur.ready = READY[Math.min(2, n)]; cur.skip = SKIP[Math.min(2, n)]; root.classList.toggle('first', !n);
+    if (n < 2) { if (cur.game.hand) showHand(def.how, cur.game.hand); cur.game.pose?.(true); cur.posed = true; }
     fuse.style.transform = 'scaleX(1)'; cursor.hidden = !def.bare;
     drawCursor(); keys.clear();
     sound.jingle('ready', 1 + (c.speed - 1) * 0.6);
   }
-  function fit() { cmd.style.scale = Math.min(1, root.clientWidth * 0.94 / cmd.offsetWidth); }      // 긴 구호(영어)는 폰 폭에 맞춰 줄임
+  // 손가락 시범: 게임이 알려 준 자리(hand)에서 진짜로 해야 할 동작을 되풀이. 답을 고르는 게임은 답을 알려 주지 않고 후보들을 훑음
+  function showHand(kind, [x, y, x2 = x, y2 = y]) {
+    const { c } = cur, scan = kind === 'tap' && (x2 !== x || y2 !== y), h = cur.hand = c.el(`hand ${scan ? 'scan' : kind}`, `<i></i>${ART.hand}`);
+    c.put(h, x + 2, y + 11, 20, 24); h.style.setProperty('--dx', `${(x2 - x) * c.u}px`); h.style.setProperty('--dy', `${(y2 - y) * c.u}px`);
+  }
+  const hideHand = () => { cur?.hand?.remove(); if (cur) cur.hand = null; };
+  function fit() { word.style.scale = 1; word.style.scale = Math.min(1, root.clientWidth * 0.94 / word.offsetWidth); }      // 긴 구호(영어)는 폰 폭에 맞춰 줄임
   function shake() { pc.classList.remove('shake'); void pc.offsetWidth; pc.classList.add('shake'); }
-  function finish(win) {
+  function finish(win, reason) {
     if (!cur || cur.phase !== 'play') return;
+    hideHand(); if (win) { log[cur.id].ok++; save(); }
     cur.phase = 'stamp'; cur.t = 0; cur.win = win;
     cur.game.end?.(win);
     seal.textContent = tr(win ? '통과' : '반려'); const run = win && cur.streak >= 1 ? cur.streak + 1 : 0; seal.dataset.run = run ? trf('{n}연속', { n: run }) : ''; seal.className = `seal on ${win ? 'ok' : 'no'}`;
     sound.tune(null); sound.play('no', { volume: 0.9 }); sound.jingle(win ? 'win' : 'lose');
-    if (!win) shake();
+    if (!win) { shake(); rule.textContent = reason || cur.game.late || tr('시간 끝!'); rule.classList.add('fail'); }      // 왜 틀렸는지: 설명 자리에 빨갛게. 정답은 화면에 남아 있음
   }
   function close() { const done = cur; cur = null; root.hidden = true; stage.replaceChildren(); peek.replaceChildren(); sound.tune(null); return done; }
 
@@ -67,7 +86,9 @@ export function createMicro({ sound, faces }) {
   function moveTo(p) { Object.assign(cur.c.p, p); clampP(cur.c); drawCursor(); if (cur.phase === 'play') cur.game.move?.(cur.c.p.x, cur.c.p.y); }
   function press(cx, cy) {
     cur.c.p.on = true;
+    if (cur.phase === 'ready' && cur.t >= cur.skip) cur.t = cur.ready;      // 안내 넘기기 (누른 것은 게임에 안 들어감)
     if (cur.phase !== 'play') return;
+    hideHand();
     const hit = document.elementsFromPoint(cx, cy).map(n => n.closest?.('[data-k]')).find(n => n && root.contains(n));
     if (hit && cur.game.tap) cur.game.tap(hit.dataset.k, hit);
     else cur.game.miss?.();
@@ -91,44 +112,25 @@ export function createMicro({ sound, faces }) {
     get active() { return !!cur; },
     get bare() { return !!cur?.def.bare; },
     get state() { return cur; },           // 확인용
+    log,                                   // 해 본 기록 (연습 화면)
     // 게임 하나. 돌려주는 값 { win, value }
     play(id, opt = {}) { return new Promise(ok => { open(id, opt); cur.resolve = ok; }); },
     cancel() { if (cur) close(); },
     update(dt) {
       if (!cur) return;
       const s = cur, { c } = s; s.t += dt;
-      if (keys.size) { const v = 75 * dt; moveTo({ x: c.p.x + (keys.has('ArrowRight') - keys.has('ArrowLeft')) * v, y: c.p.y + (keys.has('ArrowDown') - keys.has('ArrowUp')) * v }); }
+      if (keys.size) { const v = (s.game.keyFast ? 130 : 75) * dt; moveTo({ x: c.p.x + (keys.has('ArrowRight') - keys.has('ArrowLeft')) * v, y: c.p.y + (keys.has('ArrowDown') - keys.has('ArrowUp')) * v }); }
       if (s.phase === 'ready') {
-        if (s.t >= s.ready) { s.phase = 'play'; s.t = 0; cmd.className = 'cmd small'; fit(); sound.tune(s.id, s.limit, c.speed); s.game.start?.(); if (c.p.on) s.game.down?.(c.p.x, c.p.y); }
+        // 때를 맞추거나 고르는 게임은 시범 손가락이 헷갈리지 않게 시작하면 바로 치움
+        if (s.t >= s.ready) { s.phase = 'play'; s.t = 0; if (s.posed) { if (s.game.pose || s.hand?.matches('.scan')) hideHand(); s.game.pose?.(false); } cmd.className = 'cmd small'; fit(); sound.tune(s.id, s.limit, c.speed); if (c.p.on && s.def.how === 'hold') s.game.down(c.p.x, c.p.y); }
       } else if (s.phase === 'play') {
         s.left -= dt;
         fuse.style.transform = `scaleX(${Math.max(0, s.left / s.limit).toFixed(4)})`;
         fuse.parentElement.classList.toggle('hot', s.left < 1.5);
+        if (s.hand && s.t > (s.ready > 2 ? 1.6 : 0.6)) hideHand();
         s.game.update?.(dt, s.t);
-        if (s.phase === 'play' && s.left <= 0) finish(!!s.game.timeout?.());
-      } else if (s.t >= STAMP) { const d = close(); d.resolve({ win: d.win, value: d.c.value }); }
+        if (s.phase === 'play' && s.left <= 0) { const r = s.game.timeout?.(); finish(r === true, r || null); }
+      } else if (s.t >= STAMP[s.win ? 'win' : 'lose']) { const d = close(); d.resolve({ win: d.win, value: d.c.value }); }
     },
   };
-}
-
-// 카드 → 어울리는 미니 업무 (앞엣것부터. 방금 한 것이면 다음 것)
-const FIT = {
-  n01: ['droop', 'typo'], n02: ['order', 'typo'], n03: ['center', 'order'], n04: ['faces', 'sorry'], n05: ['typo', 'droop'], n07: ['typo', 'droop', 'typo'],
-  n08: ['order', 'stamp'], n10: ['printer'], n11: ['center', 'order'], n12: ['sorry', 'typo'], n13: ['popups', 'typo'], n15: ['roulette', 'popups'],
-  n16: ['order', 'center'], n17: ['stamp', 'order'], n19: ['popups', 'printer'], n20: ['typo', 'center'],
-  m01: ['center', 'stamp'], m02: ['stamp', 'order'], m04: ['stamp', 'faces'], m06: ['fires'], r01: ['faces', 'popups'],
-  s01: ['popups', 'boxes'], s02: ['faces', 'popups'], s03: ['droop', 'typo'], s04: ['center', 'laugh'], s05: ['math', 'order'], s06: ['roulette', 'faces'],
-  s07: ['roulette', 'cheers'], s08: ['order', 'fires'], s09: ['typo', 'sorry'], s10: ['sorry', 'laugh'], s11: ['sorry', 'faces'], s12: ['laugh', 'stamp'],
-  s13: ['boxes', 'printer'], s14: ['math', 'droop'], s15: ['typo', 'popups'], s17: ['laugh', 'cheers'], s18: ['roulette', 'coffee'],
-  x01: ['order', 'droop'], x02: ['droop', 'stamp'], x03: ['sorry', 'laugh'], x04: ['sorry', 'faces'], x05: ['stamp', 'laugh'], x06: ['droop', 'laugh'],
-  x07: ['laugh', 'sorry'], x08: ['boxes', 'order'], x09: ['boxes', 'fires'], x10: ['sorry', 'math'], x11: ['fires', 'order'], x12: ['droop', 'coffee'], x15: ['laugh', 'center'],
-};
-const ANY = ['typo', 'order', 'stamp', 'fires', 'popups', 'printer', 'faces', 'coffee', 'sorry', 'boxes', 'center'];
-const recent = [];
-export function pickGame(card, step) {
-  const fit = card.type === 'drink' ? ['cheers'] : FIT[card.id] || ANY;
-  const list = step === 0 ? [...fit, ...ANY] : [...fit.slice(1), ...(card.who === '대표' ? ['laugh', 'coffee'] : []), ...ANY.filter(() => Math.random() < 0.6), ...ANY];
-  const id = (step === 0 && !recent.slice(0, 1).includes(list[0]) ? list[0] : null) || list.find(g => !recent.includes(g)) || list[0];
-  recent.unshift(id); recent.length = Math.min(4, recent.length);
-  return id;
 }
