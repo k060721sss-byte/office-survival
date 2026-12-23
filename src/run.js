@@ -5,9 +5,9 @@
 //   - 도착하면 엘리베이터 안에서 뒤로 돌아 닫히는 문 사이로 네 사람을 본다 (퇴근 엔딩 장면)
 import * as THREE from 'three';
 import { HALL } from './scene/hall.js';
-import { DATA } from './data.js';
+import { DATA, RULES } from './game.js';
 
-const HELP = 1.5, ROW = 9, SEE = 17, TALK = 8.6;       // 비켜 주는 사이 / 줄 간격(m) / 이만큼 앞에서 튀어나옴 / 말을 검
+const HELP = RULES.friend, ROW = 9, SEE = 17, TALK = 8.6;       // 비켜 주는 사이 / 줄 간격(m) / 이만큼 앞에서 튀어나옴 / 말을 검
 const id = (cid, who) => { const c = DATA.cards.find(x => x.id === cid); return c && (who === '팀장' ? c.text : c[who]); };
 // 모두 카드에 있는 대사 (음성 파일이 이미 있음)
 const STOP = { 대표: ['x12', 'x15', 'm01'], 팀장: ['x11', 'x12', 'd01'], 대리: ['x11', 'x12', 'd01'], 인턴: ['x11', 'x10', 's05'] };
@@ -99,7 +99,7 @@ export function createRun({ hall, cam, cast, scene, sound, say, onHit }) {
       const turn = Math.min(1, s.t / 0.75), e = turn * turn * (3 - 2 * turn), k = Math.max(0, 1 - Math.max(0, s.t - 1.5) / 1.5);
       cam.position.set(HALL.x + s.x * (1 - e), 1.5, s.end - 1.0 + 0.1 * e);
       eul.set(-0.03 * e, Math.PI * e, 0); hall.doors(k * 0.95);
-      Object.values(cast).forEach((c, i) => face(c, (i - 1.5) * 0.36, s.end + 0.5 + (i % 2) * 0.2, dt, 0.2, 1.25, i % 3 ? 0 : 0.9, 0.1));
+      Object.values(cast).forEach((c, i) => face(c, (i - 1.5) * 0.36, s.end + 0.5 + (i % 2) * 0.2, dt, 0.2, 1.25, i % 3 ? 0 : 0.62, 0.25));
       if (s.t - dt < 0.7 && s.t >= 0.7) say(s.last, line(STOP, s.last));                          // 닫히는 문 사이로 마지막 한마디
       if (s.t - dt < 3 && s.t >= 3) sound.fx('thud');
     }

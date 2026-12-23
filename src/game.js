@@ -25,8 +25,8 @@ export const RULES = {
   plan: ['ask', 'ask', 'ask', 'ask', 'slack', 'ask', 'ask', 'ask', 'ask', 'slack', 'ask', 'ask', 'ask', 'ask'],
   rushFrom: 10,                    // 이 박자부터 "빨리빨리": 미니 업무가 확 빨라짐
   rest: { work: 3, eye: 1.5 },     // 한 박자 지날 때마다 저절로 가라앉는 양
-  // 일감 하나: 해내면 win, 망치면 lose
-  win: { work: 7 }, lose: { work: 17, eye: 6 },
+  // 일감 하나: 해내면 win (2연속부터 streak 만큼, 3연속부터 두 배 덜 힘듦), 망치면 lose
+  win: { work: 8 }, streak: 1.5, lose: { work: 17, eye: 6 },
   relief: 5, soothe: 7,            // 수락하면 눈치가 풀림 = relief + soothe × 눈치/100
   rounds: { half: [1, 1, 2], big: [2, 2, 3], scary: [1, 1, 2], drink: [1, 1, 1], trap: [0, 0, 0], bonus: [0, 0, 0] },   // 단계별 일감 수
   refuse: { half: [11, 14, 17], big: [8, 11, 14], scary: [21, 25, 29], drink: [15, 15, 17] },                           // 거절하면 오르는 눈치 (× 그 사람 배율)
@@ -40,6 +40,7 @@ export const RULES = {
   run: { hit: 8 },                 // 복도에서 붙잡힐 때마다 눈치
   limit: [7.5, 5],                 // 고르는 시간 (초): 아침 → 저녁. 요일 speed 로 나눔 (금요일에도 4초는 남게)
   limitMin: 4, pressLimit: 0.6,    // 다시 물을 때 = 지금 시간 × pressLimit
+  friend: 1.5,                     // 사이가 이만큼 좋으면 내 편(복도에서 비켜 줌), 이만큼 나쁘면 앙심
   topicCool: 5,                    // 같은 주제(점심·저녁·퇴근)는 이만큼의 박자 동안 다시 안 나옴
   // 첫 출근 각본: 가장 단순한 일(프린터)부터, 세 번째에 대표까지
   opening: [{ who: '팀장', id: 'n10' }, { who: '대리', id: 'n17' }, { who: '대표', id: 'm01' }],
@@ -92,7 +93,7 @@ function pickComments(log, ending, rate) {
 
 export function createGame(day = 0) {
   const D = DAYS[day], n = RULES.plan.length;
-  const s = { day, beat: 0, hour: RULES.startHour, work: RULES.start, eye: RULES.start, wins: 0, fails: 0, refused: 0, idle: 0, gifts: 0,
+  const s = { day, beat: 0, hour: RULES.startHour, work: RULES.start, eye: RULES.start, wins: 0, fails: 0, streak: 0, refused: 0, idle: 0, gifts: 0,
     slack: 0, caught: 0, hits: 0, out: false, topics: {}, rel: { 대표: 0, 팀장: 0, 대리: 0, 인턴: 0 }, log: [], fail: null };
   const recent = [], lastWho = [];      // 최근 카드 id / 최근 말 건 사람 (한 사람이 세 번 연달아 오지 않게)
   let asks = 0;
@@ -119,6 +120,7 @@ export function createGame(day = 0) {
     get eye() { return s.eye; },
     get hour() { return s.hour; },
     get rel() { return s.rel; },
+    mood(who) { return s.rel[who] >= RULES.friend ? 1 : s.rel[who] <= -RULES.friend ? -1 : 0; },   // 1 내 편 / -1 앙심
     get progress() { return progress(); },
     // 끝났으면 'marked'(찍힘) | 'burnout'(번아웃) | 'success'(퇴근), 아니면 null
     get ending() { return s.fail || (s.out ? 'success' : null); },
@@ -189,7 +191,7 @@ export function createGame(day = 0) {
     refuseEye(card) { return card.gift ? 0 : (RULES.refuse[card.type] || RULES.refuse.half)[card.level - 1] * weight(card.who); },
     hint(card) {
       const e = this.refuseEye(card), p = this.dealChance(card);
-      return { eye: card.gift ? 0 : e < 13 ? 1 : e < 22 ? 2 : 3, rounds: card.rounds, deal: p >= 0.6 ? 2 : p >= 0.35 ? 1 : 0 };
+      return { mood: this.mood(card.who), eye: card.gift ? 0 : e < 13 ? 1 : e < 22 ? 2 : 3, rounds: card.rounds, deal: p >= 0.6 ? 2 : p >= 0.35 ? 1 : 0 };
     },
     dealChance(card) { return clamp((card.person?.deal ?? 0.5) + RULES.deal.rel * s.rel[card.who], 0.08, 0.95); },
 
@@ -203,8 +205,8 @@ export function createGame(day = 0) {
     },
     // 일감 하나의 결과
     round(card, win) {
-      if (win) s.wins++; else { s.fails++; rel(card.who, -0.5); }
-      move(win ? RULES.win : { work: RULES.lose.work, eye: RULES.lose.eye * weight(card.who) });
+      if (win) { s.wins++; s.streak++; } else { s.fails++; s.streak = 0; rel(card.who, -0.5); }
+      move(win ? { work: RULES.win.work - RULES.streak * Math.min(2, s.streak - 1) } : { work: RULES.lose.work, eye: RULES.lose.eye * weight(card.who) });
     },
     // 거절 → { dodge: 시선 피하기를 해야 하나, power: 표정 세기 }
     refuse(card) {

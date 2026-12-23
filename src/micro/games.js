@@ -1,5 +1,5 @@
 // 미니 업무 목록. 하나에 5초 안팎, 구호 하나, 조작 하나.
-//   cmd(c) 구호 · time 제한시간(초, 빠르기로 나눔) · make(c) → { update(dt, t), down(x, y), up(), move(x, y), tap(k, el), miss(), timeout(), end(win) }
+//   cmd(c) 구호 · how 조작 (tap 콕콕 · mash 연타 · hold 꾹 · move 움직이기 · timing 딱 한 번) · time 제한시간(초, 빠르기로 나눔) · make(c) → { update(dt, t), down(x, y), up(), move(x, y), tap(k, el), miss(), timeout(), end(win) }
 //   c = 무대 도구 (index.js): el·put 으로 조각을 놓고, win()·lose() 로 끝냄. c.lv 난이도 0~4, c.speed 빠르기
 //   timeout() 이 true 면 시간을 버틴 것이 성공
 import { tr, LANG } from '../lang.js';
@@ -12,7 +12,7 @@ const WHO = ['대표', '팀장', '대리', '인턴'];
 
 export const GAMES = {
   /* 오타 찾기: 같은 낱말 사이에 하나만 틀림 */
-  typo: { cmd: () => tr('오타 찾아!'), time: 6.5, make(c) {
+  typo: { how: 'tap', cmd: () => tr('오타 찾아!'), time: 6.5, make(c) {
     const W = EN ? [['report', 'reprot'], ['meeting', 'meetnig'], ['budget', 'budegt'], ['invoice', 'invocie'], ['urgent', 'urgnet'], ['approve', 'appprove'], ['deadline', 'deadlien']]
       : [['확인', '확안'], ['결재', '결제'], ['보고서', '보고사'], ['매출', '메출'], ['회의록', '회의룩'], ['검토', '검도'], ['첨부', '첨뷰'], ['기획안', '기획인'], ['예산', '에산']];
     const [ok, bad] = c.pick(W), cols = EN ? (c.lv > 1 ? 4 : 3) : c.lv > 2 ? 5 : c.lv > 0 ? 4 : 3, rows = c.hh > 55 ? 5 : c.lv > 1 ? 4 : 3, n = cols * rows, at = Math.random() * n | 0;
@@ -22,7 +22,7 @@ export const GAMES = {
   } },
 
   /* 엑셀: 숫자 순서대로 */
-  order: { cmd: () => tr('1부터 순서대로!'), time: 6.5, make(c) {
+  order: { how: 'tap', cmd: () => tr('1부터 순서대로!'), time: 6.5, make(c) {
     const n = 5 + Math.min(2, c.lv), cols = 4, rows = c.hh > 55 ? 4 : 3, spots = c.shuffle(Array.from({ length: cols * rows }, (_, i) => i)).slice(0, n);
     const w = (c.hw * 2 - 8) / cols, h = Math.min(24, (c.hh * 2 - 16) / rows); let next = 1;
     for (let i = 0; i < cols * rows; i++) { const num = spots.indexOf(i) + 1, e = c.el(`cell ${num ? 'num' : ''}`, num || '', num || null); c.put(e, (i % cols - (cols - 1) / 2) * w, ((i / cols | 0) - (rows - 1) / 2) * h + 4, w, h); }
@@ -30,7 +30,7 @@ export const GAMES = {
   } },
 
   /* PPT: 가운데에서 멈추기 */
-  center: { cmd: () => tr('가운데에서 멈춰!'), time: 6, make(c) {
+  center: { how: 'timing', cmd: () => tr('가운데에서 멈춰!'), time: 6, make(c) {
     const slide = c.el('slide', `<b>${tr('시너지 창출 방안')}</b><i></i>`); c.put(slide, 0, 4, Math.min(112, c.hw * 2 - 8), 62);
     const goal = c.el('guide'), item = c.el('chart', ART.chart); let left = c.lv > 1 ? 2 : 1, x = -40, dir = 1, v = (62 + c.lv * 11), stop = 0;
     const tol = 7 - c.lv * 0.6;
@@ -42,7 +42,7 @@ export const GAMES = {
   } },
 
   /* 메일: 받는 사람 얼굴 고르기 (떠다니는 얼굴들) */
-  faces: { cmd: c => { c.who1 = c.pick(WHO); return tr('{n}한테만 보내!').replace('{n}', names[c.who1]); }, time: 5.5, make(c) {
+  faces: { how: 'tap', cmd: c => { c.who1 = c.pick(WHO); return tr('{n}한테만 보내!').replace('{n}', names[c.who1]); }, time: 5.5, make(c) {
     const list = c.shuffle([...WHO, ...(c.lv > 1 ? WHO : []), ...(c.lv > 3 ? WHO : [])]), size = list.length > 8 ? 24 : list.length > 4 ? 28 : 36, v = 18 + c.lv * 9;
     c.el('mailhead', tr('받는 사람 선택'));
     const X = c.hw - size / 2, Y = c.hh - size / 2, balls = list.map((who, i) => { const e = c.el('ball', `<img src="${c.faces[who][Math.random() < 0.5 ? 'yes' : 'no']}" alt="">`, who); const a = c.rand(0, 6.3);
@@ -54,7 +54,7 @@ export const GAMES = {
   } },
 
   /* 프린터: 때려서 고치기 */
-  printer: { cmd: () => tr('때려!!'), time: 5, make(c) {
+  printer: { how: 'mash', cmd: () => tr('때려!!'), time: 5, make(c) {
     const need = 10 + c.lv * 2, p = c.el('printer', ART.printer, 'hit'), paper = c.el('sheet', ''); let n = 0, jolt = 0;
     c.put(p, 0, 6, 74, 58); c.put(paper, 0, -14, 34, 10); stageBack(paper);
     return { down() { n++; jolt = 1; c.sound.fx('thud'); const s = c.el('pow', c.pick(EN ? ['BAM', 'POW', 'WHACK'] : ['퍽', '쾅', '빡'])); c.put(s, c.p.x + c.rand(-6, 6), c.p.y - 8, 0, 0, `rotate(${c.rand(-25, 25)}deg)`); setTimeout(() => s.remove(), 260); if (n >= need) { p.classList.add('fixed'); c.win(); } },
@@ -62,7 +62,7 @@ export const GAMES = {
   } },
 
   /* 도장: 지나가는 서류에 쾅 */
-  stamp: { cmd: () => tr('도장 찍어!'), time: 7, make(c) {
+  stamp: { how: 'timing', cmd: () => tr('도장 찍어!'), time: 7, make(c) {
     const v = 48 + c.lv * 11, gap = 46, docs = Array.from({ length: 6 }, (_, i) => { const e = c.el('doc', `<b>${tr(c.pick(['견적서', '영수증', '품의서', '계약서']))}</b><i></i><i></i><u></u>`); return { e, x: 62 + i * gap, done: false }; });
     const st = c.el('stamper', ART.stamp); let hit = 0, bad = 0, y = 0; const need = 3;
     const cnt = c.el('count', `0/${need}`); c.put(cnt, -c.hw + 16, -c.hh + 12, 30, 10); c.el('belt');
@@ -73,7 +73,7 @@ export const GAMES = {
   } },
 
   /* 서버실 불 끄기 */
-  fires: { cmd: () => tr('불 꺼!'), time: 6, make(c) {
+  fires: { how: 'tap', cmd: () => tr('불 꺼!'), time: 6, make(c) {
     const cols = 4, rows = c.hh > 55 ? 4 : 3, w = (c.hw * 2 - 10) / cols, h = Math.min(24, (c.hh * 2 - 14) / rows), n = 6 + c.lv; let left = n;
     const cells = Array.from({ length: cols * rows }, (_, i) => { const e = c.el('rack', '<s></s><s></s><s></s>', i); c.put(e, (i % cols - (cols - 1) / 2) * w, ((i / cols | 0) - (rows - 1) / 2) * h + 4, w - 2, h - 2); return e; });
     const wait = c.shuffle(cells.slice()).slice(0, Math.min(n, cells.length)); let at = 0;
@@ -83,7 +83,7 @@ export const GAMES = {
   } },
 
   /* 커피: 꾹 눌러 선까지만 */
-  coffee: { cmd: () => tr('꾹 눌러, 선까지만!'), time: 6, make(c) {
+  coffee: { how: 'hold', cmd: () => tr('꾹 눌러, 선까지만!'), time: 6, make(c) {
     const lo = 0.66 + c.rand(-0.12, 0.08), size = 0.17 - c.lv * 0.018, cup = c.el('cup', '<i class="liq"></i><i class="band"></i><b></b>'), pour = c.el('pour'), pot = c.el('pot', ART.pot); let f = 0, on = false;
     c.put(cup, 4, 12, 40, 46); c.put(pot, -14, -26, 40, 26); c.put(pour, 4, -12, 3, 40); pour.style.opacity = 0;
     cup.querySelector('.band').style.cssText = `bottom:${lo * 100}%;height:${size * 100}%`;
@@ -93,7 +93,7 @@ export const GAMES = {
   } },
 
   /* 죄송합니다: 글자를 순서대로 */
-  sorry: { cmd: () => tr('사과해!'), time: 6.8, make(c) {
+  sorry: { how: 'tap', cmd: () => tr('사과해!'), time: 6.8, make(c) {
     const text = EN ? (c.lv > 2 ? 'SO SORRY' : 'SORRY').replace(' ', '') : c.lv > 2 ? '대단히죄송합니다' : c.lv > 1 ? '정말죄송합니다' : '죄송합니다';
     const want = c.el('want', [...text].map(() => '<b></b>').join('')); c.put(want, 0, -c.hh + 18, 110, 14); let i = 0;
     const ps = c.shuffle(Array.from({ length: 12 }, (_, k) => [(k % 4 - 1.5) * 27, ((k / 4 | 0) - 1) * 18 + 12])).slice(0, text.length);
@@ -103,7 +103,7 @@ export const GAMES = {
   } },
 
   /* 팝업 다 닫기 */
-  popups: { cmd: () => tr('팝업 다 닫아!'), time: 6.5, make(c) {
+  popups: { how: 'tap', cmd: () => tr('팝업 다 닫아!'), time: 6.5, make(c) {
     const T = ['지금 업데이트하시겠습니까?', '메신저 읽지 않음 247개', '보안 프로그램 13개 설치', '비밀번호가 만료됐습니다', '당신은 100만 번째 직원입니다!', '화상회의가 곧 시작됩니다', '저장 공간이 부족합니다'].map(tr);
     let left = 0, z = 1; const add = (x, y) => { left++; const e = c.el('popup', `<header><span>${c.pick(T)}</span><button data-k="x">✕</button></header><p>${tr('정말요?')}</p><button class="ok" data-k="ok">${tr('확인')}</button>`); e.style.zIndex = z++; c.put(e, x, y, 62, 34); };
     for (let i = 0; i < 4 + Math.min(3, c.lv); i++) add(c.rand(-c.hw + 33, c.hw - 33), c.rand(-c.hh + 24, c.hh - 18));
@@ -112,7 +112,7 @@ export const GAMES = {
   } },
 
   /* 건배: 대표님 잔보다 낮게, 바닥엔 닿지 않게 */
-  cheers: { cmd: () => tr('대표님 잔보다 낮게!'), time: 6.4, make(c) {
+  cheers: { how: 'move', cmd: () => tr('대표님 잔보다 낮게!'), time: 6.4, make(c) {
     const boss = c.el('glass boss', ART.glass), me = c.el('glass me', ART.glass), table = c.el('table'), who = c.el('bossface', `<img src="${c.faces.대표.yes}" alt="">`);
     const floor = c.hh - 14; c.put(table, 0, c.hh - 4, c.hw * 2 + 4, 16); c.put(who, Math.min(c.hw - 16, 46), -c.hh + 22, 34, 34);
     const beat = 1.9 / (1 + (c.speed - 1) * 0.75), clinks = 3; let by = -14, to = -14, my = 0, n = 0, t0 = 0, meet = 0; const H = 26;
@@ -129,7 +129,7 @@ export const GAMES = {
   } },
 
   /* 대표님 농담에 웃기: 끝나자마자, 먼저 웃으면 안 됨 */
-  laugh: { cmd: () => tr('농담 끝나면 웃어!'), time: 6, fixed: true, make(c) {
+  laugh: { how: 'timing', cmd: () => tr('농담 끝나면 웃어!'), time: 6, fixed: true, make(c) {
     const J = (EN ? [['Why did the', 'spreadsheet', 'go to therapy?', 'Too many issues!'], ['My wife says', 'I never listen.', 'Or something', 'like that!'], ['What do you call', 'a CEO', 'on vacation?', 'Still your boss!']]
       : [['내가 말이야…', '왕년에…', '말이…', '많았네!'], ['자네, 그거 아나…', '커피가…', '식으면…', '냉커피일세!'], ['요즘 젊은이들은…', '회식을…', '싫어한다며…', '회식하세!'], ['내가 웃긴 얘기…', '하나 할까…', '잘 듣게…', '연봉 동결!']]);
     const j = c.pick(J), face = c.el('bigface', `<img src="${c.faces.대표.no}" alt="">`), bub = c.el('bubble', ''), btn = c.el('haha', tr('하하하!'), 'ha');
@@ -141,7 +141,7 @@ export const GAMES = {
   } },
 
   /* 초3 수학 숙제 */
-  math: { cmd: () => tr('초3 숙제 풀어!'), time: 8, make(c) {
+  math: { how: 'tap', cmd: () => tr('초3 숙제 풀어!'), time: 8, make(c) {
     let left = c.lv > 2 ? 3 : 2; const q = c.el('blackboard'), row = [0, 1, 2].map(i => { const e = c.el('ans', '', i); c.put(e, (i - 1) * 37, 24, 33, 22); return e; }); c.put(q, 0, -8, 104, 32); let good = 0;
     const next = () => { const hard = c.lv > 0; const a = 2 + (Math.random() * (hard ? 14 : 8) | 0), b = 3 + (Math.random() * 7 | 0), plus = Math.random() < 0.35, x = plus ? a * 7 + 8 : a, r = plus ? x + b * 6 : a * b; q.textContent = plus ? `${x} + ${b * 6} = ?` : `${a} × ${b} = ?`;
       const opts = c.shuffle([r, r + c.pick([-1, 1, 10]), r + c.pick([2, -2, -10])]); good = opts.indexOf(r); row.forEach((e, i) => { e.textContent = opts[i]; e.classList.remove('right'); }); };
@@ -149,7 +149,7 @@ export const GAMES = {
   } },
 
   /* 점심 룰렛: 국밥에서 멈추기 */
-  roulette: { cmd: () => tr('국밥에서 멈춰!'), time: 6, make(c) {
+  roulette: { how: 'timing', cmd: () => tr('국밥에서 멈춰!'), time: 6, make(c) {
     const M = EN ? ['SOUP', 'salad', 'diet', 'skip it', 'leftovers', 'crackers'] : ['국밥', '샐러드', '도시락', '굶기', '편의점', '구내식당'], n = M.length, R = 34;
     const seg = M.map((m, i) => { const a = i / n * 360, r = Math.PI / 180, p = d => [50 + 48 * Math.sin((a + d) * r), 50 - 48 * Math.cos((a + d) * r)].map(v => v.toFixed(2)).join(' '); return `<path d="M50 50L${p(-30)}A48 48 0 0 1 ${p(30)}Z" fill="${i ? (i % 2 ? '#f4f1eb' : '#DAD6CF') : '#E3B25A'}" stroke="#1d1d1f" stroke-width="1"/><text x="50" y="17" transform="rotate(${a} 50 50)" text-anchor="middle" font-size="${EN ? 7 : 8.5}">${m}</text>`; }).join('');
     const wheel = c.el('wheel', `<svg viewBox="0 0 100 100">${seg}<circle cx="50" cy="50" r="6" fill="#1d1d1f"/></svg>`), pin = c.el('pin'); c.put(wheel, 0, 7, R * 2, R * 2); c.put(pin, 0, 7 - R - 1, 7, 8);
@@ -158,14 +158,14 @@ export const GAMES = {
   } },
 
   /* 이삿짐 쌓기 */
-  boxes: { cmd: () => tr('안 무너지게 쌓아!'), time: 7, make(c) {
+  boxes: { how: 'timing', cmd: () => tr('안 무너지게 쌓아!'), time: 7, make(c) {
     const L = ['냉장고', '소파', '책장', '피아노'].map(tr), h = 15, base = c.hh - 12, truck = c.el('truck'); c.put(truck, 0, base + 6, 56, 9); let n = 0, w = 34 - c.lv * 2, x = -36, dir = 1, y = -c.hh + 20, fall = false, top = { x: 0, w: 56 }; const need = 3, v = 52 + c.lv * 10; let b;
     const mk = () => { b = c.el(`crate c${n % 3}`, L[n % L.length]); x = Math.random() < 0.5 ? -40 : 40; dir = -Math.sign(x); y = -c.hh + 20; fall = false; c.put(b, x, y, w, h); }; mk();
     return { down() { if (!fall) { fall = true; c.sound.fx('tok'); } }, update(dt) { if (!fall) { x += dir * v * dt; if (Math.abs(x) > 42) { x = Math.sign(x) * 42; dir = -dir; } } else { y += 190 * dt; const land = base - 6 - n * h; if (y >= land) { y = land; const off = Math.abs(x - top.x); if (off > (n ? w * 0.52 : 26)) { c.put(b, x + Math.sign(x - top.x) * 10, y + 8, w, h, `rotate(${Math.sign(x - top.x) * 50}deg)`); c.lose(); return; } c.sound.fx('thud'); c.shake(); top = { x, w }; n++; c.put(b, x, y, w, h); if (n >= need) return c.win(); return mk(); } } c.put(b, x, y, w, h); } };
   } },
 
   /* 회의 중 졸지 않기: 눈꺼풀이 내려온다 */
-  droop: { cmd: () => tr('졸지 마! 연타!'), time: 5, fixed: true, make(c) {
+  droop: { how: 'mash', cmd: () => tr('졸지 마! 연타!'), time: 5, fixed: true, make(c) {
     const s = c.el('slide long', `<b>${tr('제4장 시너지의 시너지')}</b><p>${tr('본 장에서는 시너지를 낼 시너지에 대해 약 두 시간 동안 살펴본다.')}</p><i></i><i></i><i></i>`); c.put(s, 0, 4, c.hw * 2 - 8, c.hh * 2 - 16);
     const up = c.el('lid up'), dn = c.el('lid dn'); let o = 0.85; const rate = 0.43 + c.lv * 0.055;
     const draw = () => { const k = (1 - o) * 52; up.style.height = dn.style.height = `${k}%`; s.style.filter = `blur(${((1 - o) * 5).toFixed(1)}px)`; }; draw();
@@ -173,7 +173,7 @@ export const GAMES = {
   } },
 
   /* 시선 피하기 (거절한 뒤): 여기저기서 눈이 뜨인다. 내 시선(커서)이 눈에 닿으면 끝 */
-  eyes: { cmd: () => tr('눈 마주치지 마!'), time: 4.2, fixed: true, bare: true, make(c) {
+  eyes: { how: 'move', cmd: () => tr('눈 마주치지 마!'), time: 4.2, fixed: true, bare: true, make(c) {
     const list = []; let at = 0; const every = 0.55 - c.lv * 0.05, R = 13; c.p.x = 0; c.p.y = 10;
     const spawn = () => { const near = Math.random() < 0.6, a = c.rand(0, 6.3); const x = Math.max(-c.hw + R, Math.min(c.hw - R, near ? c.p.x + Math.cos(a) * 9 : c.rand(-c.hw, c.hw))), y = Math.max(-c.hh + R + 6, Math.min(c.hh - R, near ? c.p.y + Math.sin(a) * 9 : c.rand(-c.hh, c.hh)));
       const e = c.el('eye', ART.eye); c.put(e, x, y, R * 2.3, R * 1.5); list.push({ e, x, y, t: 0, wake: 0.72 / (1 + (c.speed - 1) * 0.6), live: c.rand(0.9, 1.5) }); };
@@ -185,7 +185,7 @@ export const GAMES = {
   } },
 
   /* 월급 루팡: 꾹 누르면 쉬고, 볼 때는 떼기 */
-  slack: { cmd: () => tr('꾹 눌러서 쉬어! 볼 땐 떼!'), time: 9.5, fixed: true, make(c) {
+  slack: { how: 'hold', cmd: () => tr('꾹 눌러서 쉬어! 볼 땐 떼!'), time: 9.5, fixed: true, make(c) {
     const web = c.el('web', `<header>5bunman.kr/dont-push</header><button></button><b>0</b>`), xls = c.el('xls', '<i></i>'.repeat(60)), bar = c.el('rest', `<span>${tr('휴식')}</span><u><i></i></u>`), who = c.pick(['대표', '팀장', '팀장']);
     c.peek.innerHTML = `<img src="${c.faces[who].no}" alt="">`; c.put(bar, 0, c.hh - 7, c.hw * 2 - 16, 8);
     let on = false, st = 'away', t = c.rand(1.3, 2), n = 0, grace = 0; const max = 7, show = v => { web.style.visibility = v ? 'visible' : 'hidden'; }; show(false);

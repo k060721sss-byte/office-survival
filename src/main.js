@@ -186,19 +186,21 @@ async function askBeat() {
 /* 수락: 씩 웃고 돌아가면 → 일감 수만큼 미니 업무 → 망쳤으면 다시 와서 한 소리 */
 const SCOLD = { 대표: DATA.cards.find(c => c.id === 's09').대표, 팀장: DATA.cards.find(c => c.id === 's09').text, 대리: DATA.reacts.대리.noHard[0], 인턴: DATA.reacts.인턴.noHard[1] };
 async function accept(line) {
-  const c = card, n = game.accept(c); sound.play('yes');
+  const c = card, was = game.mood(c.who), n = game.accept(c); sound.play('yes');
+  const ally = was < 1 && game.mood(c.who) > 0;
+  if (ally) showTip(trf('{n} 님은 이제 내 편! 퇴근길을 비켜 줘요', { n: DATA.people[c.who].name }), 2.6);
   const power = n >= 2 ? 1 : n ? 0.6 : 0.4;
   talk.react('yes', line || game.line(c, 'yes'), 99, power); sound.mood('yes', power, 1.2);
   if (n >= 2) { look.slam('yes'); sound.slam('yes'); }
-  await wait(n ? 1.05 : 1.4);
+  await wait((n ? 1.05 : 1.4) + (ally ? 0.7 : 0));
   if (game.ending) return;
-  await leave();
+  await leave(); hideTip();
   if (!n) return;
   office.addPaper(n);
   look.drift({ yaw: 0, pitch: 0, fov: 30, roll: 0, lean: 0 }, 0.3);
   let bad = 0; const marks = [];
   for (let i = 0; i < n; i++) {
-    const r = await micro.play(pickGame(c, i), { level: Math.max(0, game.level - (c.dealt ? 1 : 0)), speed: game.speed * (c.dealt ? 0.88 : 1), who: c.who, label: c.task || c.text, marks, total: n });
+    const r = await micro.play(pickGame(c, i), { level: Math.max(0, game.level - (c.dealt ? 1 : 0)), speed: game.speed * (c.dealt ? 0.88 : 1), who: c.who, label: c.task || c.text, marks, total: n, streak: game.s.streak });
     game.round(c, r.win); marks.push(r.win); if (!r.win) bad++;
     if (game.ending) return;
   }

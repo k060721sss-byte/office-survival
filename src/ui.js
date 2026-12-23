@@ -124,6 +124,7 @@ export function createAsk(onChoose, onTick) {
         mark(bDeal, tr(['거의 안 통함', '반반', '잘 통함'][hint.deal]), hint.deal);
       }
       who.textContent = `${card.person?.name ?? card.who} · ${card.person?.team ?? ''}`;
+      if (hint?.mood) { const m = document.createElement('b'); m.className = hint.mood > 0 ? 'ally' : 'foe'; m.textContent = tr(hint.mood > 0 ? '내 편' : '앙심'); who.append(m); }
       text.textContent = card.text;
       bNo.querySelector('.label').textContent = card.no;
       bYes.querySelector('.label').textContent = card.yes;

@@ -101,6 +101,8 @@ export const EN = {
   '월급 루팡 타임': 'Slacking time', '아무도 안 볼 때 쉬면 피로가 풀려요': 'Rest while nobody is watching', '업무 중 (아마도)': 'Working (probably)',
   '꾹 눌러서 쉬어! 볼 땐 떼!': 'Hold to rest! Let go if watched!', '휴식': 'Rest', '들켰다!!': 'Busted!!',
   '빨리빨리!': 'Hurry, hurry!', '다들 퇴근 전에 떠넘기기 시작합니다': "Everyone's dumping work before six", '드디어 주말입니다': 'The weekend, at last',
+  '콕 누르기': 'TAP', '마구 누르기': 'MASH', '꾹 누르기': 'HOLD', '움직이기': 'MOVE', '딱 맞춰 누르기': 'TIME IT', '{n}연속': '{n} in a row',
+  '내 편': 'Ally', '앙심': 'Grudge', '{n} 님은 이제 내 편! 퇴근길을 비켜 줘요': "{n} is on your side! They'll clear your way out",
   '칼퇴다. 뛰어!': "It's six. Run!", '화면 왼쪽·오른쪽을 눌러 피하세요': 'Tap left or right to dodge', '← → 로 피하세요': 'Dodge with ← →', '회의실': 'Meeting', '열정!': 'PASSION!', '탕비실': 'Pantry', '회의실 2': 'Meeting 2', '가족 같은 회사': 'WE ARE FAMILY', '야근은 선택': 'OVERTIME IS A CHOICE',
   '통과': 'PASS', '반려': 'NOPE',
   '오타 찾아!': 'Find the typo!', '1부터 순서대로!': 'In order, from 1!', '가운데에서 멈춰!': 'Stop it dead center!', '시너지 창출 방안': 'How to Create Synergy',

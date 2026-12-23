@@ -3,17 +3,18 @@
 // 좌표: 무대 한가운데가 (0,0), 단위 u. 무대는 언제나 가로 120u × 세로 80u 이상 (폰 세로 화면은 위아래가 더 김)
 // 조작: 마우스·손가락, 키보드(방향키 = 커서 이동, 스페이스·엔터 = 누르기). 게임은 down/up/move/tap 만 받으면 된다
 import { GAMES } from './games.js';
-import { tr } from '../lang.js';
+import { tr, trf } from '../lang.js';
 
 const $ = id => document.getElementById(id);
-const READY = 0.75, STAMP = 0.7;    // 구호를 보여 주는 시간 / 도장을 보여 주는 시간 (초)
+const HOW = { tap: '콕 누르기', mash: '마구 누르기', hold: '꾹 누르기', move: '움직이기', timing: '딱 맞춰 누르기' };
+const READY = 0.75, FIRST = 1.35, STAMP = 0.7;    // 구호를 보여 주는 시간 (처음 하는 게임은 FIRST) / 도장을 보여 주는 시간 (초)
 
 export function createMicro({ sound, faces }) {
   const root = $('micro'), pc = root.querySelector('.pc'), stage = root.querySelector('.stage'), cmd = root.querySelector('.cmd');
   const fuse = root.querySelector('.fuse i'), task = root.querySelector('.task'), dots = root.querySelector('.dots'), seal = root.querySelector('.seal');
   const cursor = root.querySelector('.cursor'), peek = root.querySelector('.peek');
   let cur = null;                   // 지금 게임 { def, c, game, phase, t, left, limit, done }
-  const keys = new Set();
+  const keys = new Set(), seen = new Set();
 
   function open(id, opt) {
     const def = GAMES[id];
@@ -39,9 +40,10 @@ export function createMicro({ sound, faces }) {
       shake,
     };
     const limit = def.time / (def.fixed ? 1 : 1 + ((opt.speed || 1) - 1) * 0.75);
-    cur = { id, def, c, game: null, phase: 'ready', t: 0, left: limit, limit, win: null, resolve: null };
+    cur = { id, def, c, game: null, phase: 'ready', t: 0, left: limit, limit, win: null, resolve: null, streak: opt.streak || 0 };
     cur.game = def.make(c) || {};
-    cmd.textContent = def.cmd(c); cmd.className = 'cmd big'; fit();
+    cmd.textContent = def.cmd(c); cmd.className = 'cmd big'; cmd.dataset.how = tr(HOW[def.how]); fit();
+    cur.ready = seen.has(id) ? READY : FIRST; seen.add(id);
     fuse.style.transform = 'scaleX(1)'; cursor.hidden = !def.bare;
     drawCursor(); keys.clear();
     sound.jingle('ready', 1 + (c.speed - 1) * 0.6);
@@ -52,7 +54,7 @@ export function createMicro({ sound, faces }) {
     if (!cur || cur.phase !== 'play') return;
     cur.phase = 'stamp'; cur.t = 0; cur.win = win;
     cur.game.end?.(win);
-    seal.textContent = tr(win ? '통과' : '반려'); seal.className = `seal on ${win ? 'ok' : 'no'}`;
+    seal.textContent = tr(win ? '통과' : '반려'); const run = win && cur.streak >= 1 ? cur.streak + 1 : 0; seal.dataset.run = run ? trf('{n}연속', { n: run }) : ''; seal.className = `seal on ${win ? 'ok' : 'no'}`;
     sound.tune(null); sound.play('no', { volume: 0.9 }); sound.jingle(win ? 'win' : 'lose');
     if (!win) shake();
   }
@@ -97,7 +99,7 @@ export function createMicro({ sound, faces }) {
       const s = cur, { c } = s; s.t += dt;
       if (keys.size) { const v = 75 * dt; moveTo({ x: c.p.x + (keys.has('ArrowRight') - keys.has('ArrowLeft')) * v, y: c.p.y + (keys.has('ArrowDown') - keys.has('ArrowUp')) * v }); }
       if (s.phase === 'ready') {
-        if (s.t >= READY) { s.phase = 'play'; s.t = 0; cmd.className = 'cmd small'; fit(); sound.tune(s.id, s.limit, c.speed); s.game.start?.(); if (c.p.on) s.game.down?.(c.p.x, c.p.y); }
+        if (s.t >= s.ready) { s.phase = 'play'; s.t = 0; cmd.className = 'cmd small'; fit(); sound.tune(s.id, s.limit, c.speed); s.game.start?.(); if (c.p.on) s.game.down?.(c.p.x, c.p.y); }
       } else if (s.phase === 'play') {
         s.left -= dt;
         fuse.style.transform = `scaleX(${Math.max(0, s.left / s.limit).toFixed(4)})`;
