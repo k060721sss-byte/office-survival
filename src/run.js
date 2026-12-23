@@ -18,7 +18,6 @@ export function createRun({ hall, cam, cast, scene, sound, say, onHit }) {
   let on = false, st = null, res = null;
   const eul = new THREE.Euler(0, 0, 0, 'YXZ'), local = new THREE.Vector3();
   const WHO = Object.keys(cast), fogWas = { near: 0, far: 0, color: new THREE.Color() };
-  const reduce = matchMedia('(prefers-reduced-motion: reduce)').matches;
 
   function start({ day, speed, rel }) {
     const n = 7 + Math.min(4, day);
@@ -64,7 +63,7 @@ export function createRun({ hall, cam, cast, scene, sound, say, onHit }) {
       const want = s.slow > 0 ? s.top * 0.35 : s.top;
       s.v += (want - s.v) * Math.min(1, dt * (s.slow > 0 ? 14 : 2.6)); s.z -= s.v * dt;
       const tx = (s.lane - 1) * HALL.lane, px = s.x; s.x += (tx - s.x) * (1 - Math.exp(-dt * 13));
-      s.roll += ((reduce ? 0 : (px - s.x) / Math.max(dt, 1e-3) * 0.012) - s.roll) * Math.min(1, dt * 12);
+      s.roll += ((px - s.x) / Math.max(dt, 1e-3) * 0.012 - s.roll) * Math.min(1, dt * 12);
       if ((s.stepAt -= s.v * dt) <= 0) { s.stepAt = 1.35; sound.fx('foot'); }
       hall.shadows.forEach(o => { o.visible = false; });
       const used = new Set(); let sh = 0;
@@ -92,7 +91,7 @@ export function createRun({ hall, cam, cast, scene, sound, say, onHit }) {
       if (left < 6) s.lane = 1;
       if (left < -1.0) { s.phase = 'in'; s.t = 0; sound.fx('ding'); gather(); res({ hits: s.hits, helped: s.helped }); }
       s.shake *= Math.exp(-dt * 7);
-      const bob = reduce ? 0 : Math.sin(s.z * 2.3);
+      const bob = Math.sin(s.z * 2.3);
       cam.position.set(HALL.x + s.x * (cam.aspect < 0.8 ? 0.8 : 1) + bob * 0.02, 1.5 + Math.abs(bob) * 0.05 - (s.slow > 0 ? 0.06 : 0), s.z);
       eul.set(-0.05 + s.shake * Math.sin(s.t * 70), s.shake * Math.sin(s.t * 53), s.roll + bob * 0.006);
     } else {                                                   // 엘리베이터 안: 뒤로 돌아 문이 닫히는 걸 봄
