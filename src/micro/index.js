@@ -35,7 +35,9 @@ export function createMicro({ sound, faces }) {
     dots.hidden = (opt.total || 1) < 2;
     const W = stage.clientWidth, H = stage.clientHeight, u = Math.min(W / 120, H / 80);
     stage.style.setProperty('--u', `${u}px`); peek.style.setProperty('--u', `${u}px`);
+    const limit = def.time / (def.fixed ? 1 : 1 + ((opt.speed || 1) - 1) * 0.45);      // 난이도는 시간보다 내용(개수·속도·판정)으로 올림. 시간은 조금만 줄임
     const c = {
+      limit,
       stage, peek, faces, sound, u, hw: W / u / 2, hh: H / u / 2, lv: Math.max(0, (opt.level || 0) - (n ? 0 : 1)), v: opt.v, speed: opt.speed || 1, who: opt.who,
       p: { x: 0, y: 0, on: false }, value: 0, onSlack: opt.onSlack,
       rand: (a, b) => a + Math.random() * (b - a), pick: a => a[Math.random() * a.length | 0],
@@ -49,8 +51,7 @@ export function createMicro({ sound, faces }) {
       cut(k) { if (cur) cur.left -= cur.limit * k; shake(); fuse.parentElement.classList.add('cut'); setTimeout(() => fuse.parentElement.classList.remove('cut'), 250); sound.fx('bad'); },   // 틀리면 시간이 확 줄어듦
       shake,
     };
-    const limit = def.time / (def.fixed ? 1 : 1 + ((opt.speed || 1) - 1) * 0.75);
-    rule.classList.remove('fail'); cur = { id, def, c, game: null, hand: null, phase: 'ready', t: 0, left: limit, limit, win: null, resolve: null, streak: opt.streak || 0 };
+        rule.classList.remove('fail'); cur = { id, def, c, game: null, hand: null, phase: 'ready', t: 0, left: limit, limit, win: null, resolve: null, streak: opt.streak || 0 };
     word.textContent = def.cmd(c);          // 구호가 먼저 (누구 잔인지처럼 구호에서 정하는 값을 make 가 씀)
     cur.game = def.make(c) || {};
     why.textContent = opt.label || ''; rule.textContent = how.textContent = def.rule(c); cmd.className = 'cmd big'; fit();

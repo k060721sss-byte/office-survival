@@ -8,11 +8,11 @@ globalThis.document = { documentElement: {} }; globalThis.addEventListener = () 
 const vite = await createServer({ server: { middlewareMode: true }, appType: 'custom', logLevel: 'error' });
 const { createGame, DAYS } = await vite.ssrLoadModule('/src/game.js');
 
-// 솜씨: 미니 업무 성공률 = win - drop × 난이도, 시선 피하기, 루팡(쉬는 초·들킬 확률), 복도에서 부딪히는 수
+// 솜씨: 미니 업무 성공률 = win - drop × 난이도² (사람처럼 실수하는 자동 플레이로 잰 값), 시선 피하기, 루팡(쉬는 초·들킬 확률), 복도에서 부딪히는 수
 const SKILL = {
-  서툼: { win: 0.8, drop: 0.07, eyes: 0.6, slack: 2.6, caught: 0.3, hits: 2.2 },
-  보통: { win: 0.9, drop: 0.05, eyes: 0.78, slack: 3.6, caught: 0.15, hits: 1.2 },
-  능숙: { win: 0.97, drop: 0.02, eyes: 0.93, slack: 4.6, caught: 0.05, hits: 0.4 },
+  서툼: { win: 0.88, drop: 0.025, eyes: 0.6, slack: 2.6, caught: 0.3, hits: 2.2 },
+  보통: { win: 0.98, drop: 0.013, eyes: 0.78, slack: 3.6, caught: 0.15, hits: 1.2 },
+  능숙: { win: 0.99, drop: 0.003, eyes: 0.93, slack: 4.6, caught: 0.05, hits: 0.4 },
 };
 // 판단: 언제나 수락 / 언제나 거절 / 아무거나 / 두 게이지를 저울질
 const MIND = {
@@ -31,7 +31,7 @@ function play(day, k, mind) {
       let c = g.draw(g.pickWho()), v = mind(g, c);
       if (v === 'deal') { const r = g.deal(c); c = r.ok ? r.card : r.press; v = r.ok ? 'yes' : mind(g, c); if (v === 'deal') v = 'yes'; }
       if (!g.ending && v === 'no') { const r = g.refuse(c); if (r.dodge && !g.ending) g.dodged(c, roll(k.eyes)); }
-      else if (!g.ending) for (let i = g.accept(c); i > 0 && !g.ending; i--) g.round(c, roll(k.win - k.drop * g.level));
+      else if (!g.ending) for (let i = g.accept(c); i > 0 && !g.ending; i--) g.round(c, roll(k.win - k.drop * g.level ** 2));
     }
     g.next();
   }

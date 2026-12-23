@@ -127,7 +127,7 @@ export function createGame(day = 0) {
     get now() { return RULES.plan[s.beat] || 'run'; },                   // 이번 박자에 할 일
     get rush() { return s.beat >= RULES.rushFrom; },
     get speed() { return D.speed * (1 + 0.14 * progress() + (this.rush ? 0.12 : 0)); },   // 미니 업무 빠르기
-    get level() { return Math.min(4, Math.floor((this.speed - 1) / 0.16)); },   // 미니 업무 난이도 0~4
+    get level() { return Math.min(4, Math.floor((this.speed - 1) / 0.16) + (day || s.beat > 3 ? 1 : 0)); },   // 미니 업무 난이도 0~4. 가장 쉬운 0은 첫 출근 아침에만
     get limit() { const [a, b] = RULES.limit; return Math.max(RULES.limitMin, (a + (b - a) * progress()) / D.speed + (day === 0 && asks <= 2 ? 2.5 : 0)); },
     get pressLimit() { return this.limit * RULES.pressLimit; },
 

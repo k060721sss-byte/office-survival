@@ -310,15 +310,15 @@ function openTitles() {
   $('titlesCount').textContent = `${meta.titles.size}/${TITLES.length}`; $('titlesScreen').hidden = false; $('titlesClose').focus({ preventScroll: true });
 }
 const closeTitles = () => { $('titlesScreen').hidden = true; };
-/* 업무 연습: 첫 화면에서 미니 업무 하나만 골라 해 보기. 통과하면 다음 판이 한 단계 어려워짐 (창을 닫으면 처음부터) */
-const drill = {}, drillIds = Object.keys(GAMES), drilled = () => `${drillIds.filter(id => micro.log[id]?.ok).length}/${drillIds.length}`;
+/* 업무 연습: 첫 화면에서 미니 업무 하나만 골라 해 보기. 이미 통과해 본 것은 2단계부터, 통과하면 다음 판이 한 단계 어려워짐 (창을 닫으면 처음부터) */
+const drill = {}, drillLv = id => drill[id] ?? (micro.log[id]?.ok ? 1 : 0), drillIds = Object.keys(GAMES), drilled = () => `${drillIds.filter(id => micro.log[id]?.ok).length}/${drillIds.length}`;
 function openDrill(focus) {
   $('drillList').replaceChildren(...drillIds.map(id => { const b = document.createElement('button'), n = document.createElement('b'), s = document.createElement('small'), lv = drill[id] || 0; b.type = 'button'; b.className = micro.log[id]?.ok ? 'got' : '';
     n.textContent = tr(GAMES[id].name); s.textContent = lv ? trf('{n}단계', { n: lv + 1 }) : tr(micro.log[id]?.ok ? '통과함' : micro.log[id]?.n ? '도전 중' : '아직 안 해봄'); b.append(n, s); b.addEventListener('click', () => playDrill(id)); if (id === focus) setTimeout(() => b.focus({ preventScroll: true })); return b; }));
   $('drillCount').textContent = drilled(); $('drillScreen').hidden = false; if (!focus) $('drillClose').focus({ preventScroll: true });
 }
 async function playDrill(id) {
-  const lv = drill[id] || 0; sound.unlock(); $('drillScreen').hidden = true; $('title').hidden = true; document.activeElement?.blur();
+  const lv = drillLv(id); sound.unlock(); $('drillScreen').hidden = true; $('title').hidden = true; document.activeElement?.blur();
   const r = await micro.play(id, { level: lv, speed: 1 + lv * 0.16, who: pick(['대표', '팀장', '팀장', '대리']), label: tr('업무 연습'), total: 1 });
   if (mode !== 'title') return;
   drill[id] = r.win ? Math.min(4, lv + 1) : lv; $('title').hidden = false; paintWeek(); openDrill(id);
