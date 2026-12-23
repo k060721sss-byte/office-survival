@@ -198,7 +198,7 @@ export function createExpression(style) {
       const k = fade ? 1 : Math.min(1, dt * 3);                     // 나타날 땐 중간 과정 없이 툭, 돌아올 땐 서서히
       const no = kind === 'no' || kind === 'angry', scale = no ? FEEL.noScale : FEEL.scale;
       for (const key in cur) {
-        let v = (target[key] ?? 0) * (scale[key] ?? 1) * (strong ? (no ? 0.65 + 0.35 * power : 0.4 + 0.6 * power) : 1);   // 거절은 약해도 충분히 섬뜩하게
+        let v = (target[key] ?? 0) * (scale[key] ?? 1) * (strong && key !== 'thumb' ? (no ? 0.65 + 0.35 * power : 0.4 + 0.6 * power) : 1);   // 거절은 약해도 충분히 섬뜩하게
         if (key === 'squint' && v < 0) v *= no ? FEEL.noWide : FEEL.wide;
         if (key === 'off') v = strong && at > 0 ? (no ? FEEL.noOff * (target.off ?? 1) : FEEL.off) * (Math.floor(at / FEEL.step) % 5 === 3 ? 0.55 : 1) : 0;  // 가끔 제자리로 튀었다 다시 어긋남
         cur[key] += (v * fade - cur[key]) * k;

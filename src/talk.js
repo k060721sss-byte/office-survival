@@ -53,11 +53,11 @@ export function createTalk({ look, cam }) {
     return false;
   }
 
-  function caption(name, line, side = false) {     // side = 얼굴 옆 말풍선 (반응), 아니면 아래 가운데 (부름)
+  function caption(name, line, side = false, by = who?.c.name) {     // side = 얼굴 옆 말풍선 (반응), 아니면 아래 가운데 (부름)
     ui.classList.toggle('side', side);
     uiName.textContent = name;
     uiLine.textContent = line;
-    emit('say', who?.c.name, line);   // 소리: 자막이 뜰 때 그 대사를 읽음
+    emit('say', by, line);   // 소리: 자막이 뜰 때 그 대사를 읽음
     ui.classList.remove('gone', 'on'); void ui.offsetWidth;   // 자막 튀어나오는 효과를 다시 재생
     ui.classList.add('on');
   }
@@ -145,6 +145,9 @@ export function createTalk({ look, cam }) {
 
     // 반응 중에 한마디를 늦게 띄움 (거절 뒤 모두가 쳐다보는 장면이 끝나고)
     say(line) { if (who && line && state === 'react') caption(who.c.name, line, true); },
+
+    // 말 걸기와 상관없이 자막만 (복도 달리기)
+    caption(name, line) { caption(name, line, false, name); },
 
     // 반응 없이 바로 돌려보냄
     end,

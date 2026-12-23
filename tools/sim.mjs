@@ -1,111 +1,46 @@
 // 난이도 시뮬레이션: node tools/sim.mjs [판 수]
-// 실제 src/game.js 규칙과 src/cards.json 을 그대로 써서 플레이어 유형별 퇴근 성공률을 낸다.
-// 말 걸기 흐름 시간은 talk.js / main.js 기준 근사: 첫 부탁 2.5초 → 깜짝 등장 뒤 0.6초 말없이 → 고르기 → 반응 → 돌아섬 → max(쉬는 간격, 1초)
-import { readFileSync } from 'node:fs';
+// 실제 src/game.js 규칙을 그대로 돌려 "플레이어 유형 × 요일"별 퇴근 성공률·점수를 낸다. 화면이 없는 부분(미니 업무·루팡·복도)은 솜씨에 따른 확률로 대신한다.
+import { createServer } from 'vite';
 
-const root = new URL('../src/', import.meta.url);
-const cards = readFileSync(new URL('cards.json', root), 'utf8');
-const src = readFileSync(new URL('game.js', root), 'utf8')
-  .replace(/import DATA from '\.\/cards\.json';/, `const DATA = ${cards};`);
-const { createGame, RULES } = await import('data:text/javascript;base64,' + Buffer.from(src).toString('base64'));
-const DATA = JSON.parse(cards);
+const N = +process.argv[2] || 1000;
+globalThis.localStorage = { getItem: () => 'ko', setItem() {} };
+globalThis.document = { documentElement: {} }; globalThis.addEventListener = () => {};
+const vite = await createServer({ server: { middlewareMode: true }, appType: 'custom', logLevel: 'error' });
+const { createGame, DAYS } = await vite.ssrLoadModule('/src/game.js');
 
-const N = +process.argv[2] || 2000;
-const rand = (a, b) => a + Math.random() * (b - a);
-
-// 고른 뒤 게이지가 어떻게 될지 (인물 배율 포함)
-function after(g, card, choice) {
-  const fx = g.effect(card, choice);
-  return { work: g.work + fx.work, eye: g.eye + fx.eye };
-}
-// 잘하는 판단: 고른 뒤 더 높은 쪽 게이지가 낮아지는 쪽 (업무는 저절로 빠지니 조금 덜 무섭게 봄)
-// 협상은 기대값으로: 통할 확률 × 통한 뒤 + 안 통할 확률 × (눈치 오른 뒤 다시 물을 때 더 나은 쪽)
-const scoreOf = a => Math.max(a.work * 0.92, a.eye) + (a.work + a.eye) * 0.01;
-function wise(g, card) {
-  const score = c => scoreOf(after(g, card, c));
-  const opts = { yes: score('yes'), no: score('no') };
-  if (card.deal) {
-    const p = card.person?.deal ?? 0.5, fail = g.failEye(card), press = { ...card, pressed: true };
-    const retry = Math.min(...['yes', 'no'].map(c => { const fx = g.effect(press, c); return scoreOf({ work: g.work + fx.work, eye: g.eye + fail + fx.eye }); }));
-    opts.deal = p * score('deal') + (1 - p) * retry;
-  }
-  return Object.entries(opts).sort((a, b) => a[1] - b[1])[0][0];
-}
-function wiseRetry(g, card) { return scoreOf(after(g, card, 'yes')) <= scoreOf(after(g, card, 'no')) ? 'yes' : 'no'; }
-const randomPick = card => { const o = card.deal ? ['yes', 'no', 'deal'] : ['yes', 'no']; return o[Math.random() * o.length | 0]; };
-
-const PLAYERS = {
-  '정답만 고름 (늘 최선, 빠름)': { rt: [0.45, 0.8], miss: 0 },
-  '보통 실력 (가끔 틀림)':      { rt: [0.55, 1.3], miss: 0.25 },
-  '항상 수락':                  { rt: [0.5, 0.9], fixed: 'yes' },
-  '항상 거절':                  { rt: [0.5, 0.9], fixed: 'no' },
+// 솜씨: 미니 업무 성공률 = win - drop × 난이도, 시선 피하기, 루팡(쉬는 초·들킬 확률), 복도에서 부딪히는 수
+const SKILL = {
+  서툼: { win: 0.8, drop: 0.07, eyes: 0.6, slack: 2.6, caught: 0.3, hits: 2.2 },
+  보통: { win: 0.9, drop: 0.05, eyes: 0.78, slack: 3.6, caught: 0.15, hits: 1.2 },
+  능숙: { win: 0.97, drop: 0.02, eyes: 0.93, slack: 4.6, caught: 0.05, hits: 0.4 },
 };
-
-function play(p) {
-  const g = createGame();
-  let peak60 = 0, asked60 = 0, close = 0, wasClose = false, deals = 0, dealOk = 0; const count = {};   // 첫 1분 최고 게이지·부탁 수, 아슬아슬(85% 넘었다가 살아남) 횟수
-  const step = sec => { for (let t = 0; t < sec && !g.ending; t += 0.05) {
-    g.update(Math.min(0.05, sec - t));
-    const top = Math.max(g.work, g.eye);
-    if (g.t <= 60) peak60 = Math.max(peak60, top);
-    if (top >= 85) wasClose = true; else if (wasClose && top < 60) { close++; wasClose = false; }
-  } };
-  step(2.5);
-  while (!g.ending) {
-    const card = g.draw(g.pickWho());
-    step(0.6);
-    if (g.ending) break;
-    const limit = g.limit, rt = rand(...p.rt);
-    let choice;
-    if (rt > limit) { step(limit); choice = 'timeout'; }
-    else {
-      step(rt);
-      choice = p.fixed || (Math.random() < p.miss ? randomPick(card) : wise(g, card));
+// 판단: 언제나 수락 / 언제나 거절 / 아무거나 / 두 게이지를 저울질
+const MIND = {
+  '늘 수락': () => 'yes', '늘 거절': () => 'no', 아무거나: (g, c) => ['yes', 'no', c.deal ? 'deal' : 'yes'][Math.random() * 3 | 0],
+  저울질(g, c) {
+    if (c.gift) return c.type === 'bonus' || g.work > g.eye ? 'yes' : 'no';
+    const h = g.hint(c), yes = g.work + h.rounds * 10, no = g.eye + h.eye * 9;
+    if (c.deal && h.deal === 2 && h.rounds + h.eye >= 2) return 'deal';
+    return yes <= no ? 'yes' : 'no';
+  },
+};
+function play(day, k, mind) {
+  const g = createGame(day), roll = p => Math.random() < p;
+  while (!g.ending && g.now !== 'run') {
+    if (g.now === 'slack') { g.slack(k.slack); if (roll(k.caught)) g.caught(); } else {
+      let c = g.draw(g.pickWho()), v = mind(g, c);
+      if (v === 'deal') { const r = g.deal(c); c = r.ok ? r.card : r.press; v = r.ok ? 'yes' : mind(g, c); if (v === 'deal') v = 'yes'; }
+      if (!g.ending && v === 'no') { const r = g.refuse(c); if (r.dodge && !g.ending) g.dodged(c, roll(k.eyes)); }
+      else if (!g.ending) for (let i = g.accept(c); i > 0 && !g.ending; i--) g.round(c, roll(k.win - k.drop * g.level));
     }
-    if (g.ending) break;
-    let moved = card;
-    if (choice === 'timeout') {
-      moved = g.ignore(card).press;
-      if (g.ending) break;
-      step(RULES.ignore.wait);
-      if (g.ending) break;
-      const lim = g.ignoreLimit, rt2 = rand(...p.rt);
-      if (rt2 > lim) { step(lim); choice = 'timeout'; }
-      else { step(rt2); choice = p.fixed || (Math.random() < p.miss ? (Math.random() < 0.5 ? 'yes' : 'no') : wiseRetry(g, moved)); }
-      if (g.ending) break;
-    }
-    if (choice === 'deal') {
-      const r = g.deal(card); deals++; if (r.ok) dealOk++;
-      if (r.ok || g.ending) { if (g.t <= 60) asked60++; if (g.ending) break; step(g.react); step(Math.max(g.nextGap(), 1)); continue; }
-      step(RULES.deal.wait);
-      if (g.ending) break;
-      moved = r.press;
-      const lim = g.pressLimit, rt2 = rand(...p.rt);
-      if (rt2 > lim) { step(lim); choice = 'timeout'; }
-      else { step(rt2); choice = Math.random() < p.miss ? (Math.random() < 0.5 ? 'yes' : 'no') : wiseRetry(g, moved); }
-      if (g.ending) break;
-    }
-    count[choice] = (count[choice] || 0) + 1;
-    g.answer(moved, choice);
-    if (g.t <= 60) asked60++;
-    if (Math.max(g.work, g.eye) >= 85) wasClose = true;
-    if (g.ending) break;
-    step(g.react);
-    step(Math.max(g.nextGap(), 1));
+    g.next();
   }
-  return { ending: g.ending, t: g.t, asked: g.result().asked, peak60, asked60, close, deals, dealOk, count };
+  for (let i = k.hits; i > 0 && !g.ending; i--) if (i >= 1 || roll(i)) g.hit();
+  g.escape(); return g;
 }
-
-for (const [name, p] of Object.entries(PLAYERS)) {
-  const c = { success: 0, marked: 0, burnout: 0 }; let tEnd = 0, asked = 0, peak = 0, a60 = 0, close = 0, dead60 = 0, deals = 0, dealOk = 0; const pick = {};
-  for (let i = 0; i < N; i++) {
-    const r = play(p); c[r.ending]++; tEnd += r.t; asked += r.asked;
-    peak += r.peak60; a60 += r.asked60; close += r.close; if (r.t < 60) dead60++;
-    deals += r.deals; dealOk += r.dealOk; for (const [k, v] of Object.entries(r.count)) pick[k] = (pick[k] || 0) + v;
-  }
-  const pct = k => (c[k] / N * 100).toFixed(1).padStart(5) + '%';
-  console.log(`${name.padEnd(22)} 퇴근 ${pct('success')} · 찍힘 ${pct('marked')} · 번아웃 ${pct('burnout')} · 평균 ${(tEnd / N).toFixed(0)}초에 끝 · 부탁 ${(asked / N).toFixed(0)}번`);
-  const tot = deals + Object.values(pick).reduce((a, b) => a + b, 0) - (deals - dealOk), pc = n => (n / Math.max(1, tot) * 100).toFixed(0) + '%';
-  console.log(`${''.padEnd(24)}부탁 중: 끝내 수락 ${pc(pick.yes || 0)} · 끝내 거절 ${pc(pick.no || 0)} · 협상 시도 ${pc(deals)} (통함 ${deals ? (dealOk / deals * 100).toFixed(0) : 0}%)`);
-  console.log(`${''.padEnd(24)}첫 1분: 부탁 ${(a60 / N).toFixed(1)}번 · 최고 게이지 ${(peak / N).toFixed(0)}% · 1분 안에 끝 ${(dead60 / N * 100).toFixed(1)}% · 아슬아슬 ${(close / N).toFixed(1)}번/판`);
+for (const [m, mind] of Object.entries(MIND)) for (const [s, k] of Object.entries(SKILL)) {
+  const cells = DAYS.map((_, d) => { const all = Array.from({ length: N }, () => play(d, k, mind)), out = all.filter(g => g.ending === 'success').length, burn = all.filter(g => g.ending === 'burnout').length;
+    return `${String(Math.round(out / N * 100)).padStart(3)}% (번${String(Math.round(burn / N * 100)).padStart(2)}) ${String(Math.round(all.reduce((a, g) => a + g.score(), 0) / N)).padStart(3)}점`; });
+  console.log(`${m} · ${s}`.padEnd(12), cells.join('  | '));
 }
+await vite.close();

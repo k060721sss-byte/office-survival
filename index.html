@@ -14,9 +14,9 @@
 </script>
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="theme-color" content="#121316">
-<meta name="description" content="갑자기 말 거는 사람들의 부탁을 골라 가며 18시 칼퇴까지 5분을 버티는 게임">
+<meta name="description" content="하겠습니다라고 말한 순간, 진짜로 해야 한다. 부탁과 눈치 사이에서 월요일부터 금요일까지 칼퇴하는 게임">
 <meta property="og:title" content="하겠습니다">
-<meta property="og:description" content="18시 칼퇴까지 5분. 당신은 몇 번이나 거절할 수 있을까.">
+<meta property="og:description" content="말하면 진짜로 해야 합니다. 당신은 금요일까지 칼퇴할 수 있을까.">
 <meta property="og:type" content="website">
 <title>하겠습니다</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
@@ -34,31 +34,46 @@
 <svg width="0" height="0" style="position:absolute" aria-hidden="true"><filter id="whipFx" x="-5%" y="0" width="110%" height="100%"><feGaussianBlur id="whipBlur" stdDeviation="0 0"/></filter></svg>
 <div class="hud" id="hud" aria-label="근무 상태">
   <div class="clock" id="hudClock">오전 9:00</div>
-  <div class="gauge work"><span>업무량</span><b><i id="gWork"></i></b><em id="pWork">0%</em></div>
-  <div class="gauge eye"><span>눈치</span><b><i id="gEye"></i></b><em id="pEye">0%</em></div>
+  <div class="gauge work"><span>피로</span><b><i id="gWork"></i></b><em id="pWork">0</em></div>
+  <div class="gauge eye"><span>눈치</span><b><i id="gEye"></i></b><em id="pEye">0</em></div>
 </div>
 <div class="ask" id="ask" role="dialog" aria-live="assertive"><span class="who"></span><p class="text"></p><span class="time"><i></i></span></div>
 <div class="choices" id="choices">
-  <button type="button" class="no" id="bNo"><kbd>←</kbd><span class="label">안 하겠습니다</span></button>
-  <button type="button" class="deal" id="bDeal" hidden><span class="label">내일 해도 될까요?</span><kbd>↓</kbd></button>
-  <button type="button" class="yes" id="bYes"><span class="label">하겠습니다</span><kbd>→</kbd></button>
+  <button type="button" class="no" id="bNo"><kbd>←</kbd><span class="say"><span class="label">안 하겠습니다</span><small class="cost"></small></span></button>
+  <button type="button" class="deal" id="bDeal" hidden><span class="say"><span class="label">내일 해도 될까요?</span><small class="cost"></small></span><kbd>↓</kbd></button>
+  <button type="button" class="yes" id="bYes"><span class="say"><span class="label">하겠습니다</span><small class="cost"></small></span><kbd>→</kbd></button>
 </div>
 <div class="dm" id="dm" role="status" aria-live="polite"><b class="app">사내 메신저</b><span class="from"></span><span class="msg"></span></div>
 <div class="perf gone" id="perfTip" role="status"><b>화면이 뚝뚝 끊긴다면</b>브라우저 설정 → 시스템 → <em>‘가능한 경우 그래픽 가속 사용’</em> 켜고 다시 실행해 보세요</div>
 <div class="hint" id="hint">마우스를 좌우로 움직여 둘러보기</div>
+<div class="tip gone" id="tip" role="status"></div>
+<div class="splash" id="splash" role="status" hidden><b></b><span></span></div>
+<section class="micro" id="micro" aria-label="미니 업무" hidden>
+  <div class="desk">
+    <div class="peek" aria-hidden="true"></div>
+    <div class="pc">
+      <header><span class="task"></span><span class="dots"></span></header>
+      <div class="stage"></div>
+      <div class="cursor" hidden></div>
+      <div class="fuse"><i></i></div>
+    </div>
+    <div class="cmd" role="status" aria-live="assertive"></div>
+    <div class="seal" aria-hidden="true"></div>
+  </div>
+</section>
+<div class="runbar" id="runbar" hidden><span>사무실</span><i></i><span>엘리베이터</span></div>
 <div class="exit-light" id="exitLight" aria-hidden="true"></div>
 <button type="button" class="sound" id="bSound">🔊</button>
 <main class="screen title-screen" id="title">
-  <h1><span>하겠습니다</span></h1>
-  <p>갑자기 말 거는 사람들의 부탁을 골라 가며<br>18시 칼퇴까지 5분을 버티세요.</p>
-  <div class="keys" aria-label="조작">
-    <span class="no"><kbd>←</kbd> 거절</span>
-    <span class="deal">협상 <kbd>↓</kbd></span>
-    <span class="yes">수락 <kbd>→</kbd></span>
-  </div>
+  <h1>하겠습니다</h1>
+  <p>말하면, 진짜로 해야 합니다.</p>
+  <div class="week" id="week" role="radiogroup" aria-label="요일 고르기"></div>
   <button type="button" class="go" id="bStart">출근하기</button>
-  <button type="button" class="rank-open" data-rank data-rank-open>🏆 전체 랭킹</button>
-  <a class="home" href="https://k060721sss-byte.github.io/">← 5분만 다른 게임</a>
+  <div class="more">
+    <button type="button" class="link" id="bTitles">칭호 모음 <b id="tCount"></b></button>
+    <button type="button" class="link" data-rank data-rank-open>전체 랭킹</button>
+    <a class="home" href="https://5bunman.kr/">5분만 다른 게임</a>
+  </div>
 </main>
 <section class="screen result-screen" id="result" aria-label="결과" hidden>
   <p class="cheer" id="rCheer" hidden>오늘도 수고하셨습니다</p>
@@ -67,13 +82,14 @@
       <p class="time-at" id="rTime"></p>
       <strong class="type" id="rType"></strong>
       <p class="type-line" id="rTypeLine"></p>
-      <p class="line" id="rLine"></p>
+      <div class="score"><b id="rScore"></b><span>점</span><p><em id="rWeek"></em><button type="button" class="link" id="rTitles"></button></p></div>
       <dl class="stats">
-        <div><dt>거절률</dt><dd id="rRate"></dd></div>
+        <div><dt>해낸 일</dt><dd id="rWork"></dd></div>
         <div><dt>받은 부탁</dt><dd id="rAccepted"></dd></div>
-        <div><dt>거절한 부탁</dt><dd id="rNo"></dd></div>
+        <div><dt>거절률</dt><dd id="rRate"></dd></div>
       </dl>
-      <p class="refused" id="rRefused"></p>
+      <div class="after" id="rAfterBox"><h2>당신이 거절한 뒤</h2><ul id="rAfter"></ul></div>
+      <p class="line" id="rLine"></p>
     </div>
     <div class="talks">
       <h2>동료들의 한 줄 평 <span>4</span></h2>
@@ -86,18 +102,25 @@
     </div>
     <div class="actions">
       <button type="button" class="go" id="bAgain">다시 출근하기</button>
+      <button type="button" id="bHome">요일 고르기</button>
       <button type="button" id="bSave">이미지 저장</button>
       <button type="button" id="bShare">친구에게 공유</button>
     </div>
-    <a class="home" href="https://k060721sss-byte.github.io/">← 5분만 다른 게임</a>
   </div>
 </section>
 <section class="screen rank-screen" id="rankScreen" aria-label="전체 랭킹" data-rank hidden>
   <div class="board">
-    <h2>전체 랭킹 <span>오래 버틴 순</span></h2>
+    <h2>전체 랭킹 <span>한 주 점수 순</span></h2>
     <p class="stats" id="rankStats"></p>
     <ol id="rankList"></ol>
     <button type="button" class="go" id="rankClose">닫기</button>
+  </div>
+</section>
+<section class="screen rank-screen" id="titlesScreen" aria-label="칭호 모음" hidden>
+  <div class="board">
+    <h2>칭호 모음 <span id="titlesCount"></span></h2>
+    <ul id="titlesList" class="titles"></ul>
+    <button type="button" class="go" id="titlesClose">닫기</button>
   </div>
 </section>
 <script type="module" src="/src/main.js"></script>

@@ -125,6 +125,23 @@ export function createSound(button) {
     room = s;
   }
 
+  // 합성 한 음 / 한 번의 바람 소리. tune() 이 만든 것은 따로 모아 한꺼번에 끊음
+  const tuneNodes = new Set(); let tuning = false, noiseBuf = null;
+  const keep = n => { const set = tuning ? tuneNodes : playing; set.add(n); n.onended = () => set.delete(n); };
+  function note(type, f, t, len, peak, bend = 1) {
+    const o = ctx.createOscillator(), g = ctx.createGain();
+    o.type = type; o.frequency.setValueAtTime(f, t); if (bend !== 1) o.frequency.exponentialRampToValueAtTime(f * bend, t + len);
+    g.gain.setValueAtTime(0, t); g.gain.linearRampToValueAtTime(peak, t + 0.006); g.gain.exponentialRampToValueAtTime(0.001, t + len);
+    o.connect(g).connect(master); o.start(t); o.stop(t + len + 0.02); keep(o);
+  }
+  function hiss(t, len, peak, freq) {
+    if (!noiseBuf) { noiseBuf = ctx.createBuffer(1, ctx.sampleRate * 0.5, ctx.sampleRate); const d = noiseBuf.getChannelData(0); for (let i = 0; i < d.length; i++) d[i] = Math.random() * 2 - 1; }
+    const n = ctx.createBufferSource(), bp = ctx.createBiquadFilter(), g = ctx.createGain();
+    n.buffer = noiseBuf; bp.type = 'bandpass'; bp.frequency.value = freq; bp.Q.value = 0.8;
+    g.gain.setValueAtTime(peak, t); g.gain.exponentialRampToValueAtTime(0.001, t + len);
+    n.connect(bp).connect(g).connect(master); n.start(t); n.stop(t + len + 0.02); keep(n);
+  }
+
   return {
     get ctx() { return ctx; },
     unlock() {
@@ -133,9 +150,11 @@ export function createSound(button) {
         const AC = window.AudioContext || window.webkitAudioContext;
         if (!AC) return;
         ctx = new AC();
-        master = ctx.createGain(); master.connect(ctx.destination);
+        master = ctx.createGain();
+        const limit = ctx.createDynamicsCompressor(); limit.threshold.value = -8; limit.ratio.value = 12; limit.attack.value = 0.002; limit.release.value = 0.12;   // 겹쳐도 찢어지지 않게
+        const out = ctx.createGain(); out.gain.value = 0.85; master.connect(limit).connect(out).connect(ctx.destination);
         paint();
-        Object.keys(SOUND.vol).filter(n => n !== 'mood').forEach(load);
+        Object.keys(SOUND.vol).filter(n => n !== 'mood' && n !== 'heart').forEach(load);
       }
       if (ctx.state !== 'running') ctx.resume().catch(() => {});
     },
@@ -232,6 +251,50 @@ export function createSound(button) {
       thump(beatAt, v, 80); thump(beatAt + 0.17 - 0.05 * k, v * 0.65, 66);   // 쿵-쿵
       beatAt += 60 / bpm;
     },
+    // 미니 업무·달리기용 짧은 소리 (모두 합성). n = pip 의 음 높이(1~)
+    fx(name, n = 1) {
+      if (!ctx || muted) return;
+      const t = ctx.currentTime + 0.005;
+      const SCALE = [0, 2, 4, 7, 9, 12, 14, 16, 19, 21];
+      if (name === 'pip') note('triangle', 523 * 2 ** (SCALE[Math.max(0, n - 1) % 10] / 12), t, 0.16, 0.32);
+      else if (name === 'tok') note('square', 330, t, 0.05, 0.09);
+      else if (name === 'bad') { note('sawtooth', 130, t, 0.2, 0.2, 0.7); note('sawtooth', 137, t, 0.2, 0.2, 0.7); }
+      else if (name === 'thud') { note('sine', 120, t, 0.2, 0.7, 0.4); hiss(t, 0.07, 0.35, 900); }
+      else if (name === 'hiss') hiss(t, 0.22, 0.3, 3200);
+      else if (name === 'swish') hiss(t, 0.16, 0.22, 1500);
+      else if (name === 'foot') { note('sine', 88, t, 0.09, 0.4, 0.6); hiss(t, 0.03, 0.12, 700); }
+      else if (name === 'step') [0, 0.24].forEach(d => { note('sine', 70, t + d, 0.16, 0.9, 0.5); hiss(t + d, 0.05, 0.25, 420); });
+      else if (name === 'clink') [2093, 3136, 4699].forEach((f, i) => note('sine', f, t + i * 0.012, 0.5, 0.14));
+      else if (name === 'ding') [[988, 0], [784, 0.28]].forEach(([f, d]) => note('sine', f, t + d, 0.9, 0.3));
+      else if (name === 'chime') [[659, 0], [523, 0.32], [587, 0.64], [392, 0.96], [392, 1.5], [587, 1.82], [659, 2.14], [523, 2.46]].forEach(([f, d]) => { note('sine', f, t + d, 0.9, 0.26); note('triangle', f * 2, t + d, 0.4, 0.06); });
+      else this.play(name);
+    },
+    jingle(kind, speed = 1) {
+      if (!ctx || muted) return;
+      const t = ctx.currentTime + 0.01, b = 0.1 / speed;
+      const seq = { ready: [[392, 0], [392, 1], [523, 2], [784, 4]], win: [[523, 0], [659, 1], [784, 2], [1047, 3]], lose: [[330, 0], [311, 1.6], [294, 3.2], [220, 4.8]] }[kind];
+      for (const [f, i] of seq) { note('square', f, t + i * b, b * (kind === 'lose' ? 2 : 1.3), 0.11); note('triangle', f / 2, t + i * b, b * 1.6, 0.18); }
+    },
+    // 미니 업무 배경 음악: 게임마다 가락이 조금씩 다름. id = null 이면 멈춤
+    tune(id, seconds = 5, speed = 1) {
+      for (const n of tuneNodes) { try { n.stop(); } catch {} } tuneNodes.clear();
+      if (!id || !ctx || muted) return;
+      let h = 7; for (const ch of id) h = (h * 31 + ch.charCodeAt(0)) >>> 0;
+      const calm = id === 'slack', dark = id === 'eyes', run = id === 'run';
+      const beat = 60 / ((calm ? 92 : dark ? 104 : run ? 156 : 138) * (1 + (speed - 1) * 0.6)) / 2, t0 = ctx.currentTime + 0.02;
+      const root = dark ? 55 : [98, 110, 87.3, 103.8][h % 4], mel = dark ? [0, 1, 6, 1] : [0, 7, 12, 7, 4, 9, 12, 16];
+      tuning = true;
+      for (let i = 0; i * beat < seconds; i++) {
+        const t = t0 + i * beat + (calm && i % 2 ? beat * 0.3 : 0), bar = (i / 8 | 0) % 4, up = dark ? 0 : [0, 5, 7, 5][bar];
+        if (i % 2 === 0) note('triangle', root * 2 ** (up / 12), t, beat * 1.2, 0.3);
+        else if (!calm) note('triangle', root * 2 ** ((up + 12) / 12), t, beat * 0.5, 0.13);
+        if (!dark) hiss(t, 0.03, i % 2 ? 0.1 : 0.045, 7000);
+        if (i % 4 === 2 && !calm) hiss(t, 0.08, 0.13, 1800);
+        const m = mel[(i * (1 + h % 3) + (h >>> 3)) % mel.length];
+        if ((h >>> (i % 8)) & 1 || i % 4 === 0) note(calm ? 'sine' : 'square', root * 4 * 2 ** ((up + m) / 12), t, beat * (calm ? 1.6 : 0.7), calm ? 0.1 : 0.045);
+      }
+      tuning = false;
+    },
     // 사무실 배경음 켜기/끄기
     room(on) {
       if (!ctx) return;
@@ -286,7 +349,7 @@ export function createSound(button) {
       room.gain.gain.setTargetAtTime(roomLevel(), ctx.currentTime, on ? 0.02 : 0.7);
     },
     // 울리는 중이거나 예약된 효과음을 모두 끊음
-    stop() { for (const src of playing) src.stop(); playing.clear(); beatAt = 0; this.shush(); },
+    stop() { for (const src of playing) src.stop(); playing.clear(); beatAt = 0; this.tune(null); this.shush(); },
     // 캐릭터 대사 읽기: who = 사람 키('대표'…), text = 화면에 뜬 대사 그대로
     async speak(who, text) {
       this.shush();

@@ -3,37 +3,21 @@
   "대표": {
    "name": "CEO Choi",
    "team": "CEO",
-   "weight": {
-    "work": 1.3,
-    "eye": 1.9
-   },
    "deal": 0.15
   },
   "팀장": {
    "name": "Team Lead Kim",
    "team": "Marketing",
-   "weight": {
-    "work": 1.2,
-    "eye": 1.35
-   },
    "deal": 0.35
   },
   "대리": {
    "name": "Park",
    "team": "Marketing · Next Desk",
-   "weight": {
-    "work": 1,
-    "eye": 1
-   },
    "deal": 0.6
   },
   "인턴": {
    "name": "Intern Lee",
    "team": "Marketing Intern",
-   "weight": {
-    "work": 0.9,
-    "eye": 0.6
-   },
    "deal": 0.85
   }
  },
@@ -372,6 +356,22 @@
    }
   },
   "titles": {
+   "weekend": {
+    "name": "Winner of the Weekend",
+    "line": "Beat Monday through Friday. There is another one next week."
+   },
+   "lupin": {
+    "name": "Paid to Exist",
+    "line": "They hired me. I rested."
+   },
+   "butter": {
+    "name": "Certified Butterfingers",
+    "line": "Everyone learned not to ask again."
+   },
+   "hands": {
+    "name": "Faster Than the Eye",
+    "line": "Which is why they send more work."
+   },
    "invisible": {
     "name": "Invisible Mode",
     "line": "Showed up. Nobody saw."
@@ -589,141 +589,31 @@
   "half": {
    "no": "I won't",
    "yes": "I'll do it",
-   "deal": "Can I do it tomorrow?",
-   "fx": [
-    {
-     "yes": {
-      "work": 20
-     },
-     "no": {
-      "eye": 16
-     }
-    },
-    {
-     "yes": {
-      "work": 26
-     },
-     "no": {
-      "eye": 20
-     }
-    },
-    {
-     "yes": {
-      "work": 32
-     },
-     "no": {
-      "eye": 26
-     }
-    }
-   ]
+   "deal": "Can I do it tomorrow?"
   },
   "big": {
    "no": "I won't",
    "yes": "I'll do it",
-   "deal": "I'll do half",
-   "fx": [
-    {
-     "yes": {
-      "work": 40
-     },
-     "no": {
-      "eye": 8
-     }
-    },
-    {
-     "yes": {
-      "work": 48
-     },
-     "no": {
-      "eye": 12
-     }
-    },
-    {
-     "yes": {
-      "work": 58
-     },
-     "no": {
-      "eye": 18
-     }
-    }
-   ]
+   "deal": "I'll do half"
   },
   "scary": {
    "no": "I won't",
    "yes": "I'll do it",
-   "deal": "I'll get it to you by tomorrow morning",
-   "fx": [
-    {
-     "yes": {
-      "work": 14
-     },
-     "no": {
-      "eye": 34
-     }
-    },
-    {
-     "yes": {
-      "work": 18
-     },
-     "no": {
-      "eye": 40
-     }
-    },
-    {
-     "yes": {
-      "work": 24
-     },
-     "no": {
-      "eye": 48
-     }
-    }
-   ]
+   "deal": "I'll get it to you by tomorrow morning"
   },
   "trap": {
    "no": "No, I'll do more",
-   "yes": "Thank you!",
-   "fx": {
-    "yes": {
-     "work": -16,
-     "eye": 12
-    },
-    "no": {
-     "work": 10,
-     "eye": 2
-    }
-   }
+   "yes": "Thank you!"
   },
   "bonus": {
    "no": "I'm good",
-   "yes": "Sounds great",
-   "fx": {
-    "yes": {
-     "work": -16
-    },
-    "no": {
-     "eye": 4
-    }
-   }
+   "yes": "Sounds great"
   },
   "drink": {
    "no": "Early morning tomorrow",
    "yes": "Let's go!!",
-   "deal": "I'll do round one only",
-   "fx": {
-    "yes": {
-     "work": 16,
-     "eye": -12
-    },
-    "no": {
-     "eye": 20
-    }
-   }
+   "deal": "I'll do round one only"
   }
- },
- "timeout": {
-  "work": 14,
-  "eye": 18,
-  "streak": 0.6
  },
  "cards": [
   {

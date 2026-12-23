@@ -309,6 +309,14 @@ export function buildCharacter(scene, spec) {
       a.sh.rotation.set(on ? 0 : r.x, on ? 0 : r.y, on ? -0.07 : r.z); a.el.rotation.x = on ? 0 : r.elbow;
       cup.visible = !on;
     },
+    // 막아서기: 두 팔을 앞으로 벌려 붙잡으려 함 (복도 달리기). k 0~1. update() 가 팔을 다시 놓으므로 그 뒤에 부를 것. 0 이면 평소 팔로
+    grab(k, wave = 0, wide = 0.62) {
+      const cup = P.getObjectByName('cup');
+      for (const s of [-1, 1]) {
+        const a = arms[s], r = s < 0 && cup && !cup.visible ? { x: 0, y: 0, z: -0.07, elbow: 0 } : a.rest, to = (v, w) => v + (w - v) * k;   // 컵을 내린 팔은 내린 자리에서
+        a.sh.rotation.set(to(r.x, -1.35 + wave * s), to(r.y, 0), to(r.z, wide * s)); a.el.rotation.x = to(r.elbow, -0.35);
+      }
+    },
     // 반응 표정: 'yes' | 'no' | 'timeout' | null(평소 얼굴로 서서히)
     react(kind, power) { expr.set(kind, power); },
     pickNo(i) { expr.pick(i); },   // 개발 확인용: 다음 거절 조합 고정은 안 되고, 지금 반응을 i번 조합으로 바꿈
