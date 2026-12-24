@@ -195,7 +195,7 @@ export const GAMES = {
   /* 월급 루팡: 꾹 누르면 쉬고, 볼 때는 떼기 */
   slack: { name: '월급 루팡', how: 'hold', cmd: () => tr('꾹 눌러 딴짓!'), rule: () => tr('누르는 동안 쉬어요. 누가 쳐다보면 바로 손을 떼요'), time: 9.5, fixed: true, make(c) {
     const web = c.el('web', `<header>5bunman.kr/dont-push</header><button></button><b>0</b>`), xls = c.el('xls', '<i></i>'.repeat(60)), bar = c.el('rest', `<span>${tr('휴식')}</span><u><i></i></u>`), who = c.pick(['대표', '팀장', '팀장']);
-    c.peek.innerHTML = `<img src="${c.faces[who].no}" alt="">`; c.put(bar, 0, c.hh - 7, c.hw * 2 - 16, 8);
+    c.peek.innerHTML = `<img src="${c.faces[who].angry}" alt="">`; c.put(bar, 0, c.hh - 7, c.hw * 2 - 16, 8);
     let on = false, st = 'away', t = c.rand(1.3, 2), n = 0, grace = 0; const max = 7, show = v => { web.style.visibility = v ? 'visible' : 'hidden'; }; show(false);
     return { hand: [0, 0], down() { on = true; }, up() { on = false; }, update(dt) { show(on);
       if ((t -= dt) <= 0) { if (st === 'away') { st = Math.random() < 0.3 ? 'fake' : 'hint'; t = 0.45 / (1 + (c.speed - 1) * 0.5); c.peek.className = 'peek hint'; c.sound.fx('step'); } else if (st === 'hint') { st = 'look'; t = c.rand(0.9, 1.4); grace = 0.12; c.peek.className = 'peek look'; c.say(tr('쳐다본다! 손 떼!')); c.sound.fx('stare'); } else { st = 'away'; t = c.rand(0.7, 1.9); c.say(tr('꾹 눌러 딴짓!')); c.peek.className = 'peek'; } }

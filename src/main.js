@@ -156,6 +156,8 @@ const keyOfName = name => Object.keys(DATA.people).find(k => DATA.people[k].name
 talk.on('say', (name, line) => sound.speak(keyOfName(name), line));   // 자막 = 음성
 talk.on('leave', () => { if (staring) { EYES.all = 0; EYES.snap = 0.9; sound.typing(); } staring = false; sound.hush(false); });
 const ask = createAsk(c => { const f = onChoose; onChoose = null; f?.(c); }, () => sound.play('tick'));
+// 앞사람 말이 끝난 뒤에 다음 사람이 말을 검 (목소리가 겹치거나 잘리지 않게, 길어도 2.5초)
+async function hearOut() { for (let i = 0; i < 25 && sound.talking; i++) await wait(0.1); }
 const visit = (who, line) => new Promise(ok => { onFace = ok; talk.start(cast[who], { ...VISIT, line }); hideHint(); });
 const hideCall = () => { callUi.classList.remove('on'); callUi.classList.add('gone'); };
 function choose(c, sec) {
@@ -168,7 +170,7 @@ async function leave() { talk.end(); await wait(0.35); }
 async function askBeat() {
   const f = forced; forced = null;
   const who = f?.who || game.pickWho(); card = game.draw(who, f?.id);
-  await visit(who, card.call);
+  await hearOut(); await visit(who, card.call);
   if (day === 0 && !meta.clear[0]) { const n = game.s.beat; if (n < 3) showTip(tr(['수락하면 정말로 해야 하고, 거절하면 눈치가 쌓여요', '버튼 아래 표시를 보고 저울질하세요', '협상이 통하면 일감이 줄어요'][n]), 6); }
   for (let sec = game.limit; ;) {
     const c = await choose(card, sec);
@@ -183,8 +185,9 @@ async function askBeat() {
     await wait(1); card = r.press; sound.play('call'); sec = game.pressLimit;
   }
 }
-/* 수락: 씩 웃고 돌아가면 → 일감 수만큼 미니 업무 → 망쳤으면 다시 와서 한 소리 */
-const SCOLD = { 대표: DATA.cards.find(c => c.id === 's09').대표, 팀장: DATA.cards.find(c => c.id === 's09').text, 대리: DATA.reacts.대리.noHard[0], 인턴: DATA.reacts.인턴.noHard[1] };
+/* 수락: 씩 웃고 돌아가면 → 일감 수만큼 미니 업무 → 망쳤으면 그 모니터 앞에서 바로 한 소리 */
+// 망친 업무에 대한 한마디. 새 부탁으로 들리는 말(다시 해 와 등)은 쓰지 않음
+const SCOLD = { 대표: DATA.reacts.대표.noHard, 팀장: DATA.reacts.팀장.noHard.slice(1), 대리: DATA.reacts.대리.noHard, 인턴: DATA.reacts.인턴.noHard.slice(1) };
 async function accept(line) {
   const c = card, was = game.mood(c.who), n = game.accept(c); sound.play('yes');
   const ally = was < 1 && game.mood(c.who) > 0;
@@ -198,17 +201,14 @@ async function accept(line) {
   if (!n) return;
   office.addPaper(n);
   look.drift({ yaw: 0, pitch: 0, fov: 30, roll: 0, lean: 0 }, 0.3);
-  let bad = 0; const marks = [], jobs = pickJobs(c, n, { first: day === 0 && game.s.beat < 3, played: micro.log });
+  const marks = [], rows = [], jobs = pickJobs(c, n, { first: day === 0 && game.s.beat < 3, played: micro.log });
   for (const job of jobs) {
     const r = await micro.play(job.id, { v: job.v, level: Math.max(0, game.level - (c.dealt ? 1 : 0)), speed: game.speed * (c.dealt ? 0.88 : 1), who: c.who, label: job.label, marks, total: n, streak: game.s.streak });
-    game.round(c, r.win); marks.push(r.win); if (!r.win) bad++;
+    game.round(c, r.win); marks.push(r.win); rows.push({ label: job.label, win: r.win, why: r.why });
     if (game.ending) return;
   }
+  if (marks.includes(false)) await micro.scold({ who: c.who, name: DATA.people[c.who].name, line: pick(SCOLD[c.who]), rows });
   look.release();
-  if (!bad) return;
-  await wait(0.35); talk.reset();
-  await visit(c.who, pick(DATA.calls[c.who]));
-  talk.react('no', SCOLD[c.who], 99, 0.7); sound.mood('no', 0.7, 1.4); await wait(1.7); return leave();
 }
 /* 거절: 표정이 썩고 모두가 쳐다봄 → 세게 거절했으면 시선 피하기 → 한마디 */
 async function refuse() {

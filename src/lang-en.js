@@ -104,7 +104,7 @@ export const EN = {
   '{n}연속': '{n} in a row',
   '내 편': 'Ally', '앙심': 'Grudge', '{n} 님은 이제 내 편! 퇴근길을 비켜 줘요': "{n} is on your side! They'll clear your way out",
   '칼퇴다. 뛰어!': "It's six. Run!", '화면 왼쪽·오른쪽을 눌러 피하세요': 'Tap left or right to dodge', '← → 로 피하세요': 'Dodge with ← →', '회의실': 'Meeting', '열정!': 'PASSION!', '탕비실': 'Pantry', '회의실 2': 'Meeting 2', '가족 같은 회사': 'WE ARE FAMILY', '야근은 선택': 'OVERTIME IS A CHOICE',
-  '통과': 'PASS', '반려': 'NOPE',
+  '업무 결과': 'Task report', '통과': 'PASS', '반려': 'NOPE',
   '오타 찾아!': 'Find the typo!', '시너지 창출 방안': 'How to Create Synergy',
   '{n}한테만 보내!': 'Send it only to {n}!', '받는 사람 선택': 'Send to…', '때려!!': 'HIT IT!!', '도장 찍어!': 'Stamp them!',
   '견적서': 'Quote', '영수증': 'Receipt', '품의서': 'Request', '계약서': 'Contract', '불 꺼!': 'Put out the fires!', 

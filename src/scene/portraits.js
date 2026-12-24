@@ -33,7 +33,7 @@ export function makePortraits(renderer, cast) {
     cam.position.set(0, c.headY, 0.68);
     cam.lookAt(0, c.headY - 0.012, 0);
     out[key] = {}; cut[key] = {}; c.lowerCup?.(true);
-    for (const mood of ['yes', 'no']) {
+    for (const mood of ['yes', 'no', 'angry']) {      // no 는 여러 표정 중 하나라 웃는 얼굴도 나옴 → 화난 게 분명해야 할 땐 angry
       c.react(mood); run(c, 1.2);
       c.head.rotation.set(c.pose.hx * 0.5, c.pose.hy * 0.5, c.pose.hz * 0.6);
       studio.background = KEY; renderer.render(studio, cam); cut[key][mood] = cutout(renderer.domElement);

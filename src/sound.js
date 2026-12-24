@@ -370,6 +370,7 @@ export function createSound(button) {
       src.onended = () => { if (voiceNow === src) { voiceNow = null; duck(); } };
       voiceNow = src; src.start(); duck();
     },
+    get talking() { return !!voiceNow; },      // 대사를 읽는 중
     // 대사 음성을 바로 끊음
     shush() { voiceTicket = null; if (voiceNow) { const s = voiceNow; voiceNow = null; try { s.stop(); } catch {} duck(); } },
   };

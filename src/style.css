@@ -557,3 +557,13 @@ body.title .tip, body.title .runbar { display: none; }
 /* 업무 연습 */
 .drills { display: grid; grid-template-columns: repeat(auto-fill, minmax(132px, 1fr)); gap: 8px; margin: 0 0 14px; max-height: 56vh; overflow: auto; }
 .screen .drills button { display: grid; gap: 2px; padding: 11px 8px; border: 2px solid #1d1d1f; border-radius: 10px; background: #fff; color: #1d1d1f; text-align: center; min-height: 0; box-shadow: none; } .drills b { font: 400 17px/1.2 'Do Hyeon', sans-serif; word-break: keep-all; } .drills small { font: 700 11.5px/1.2 'Noto Sans KR', sans-serif; color: #6b665e; } .screen .drills button.got { background: #E3B25A; } .drills .got small { color: #4a3b12; }
+
+/* 망친 업무에 대한 한마디: 결과표 + 모니터 너머의 부탁한 사람 */
+.g-scold .desk { margin-top: 16vh; } .g-scold .stage { background: #d9d4ca; display: grid; align-content: center; justify-items: center; gap: calc(var(--u) * 5); padding: calc(var(--u) * 5); cursor: default; } .micro.g-scold .cmd, .micro.g-scold .rule, .micro.g-scold .fuse { display: none; }
+.micro .stage > .scold-say { position: relative; left: auto; top: auto; }
+.scold-say { display: grid; gap: 2px; max-width: 94%; padding: 10px 20px 12px; background: #fff; border: 3px solid #1d1d1f; border-radius: 16px; text-align: center; font: 400 clamp(20px, 3.8vmin, 34px)/1.2 'Do Hyeon', 'Noto Sans KR', sans-serif; color: #1d1d1f; word-break: keep-all; text-wrap: balance; animation: slamIn .22s cubic-bezier(.2,1.5,.4,1); }
+.scold-say::before { content: ''; position: absolute; left: 50%; bottom: 100%; translate: -50% 1px; border: 11px solid transparent; border-top: 0; border-bottom: 15px solid #1d1d1f; } .scold-say b { font-weight: 400; font-size: .62em; color: #c8372a; }
+.scold-list { list-style: none; margin: 0; padding: 0; width: min(100%, 560px); display: grid; gap: 8px; } .scold-list li { display: grid; grid-template-columns: auto 1fr auto; align-items: center; gap: 4px 12px; padding: 8px 12px; background: #fbf8f2; border-radius: 8px; color: #1d1d1f; font: 400 clamp(16px, 2.5vmin, 21px)/1.25 'Do Hyeon', 'Noto Sans KR', sans-serif; text-align: left; word-break: keep-all; }
+.scold-list i { font-style: normal; padding: 2px 9px; border-radius: 6px; color: #fff; background: #2F5BD3; } .scold-list .no i { background: #c8372a; } .scold-list small { font-size: 1em; color: #c8372a; }
+@media (max-aspect-ratio: 4/5) { .g-scold .desk { margin-top: 6vh; } .scold-list li { grid-template-columns: auto 1fr; } .scold-list small { grid-column: 2; } }
+@media (max-height: 520px) { .g-scold .desk { margin-top: 20vh; } .g-scold .stage { height: 54vh; gap: 8px; padding: 8px; } .scold-list { gap: 4px; } .scold-list li { padding: 4px 10px; } .scold-say { padding: 5px 14px 6px; } }
