@@ -102,10 +102,12 @@ export function createMicro({ sound, faces }) {
   const clampP = c => { c.p.x = Math.max(-c.hw, Math.min(c.hw, c.p.x)); c.p.y = Math.max(-c.hh, Math.min(c.hh, c.p.y)); };
   function drawCursor() { const { c } = cur; cursor.style.transform = `translate(${c.p.x * c.u}px, ${c.p.y * c.u}px)`; }
   function moveTo(p) { Object.assign(cur.c.p, p); clampP(cur.c); drawCursor(); if (cur.phase === 'play') cur.game.move?.(cur.c.p.x, cur.c.p.y); }
+  // 모니터 밖(어두운 바탕)을 누른 것은 게임에 안 들어감. 가장자리는 손가락 폭만큼 봐 줌
+  const inPc = (x, y) => { const r = pc.getBoundingClientRect(), m = 16; return x > r.left - m && x < r.right + m && y > r.top - m && y < r.bottom + m; };
   function press(cx, cy) {
-    cur.c.p.on = true;
+    const inside = inPc(cx, cy); cur.c.p.on = inside;
     if (cur.phase === 'ready' && cur.t >= cur.skip) cur.t = cur.ready;      // 안내 넘기기 (누른 것은 게임에 안 들어감)
-    if (cur.phase !== 'play') return;
+    if (cur.phase !== 'play' || !inside) return;
     hideHand();
     const hit = document.elementsFromPoint(cx, cy).map(n => n.closest?.('[data-k]')).find(n => n && root.contains(n));
     if (hit && cur.game.tap) cur.game.tap(hit.dataset.k, hit);

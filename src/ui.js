@@ -100,17 +100,7 @@ export function createAsk(onChoose, onTick) {
     else if (e.key === 'ArrowRight') choose('yes');
     else if (e.key === 'ArrowDown' || e.key === 'ArrowUp') choose('deal');
   });
-  // 폰: 화면을 왼쪽/오른쪽으로 쓸어 넘겨도 고를 수 있음 (HANDOFF 5-1). 위로 쓸어 올리면 협상
-  let swipe = null;
-  addEventListener('pointerdown', e => { swipe = active && e.pointerType !== 'mouse' ? { id: e.pointerId, x: e.clientX, y: e.clientY } : null; });
-  addEventListener('pointerup', e => {
-    if (!swipe || e.pointerId !== swipe.id) return;
-    const dx = e.clientX - swipe.x, dy = e.clientY - swipe.y;
-    swipe = null;
-    if (Math.abs(dx) > 60 && Math.abs(dx) > Math.abs(dy) * 1.5) choose(dx < 0 ? 'no' : 'yes');
-    else if (dy < -60 && -dy > Math.abs(dx) * 1.5) choose('deal');
-  });
-  addEventListener('pointercancel', () => { swipe = null; });
+  // 폰은 버튼으로만 고름. 쓸어 넘겨 고르기는 '드래그해 둘러보기'와 같은 동작이라 엉뚱하게 골라져서 뺐음 (2026-12-24 사용자)
 
   return {
     get active() { return active; },

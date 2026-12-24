@@ -271,6 +271,8 @@ body.title .hud, body.title .hint, body.ending .hint, body.result .hud { display
 .result-screen .card { width: min(100%, 880px); flex: none; background: #f4f1eb; color: #1d1d1f; border-radius: 18px; padding: 26px 28px 20px;
   box-shadow: 0 20px 50px rgba(0,0,0,.5); user-select: text; word-break: keep-all;
   display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 18px 28px; }
+@media (pointer: coarse) { .result-screen .card { user-select: none; } }      /* 폰: 화면을 누르다 글자가 파랗게 선택되지 않게 */
+#rankNick { user-select: text; }
 .card p, .card dl, .card dd, .card h2, .card ul { margin: 0; padding: 0; }
 .card .mine { display: flex; flex-direction: column; justify-content: center; }
 .card .time-at { font-size: 14px; font-weight: 700; color: #6b665e; }

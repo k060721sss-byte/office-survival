@@ -13,6 +13,7 @@ import { AFTER } from './after.js';
 import { buildHall } from './scene/hall.js';
 import { LANG, tr, trf, applyStaticLang } from './lang.js';
 import { createHud, createAsk } from './ui.js';
+import { guardTouch } from './touch.js';
 import { createEnding, ENDING } from './ending.js';
 import { createRank } from './rank.js';
 import { EYES, SNEAK } from './scene/people.js';
@@ -55,6 +56,7 @@ const hall = buildHall(scene);  // 18시 칼퇴 달리기 복도 (평소엔 숨�
 
 optimizeScene(scene);   // 다 만든 뒤 같은 재질 조각 합치기 (렉 줄이기)
 
+guardTouch();
 const look = createLook(cam, canvas);
 const talk = createTalk({ look, cam });
 
