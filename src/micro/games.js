@@ -141,9 +141,9 @@ export const GAMES = {
     const j = c.pick(J), face = c.el('bigface', `<img src="${c.faces.대표.no}" alt="">`), bub = c.el('bubble', ''), btn = c.el('haha wait', tr('참아…'), 'ha');
     const side = c.hh < 55; c.put(face, side ? -30 : 0, side ? 4 : -22, 56, 56); c.put(bub, side ? 28 : 0, side ? -14 : 22, 58, 24); c.put(btn, side ? 28 : 0, side ? 20 : 50, 50, 20);
     const lines = c.lv > 1 && Math.random() < 0.6 ? [j[0], j[1], '……', j[2], j[3]] : c.shuffle([0, 1])[0] ? j : [j[0], j[2], j[3]], at = []; let t0 = 0.1; for (let i = 0; i < lines.length; i++) { at.push(t0); t0 += c.rand(0.55, 1.15) / (1 + (c.speed - 1) * 0.5); }
-    const punch = at.at(-1), win = 0.66 - c.lv * 0.05; let i = -1;
+    const punch = at.at(-1), win = 0.66 - c.lv * 0.05; let i = -1; c.p.x = btn._x; c.p.y = btn._y;      // 키보드는 버튼 위에서 시작
     return { hand: [btn._x, btn._y], pose(on) { btn.textContent = tr(on ? '하하하!' : '참아…'); btn.className = `haha ${on ? 'go' : 'wait'}`; }, update(dt, t) { while (i + 1 < at.length && t >= at[i + 1]) { i++; bub.textContent = lines[i]; bub.className = `bubble pop${i === lines.length - 1 ? ' punch' : ''}`; if (i === lines.length - 1) { face.firstChild.src = c.faces.대표.yes; btn.textContent = tr('하하하!'); btn.className = 'haha go'; c.sound.fx('pip', 7); } else c.sound.fx('tok'); } if (t > punch + win) c.lose(tr('너무 늦게 웃었다')); },
-      down() { if (i < lines.length - 1) c.lose(tr('농담이 안 끝났다!')); else { btn.classList.add('ok'); c.win(); } } };
+      tap() { if (i < lines.length - 1) c.lose(tr('농담이 안 끝났다!')); else { btn.classList.add('ok'); c.win(); } } };
   } },
 
   /* 초3 수학 숙제 */
