@@ -203,7 +203,7 @@ async function accept(line) {
   look.drift({ yaw: 0, pitch: 0, fov: 30, roll: 0, lean: 0 }, 0.3);
   const marks = [], rows = [], jobs = pickJobs(c, n, { first: day === 0 && game.s.beat < 3, played: micro.log });
   for (const job of jobs) {
-    const r = await micro.play(job.id, { v: job.v, level: Math.max(0, game.level - (c.dealt ? 1 : 0)), speed: game.speed * (c.dealt ? 0.88 : 1), who: c.who, label: job.label, marks, total: n, streak: game.s.streak });
+    const r = await micro.play(job.id, { v: job.v, level: Math.max(0, game.level - (c.dealt ? 1 : 0)), speed: game.pace * (c.dealt ? 0.88 : 1), who: c.who, label: job.label, marks, total: n, streak: game.s.streak });
     game.round(c, r.win); marks.push(r.win); rows.push({ label: job.label, win: r.win, why: r.why });
     if (game.ending) return;
   }
@@ -223,7 +223,7 @@ async function refuse() {
   if (r.power >= 1) { look.slam('no'); sound.slam('no'); }
   if (!r.dodge) { await wait(1.7); return leave(); }
   await stareCuts(refusals === 1 ? 3 : 1);
-  const m = await micro.play('eyes', { level: game.level, speed: game.speed, who: c.who, label: tr('거절했더니 다들 쳐다보는 중') });
+  const m = await micro.play('eyes', { level: game.level, speed: game.pace, who: c.who, label: tr('거절했더니 다들 쳐다보는 중') });
   game.dodged(c, m.win);
   if (game.ending) return;
   const fake = DATA.reacts[c.who].noSmile;
@@ -235,7 +235,7 @@ async function refuse() {
 async function slackBeat() {
   await splash(tr('월급 루팡 타임'), tr('아무도 안 볼 때 쉬면 피로가 풀려요'), 1.4);
   look.drift({ yaw: 0, pitch: 0, fov: 30, roll: 0, lean: 0 }, 0.3);
-  const r = await micro.play('slack', { level: game.level, speed: game.speed, label: tr('업무 중 (아마도)'), onSlack: dt => game.slack(dt) });
+  const r = await micro.play('slack', { level: game.level, speed: game.pace, label: tr('업무 중 (아마도)'), onSlack: dt => game.slack(dt) });
   look.release();
   if (!r.win && r.value > 0.1) game.caught();
 }
@@ -274,7 +274,7 @@ function finish() {
 function start(d = day) {
   day = d; clearAll(); run.stop(); ending.reset(); rank.reset(); look.reset();
   sound.unlock(); sound.room(true);
-  game = createGame(day); card = null; hud.reset(); hud.day(DAYS[day].name); office.clearDesk();
+  game = createGame(day, meta.clear[day]); card = null; hud.reset(); hud.day(DAYS[day].name); office.clearDesk();
   refusals = 0; floor.people.forEach(p => { p.watch = false; });
   mode = 'play'; document.body.classList.remove('title'); $('title').hidden = true;
   document.activeElement?.blur();

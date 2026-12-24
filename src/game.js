@@ -91,7 +91,8 @@ function pickComments(log, ending, rate) {
   }).sort((a, b) => b.likes - a.likes);      // 좋아요 많은 순 (맨 위 = BEST)
 }
 
-export function createGame(day = 0) {
+// again = 이 요일을 이미 퇴근해 본 사람인가 (처음부터 한 단계 어렵게)
+export function createGame(day = 0, again = false) {
   const D = DAYS[day], n = RULES.plan.length;
   const s = { day, beat: 0, hour: RULES.startHour, work: RULES.start, eye: RULES.start, wins: 0, fails: 0, streak: 0, refused: 0, idle: 0, gifts: 0,
     slack: 0, caught: 0, hits: 0, out: false, topics: {}, rel: { 대표: 0, 팀장: 0, 대리: 0, 인턴: 0 }, log: [], fail: null };
@@ -127,7 +128,10 @@ export function createGame(day = 0) {
     get now() { return RULES.plan[s.beat] || 'run'; },                   // 이번 박자에 할 일
     get rush() { return s.beat >= RULES.rushFrom; },
     get speed() { return D.speed * (1 + 0.14 * progress() + (this.rush ? 0.12 : 0)); },   // 미니 업무 빠르기
-    get level() { return Math.min(4, Math.floor((this.speed - 1) / 0.16) + (day || s.beat > 3 ? 1 : 0)); },   // 미니 업무 난이도 0~4. 가장 쉬운 0은 첫 출근 아침에만
+    // 미니 업무 난이도 0~4. 가장 쉬운 0은 첫 출근의 부탁 세 개까지만.
+    // 잘하는 사람에겐 더 빨리 어려워짐: 3연속 통과마다 +1 (망치면 원래대로), 퇴근해 본 요일을 다시 하면 +1. 첫 월요일은 3까지
+    get level() { return Math.min(day || again ? 4 : 3, Math.floor((this.speed - 1) / 0.16) + (day || again || s.beat > 2 ? 1 : 0) + (again ? 1 : 0) + Math.floor(s.streak / 3)); },
+    get pace() { return Math.max(this.speed, 1 + this.level * 0.16); },   // 미니 업무에 넘기는 빠르기 = 요일 빠르기와 단계 중 빠른 쪽
     get limit() { const [a, b] = RULES.limit; return Math.max(RULES.limitMin, (a + (b - a) * progress()) / D.speed + (day === 0 && asks <= 2 ? 2.5 : 0)); },
     get pressLimit() { return this.limit * RULES.pressLimit; },
 
