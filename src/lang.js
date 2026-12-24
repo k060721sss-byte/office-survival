@@ -40,7 +40,7 @@ export function applyStaticLang() {
     const key = (n.nodeValue || '').trim();
     if (key) n.nodeValue = n.nodeValue.replace(key, () => tr(key));
   }
-  ['aria-label', 'placeholder', 'title'].forEach((a) => document.querySelectorAll(`[${a}]`).forEach((e) => e.setAttribute(a, tr(e.getAttribute(a)))));
+  ['aria-label', 'placeholder', 'title', 'data-me'].forEach((a) => document.querySelectorAll(`[${a}]`).forEach((e) => e.setAttribute(a, tr(e.getAttribute(a)))));
 }
 
 // 다른 탭(허브)에서 언어를 바꾸면 새로고침해서 새 언어로 다시 그린다

@@ -2,9 +2,9 @@
 //   HUD : 왼쪽 위 시계 + 업무량/눈치 게이지 (바 + 퍼센트)
 //   ask : 마주봤을 때 말풍선(이름·소속·부탁·제한시간 바) + 아래 버튼 (왼쪽 거절 회색 / 가운데 협상 노랑 / 오른쪽 수락 파랑, 위치·색 고정)
 //         협상 버튼은 카드에 deal 문구가 있을 때만 (협상이 안 통해 다시 물을 땐 버튼 둘뿐)
-// 정답·오답 표시는 절대 없음 (HANDOFF 2-4): 고른 뒤 바뀌는 건 게이지뿐.
+// 정답·오답 표시는 없음. 대신 고르기 전에 값(눈치 오르는 정도·일감 수·협상이 통할 정도)을 버튼에 작게 보여 줌 → 찍지 않고 저울질하게
 
-import { LANG } from './lang.js';
+import { LANG, tr } from './lang.js';
 
 const $ = id => document.getElementById(id);
 
@@ -23,11 +23,10 @@ export const HUD_FX = {
   pulse: [2, 9],   // 맥박 빠르기 (위급 0 → 1, 초당 라디안/π)
   jump: 3,         // 한 번에 이만큼(%) 넘게 바뀌면 튀는 연출
 };
-const calm = matchMedia('(prefers-reduced-motion: reduce)').matches && !(import.meta.env.DEV && /motion/.test(location.search + location.hash));
 
 export function createHud() {
   const clock = $('hudClock'), work = $('gWork'), eye = $('gEye'), pWork = $('pWork'), pEye = $('pEye'), panel = $('hud');
-  let shown = '';
+  let shown = '', dayName = '';
   const rows = [
     { bar: work, num: pWork, row: work.closest('.gauge'), v: -1, shown: -1 },
     { bar: eye, num: pEye, row: eye.closest('.gauge'), v: -1, shown: -1 },
@@ -38,7 +37,7 @@ export function createHud() {
     r.row.classList.add(delta > 0 ? 'hit' : 'ease');
     const f = document.createElement('span');
     f.className = 'gfloat ' + (delta > 0 ? 'up' : 'down');
-    f.textContent = (delta > 0 ? '+' : '−') + Math.round(Math.abs(delta)) + '%';
+    f.textContent = (delta > 0 ? '+' : '−') + Math.round(Math.abs(delta));
     r.row.appendChild(f);
     setTimeout(() => f.remove(), 1100);
   }
@@ -47,14 +46,14 @@ export function createHud() {
     if (r.v >= 0 && Math.abs(value - r.v) > HUD_FX.jump) pop(r, value - r.v);
     r.v = value;
     const p = Math.round(value);
-    if (p !== r.shown) { r.num.textContent = `${p}%`; r.shown = p; }
+    if (p !== r.shown) { r.num.textContent = p; r.shown = p; }
     r.bar.style.transform = `scaleX(${Math.min(1, value / 100).toFixed(4)})`;
     const d = Math.max(0, Math.min(1, (value - HUD_FX.from) / (100 - HUD_FX.from)));   // 위급도 0~1
     const speed = HUD_FX.pulse[0] + (HUD_FX.pulse[1] - HUD_FX.pulse[0]) * d;
     const beat = d > 0 ? Math.pow(Math.abs(Math.sin(now / 1000 * Math.PI * speed / 2)), 6) : 0;  // 쿵·쿵 하는 맥박
     r.row.style.setProperty('--d', d.toFixed(3));
     r.row.style.setProperty('--beat', (beat * d).toFixed(3));
-    const amp = calm ? 0 : HUD_FX.shake * Math.max(0, (d - 0.5) / 0.5) ** 1.5;          // 75%부터 떨림
+    const amp = HUD_FX.shake * Math.max(0, (d - 0.5) / 0.5) ** 1.5;          // 75%부터 떨림
     r.row.style.translate = amp ? `${((Math.random() - 0.5) * 2 * amp).toFixed(1)}px ${((Math.random() - 0.5) * amp).toFixed(1)}px` : '';
     r.row.classList.toggle('high', value > 75);
     return d;
@@ -62,7 +61,7 @@ export function createHud() {
 
   return {
     update(hour, workV, eyeV) {
-      const txt = formatTime(hour);
+      const txt = `${dayName} ${formatTime(hour)}`;
       if (txt !== shown) { clock.textContent = txt; shown = txt; }
       const now = performance.now();
       const d = Math.max(paint(rows[0], workV, now), paint(rows[1], eyeV, now));   // 숫자는 퍼센트로도 보여 줌 (사용자 확정)
@@ -70,6 +69,7 @@ export function createHud() {
       panel.style.setProperty('--grow', d.toFixed(3));                               // 위급할수록 상황판이 커짐
       panel.style.setProperty('--alarm', (alarm * (0.5 + 0.5 * Math.sin(now / 1000 * 9))).toFixed(3));
     },
+    day(name) { dayName = LANG === 'en' ? name.slice(0, 3) : name[0]; },
     // 새 판: 튀는 연출 없이 바로 맞춤
     reset() { rows.forEach(r => { r.v = -1; r.row.style.translate = ''; }); },
   };
@@ -114,8 +114,16 @@ export function createAsk(onChoose, onTick) {
 
   return {
     get active() { return active; },
-    show(card, seconds) {
+    // hint = game.hint(card)
+    show(card, seconds, hint) {
+      const mark = (b, t, n) => { const c = b.querySelector('.cost'); c.textContent = t; c.dataset.n = n; };
+      if (hint) {
+        mark(bNo, hint.eye ? `${tr('눈치')} ${'▲'.repeat(hint.eye)}` : tr('눈치 그대로'), hint.eye);
+        mark(bYes, hint.rounds ? `${tr('일감')} ${'■'.repeat(hint.rounds)}` : tr('일감 없음'), hint.rounds);
+        mark(bDeal, tr(['거의 안 통함', '반반', '잘 통함'][hint.deal]), hint.deal);
+      }
       who.textContent = `${card.person?.name ?? card.who} · ${card.person?.team ?? ''}`;
+      if (hint?.mood) { const m = document.createElement('b'); m.className = hint.mood > 0 ? 'ally' : 'foe'; m.textContent = tr(hint.mood > 0 ? '내 편' : '앙심'); who.append(m); }
       text.textContent = card.text;
       bNo.querySelector('.label').textContent = card.no;
       bYes.querySelector('.label').textContent = card.yes;
@@ -128,6 +136,7 @@ export function createAsk(onChoose, onTick) {
       limit = left = seconds; age = 0; active = true;
       tickAt = Math.min(1.2, seconds * 0.6);
       bar.style.transform = 'scaleX(1)';
+      box.style.setProperty('--ch', `${btns.offsetHeight}px`);          // 버튼이 두 줄이 돼도 말풍선이 가려지지 않게 그 위에 얹음
       box.classList.add('on'); btns.classList.add('on');
     },
     hide() {
