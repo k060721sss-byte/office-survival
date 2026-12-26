@@ -3,6 +3,7 @@
 export const EN = {
   // 페이지
   '하겠습니다': "I'll do it",
+  '하겠습니다 · 5분만': "I'll do it · 5분만",
   '3D 사무실 불러오는 중…': 'Loading the 3D office…',
   '1인칭 3D 사무실. 마우스를 움직이면 고개가 돌아간다': 'First-person 3D office. Move the mouse to look around',
   '근무 상태': 'Work status',
