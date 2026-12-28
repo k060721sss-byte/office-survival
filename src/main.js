@@ -296,6 +296,12 @@ function paintWeek() {
   }));
   $('bStart').textContent = trf('{d} 출근하기', { d: DAYS[day].name }); $('tCount').textContent = `${meta.titles.size}/${TITLES.length}`; $('dCount').textContent = drilled();
 }
+// 5분만 계정에서 다른 기기 기록을 받아 왔을 때 (홈 레포의 account.js가 저장값을 바꾼 뒤 보냄)
+document.addEventListener('acct:changed', e => {
+  if (e.detail && !e.detail.includes('office-survival')) return;
+  meta.load(); micro.load(); rank.load();
+  if (mode === 'title') { day = meta.today; paintWeek(); }
+});
 // 결과 화면 큰 버튼: 퇴근했으면 다음 요일, 아니면 같은 요일 다시
 let after = 0;
 function nextButton(r) {

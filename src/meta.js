@@ -6,13 +6,18 @@ const KEY = 'hs_week';
 export const TITLES = Object.keys(DATA.results.titles);
 
 export function createMeta() {
-  let d = {};
-  try { d = JSON.parse(localStorage.getItem(KEY)) || {}; } catch { /* 저장소 막힘·깨진 값 */ }
-  const best = DAYS.map((_, i) => Math.max(0, Math.min(100, +d.best?.[i] || 0))), clear = DAYS.map((_, i) => !!d.clear?.[i]);
-  const titles = new Set((Array.isArray(d.titles) ? d.titles : []).filter(t => TITLES.includes(t)));
+  const best = [], clear = [], titles = new Set();
+  // 저장된 기록 읽기. 5분만 계정에서 다른 기기 기록을 받아 왔을 때도 다시 부름
+  function load() {
+    let d = {};
+    try { d = JSON.parse(localStorage.getItem(KEY)) || {}; } catch { /* 저장소 막힘·깨진 값 */ }
+    DAYS.forEach((_, i) => { best[i] = Math.max(0, Math.min(100, +d.best?.[i] || 0)); clear[i] = !!d.clear?.[i]; });
+    titles.clear(); (Array.isArray(d.titles) ? d.titles : []).filter(t => TITLES.includes(t)).forEach(t => titles.add(t));
+  }
+  load();
   const save = () => { try { localStorage.setItem(KEY, JSON.stringify({ best, clear, titles: [...titles] })); } catch { /* 저장 못 해도 진행 */ } };
   return {
-    best, clear, titles,
+    best, clear, titles, load,
     get week() { return best.reduce((a, b) => a + b, 0); },
     get cleared() { return clear.filter(Boolean).length; },
     open: i => i === 0 || clear[i - 1],                       // 앞 요일을 퇴근해야 열림

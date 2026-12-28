@@ -39,7 +39,7 @@ async function count(cond = '') {
 }
 
 export function createRank() {
-  if (!rankOn) { document.querySelectorAll('[data-rank]').forEach(n => { n.hidden = true; n.style.display = 'none'; }); return { offer() {}, reset() {} }; }
+  if (!rankOn) { document.querySelectorAll('[data-rank]').forEach(n => { n.hidden = true; n.style.display = 'none'; }); return { offer() {}, reset() {}, load() {} }; }
 
   const board = $('rankScreen'), list = $('rankList'), stats = $('rankStats'), bar = $('rankBar');
   const nickIn = $('rankNick'), send = $('rankSend'), msg = $('rankMsg');
@@ -109,5 +109,6 @@ export function createRank() {
       bar.hidden = false;
     },
     reset() { res = null; bar.hidden = true; },
+    load() { nickIn.value = store.get(NICK_KEY) || ''; },   // 5분만 계정에서 닉네임을 받아 왔을 때
   };
 }

@@ -26,7 +26,11 @@ export function createMicro({ sound, faces }) {
   let cur = null;                   // 지금 게임 { def, c, game, phase, t, left, limit, done }
   let note = null;                  // 망친 뒤 한마디 { t, resolve }
   const keys = new Set(), log = {};
-  try { const d = JSON.parse(localStorage.getItem(KEY)) || {}; for (const id in GAMES) if (d[id]) log[id] = { n: +d[id].n || 0, ok: +d[id].ok || 0 }; } catch { /* 저장소 막힘·깨진 값 */ }
+  function load() {
+    for (const id in log) delete log[id];
+    try { const d = JSON.parse(localStorage.getItem(KEY)) || {}; for (const id in GAMES) if (d[id]) log[id] = { n: +d[id].n || 0, ok: +d[id].ok || 0 }; } catch { /* 저장소 막힘·깨진 값 */ }
+  }
+  load();
   const save = () => { try { localStorage.setItem(KEY, JSON.stringify(log)); } catch { /* 저장 못 해도 진행 */ } };
 
   function open(id, opt) {
@@ -74,7 +78,7 @@ export function createMicro({ sound, faces }) {
   function shake() { pc.classList.remove('shake'); void pc.offsetWidth; pc.classList.add('shake'); }
   function finish(win, reason) {
     if (!cur || cur.phase !== 'play') return;
-    hideHand(); if (win) { log[cur.id].ok++; save(); }
+    hideHand(); if (win) { (log[cur.id] ??= { n: 1, ok: 0 }).ok++; save(); }
     cur.phase = 'stamp'; cur.t = 0; cur.win = win; cur.why = win ? '' : reason || cur.game.late || tr('시간 끝!');
     cur.game.end?.(win);
     seal.textContent = tr(win ? '통과' : '반려'); const run = win && cur.streak >= 1 ? cur.streak + 1 : 0; seal.dataset.run = run ? trf('{n}연속', { n: run }) : ''; seal.className = `seal on ${win ? 'ok' : 'no'}`;
@@ -134,6 +138,7 @@ export function createMicro({ sound, faces }) {
     get active() { return !!(cur || note); },
     get bare() { return !!cur?.def.bare; },
     get state() { return cur; },           // 확인용
+    load,                                  // 저장된 기록 다시 읽기 (5분만 계정)
     log,                                   // 해 본 기록 (연습 화면)
     // 게임 하나. 돌려주는 값 { win, value, why 망친 이유 }
     play(id, opt = {}) { return new Promise(ok => { open(id, opt); cur.resolve = ok; }); },
