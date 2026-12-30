@@ -121,34 +121,31 @@ def speak_many(lang, who, texts):
     else: raise DayLimit('모든 모델이 오늘 몫을 다 씀')
     with tempfile.TemporaryDirectory() as tmp:
         wav = pathlib.Path(tmp, 'a.wav'); wav.write_bytes(b''.join(base64.b64decode(x['data']) for s in d['steps'] for x in (s.get('content') or []) if x.get('data')))
-        clips = [subprocess.run(['ffmpeg', '-v', 'error', '-ss', f'{max(0, a - 0.06):.3f}', '-to', f'{b + 0.09:.3f}', '-i', wav, '-af',
-                 f"atempo={cfg['tempo']},loudnorm=I=-16:TP=-1.5,afade=t=in:d=0.02", '-ar', '24000', '-b:a', '64k', '-f', 'mp3', '-'], check=True, capture_output=True).stdout for a, b in spans(wav, texts)]
-    out = []
-    for t, h, c in zip(texts, hear(clips, lang), clips):
-        ok = alike(t, h) >= 0.88 or letters(t) == letters(h)
-        if not ok: print('다시', lang, who, t, '| 들린 말:', h, flush=True)
-        out.append(c if ok else None)
+        def cut(a, b, fx): return subprocess.run(['ffmpeg', '-v', 'error', '-ss', f'{max(0, a):.3f}', '-to', f'{b:.3f}', '-i', wav, '-af', fx, '-ar', '24000', '-b:a', '64k', '-f', 'mp3', '-'], check=True, capture_output=True).stdout
+        bits = pieces(wav); said = hear([cut(a - 0.06, b + 0.09, 'anull') for a, b in bits], lang); out = []
+        for t, (p, q) in zip(texts, align(texts, said)):
+            h = ' '.join(said[p:q])
+            if q > p and alike(t, h) >= 0.88: out.append(cut(bits[p][0] - 0.06, bits[q - 1][1] + 0.09, f"atempo={cfg['tempo']},loudnorm=I=-16:TP=-1.5,afade=t=in:d=0.02"))
+            else: print('다시', lang, who, t, '| 들린 말:', h, flush=True); out.append(None)
     return out
 
-def spans(wav, texts):
-    """쉬는 곳 중 (줄 수-1)곳을 고름: 쉼이 길고, 조각 길이가 글자 수에 비례할수록 좋음"""
+def pieces(wav):
+    """쉬는 곳마다 자른 [시작, 끝] (초)"""
     log = subprocess.run(['ffmpeg', '-i', wav, '-af', 'silencedetect=noise=-42dB:d=0.22', '-f', 'null', '-'], capture_output=True, text=True).stderr
-    gaps = list(zip([float(x) for x in re.findall(r'silence_start: ([\d.-]+)', log)], [float(x) for x in re.findall(r'silence_end: ([\d.]+)', log)]))
-    h, mm, ss = re.findall(r'time=(\d+):(\d+):([\d.]+)', log)[-1]; dur = int(h) * 3600 + int(mm) * 60 + float(ss); n = len(texts)
-    t0 = gaps[0][1] if gaps and gaps[0][0] < 0.05 else 0; t1 = gaps[-1][0] if gaps and gaps[-1][1] > dur - 0.05 else dur
-    gaps = [(a, b) for a, b in gaps if a > t0 and a < t1 - 0.05]; W = [len(letters(t)) + 1.5 * len(re.findall(r'[,.…!?~]+(?=.)', t)) + 2 for t in texts]
-    k = (t1 - t0 - sum(sorted((b - a for a, b in gaps), reverse=True)[:n - 1])) / sum(W); cuts = [(t0, t0)] + gaps + [(t1, t1)]; end = len(cuts) - 1
-    if len(gaps) < n - 1: raise RuntimeError('쉬는 곳이 줄 수보다 적음')
-    best = [[1e9] * len(cuts) for _ in range(n + 1)]; prev = [[0] * len(cuts) for _ in range(n + 1)]; best[0][0] = 0
+    h, m, ss = re.findall(r'time=(\d+):(\d+):([\d.]+)', log)[-1]; dur = int(h) * 3600 + int(m) * 60 + float(ss)
+    edge = [0.0] + [float(x) for pair in re.findall(r'silence_start: ([\d.-]+)[\s\S]*?silence_end: ([\d.]+)', log) for x in pair] + [dur]
+    return [(a, b) for a, b in zip(edge[::2], edge[1::2]) if b - a > 0.12]
+
+def align(texts, said):
+    """이어진 조각 몇 개가 어느 줄인지: 받아쓰기가 원문과 가장 비슷해지게 나눔 → 줄마다 (첫 조각, 끝 조각+1)"""
+    n, k = len(texts), len(said); best = [[-1e9] * (k + 1) for _ in range(n + 1)]; prev = [[0] * (k + 1) for _ in range(n + 1)]; best[0][0] = 0
     for i in range(1, n + 1):
-        for j in range(1, len(cuts)):
-            if (i == n) != (j == end): continue
-            for p in range(j):
-                if best[i - 1][p] >= 1e9: continue
-                w = W[i - 1] * k; c = best[i - 1][p] + ((cuts[j][0] - cuts[p][1] - w) / (0.35 * w + 0.25)) ** 2 - (2.2 * min(1.6, cuts[j][1] - cuts[j][0]) if j < end else 0)
-                if c < best[i][j]: best[i][j] = c; prev[i][j] = p
-    out = []; j = end
-    for i in range(n, 0, -1): p = prev[i][j]; out.append((cuts[p][1], cuts[j][0])); j = p
+        for q in range(k + 1):
+            for p in range(max(0, q - 7), q + 1):
+                c = best[i - 1][p] + (alike(texts[i - 1], ' '.join(said[p:q])) * len(letters(texts[i - 1])) if q > p else 0)
+                if c > best[i][q]: best[i][q] = c; prev[i][q] = p
+    out = []; q = k
+    for i in range(n, 0, -1): p = prev[i][q]; out.append((p, q)); q = p
     return out[::-1]
 
 def hear(clips, lang):
