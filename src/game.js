@@ -5,6 +5,9 @@
 //   - 협상 = 통하면 일감이 절반, 안 통하면 눈치가 오르고 다시 물음. 통할 확률은 그 사람과의 사이(rel)에 따라 달라짐
 //   - 피로 100% = 번아웃, 눈치 100% = 찍힘, 18시까지 버티고 복도를 빠져나가면 퇴근
 //   - 월~금 5일. 요일마다 빨라지고(speed) 게이지가 더 오른다(scale). 하루 점수 100점, 한 주 500점
+//   - 편한 길만 반복하면 막힘: 거절할수록 다음 거절이 비싸지고(refuseMore), 협상은 통할수록 다음이 어려워짐(deal.tired)
+//   - "아 참, 하나만 더": 화요일부터 일을 다 끝냈을 때 가끔 하나가 더 붙음 (extra). 해내면 눈치가 풀림
+//   - 난이도 숫자를 바꾸면 tools/sim.mjs 로 요일별 퇴근율을 다시 볼 것
 // 엔딩·칭호·동료 한 줄 평 문구는 cards.json 의 results, 거절한 뒷이야기는 after.js.
 import { DATA } from './data.js';
 import { tr } from './lang.js';
@@ -12,11 +15,11 @@ import { AFTER } from './after.js';
 export { DATA };
 
 export const DAYS = [
-  { name: tr('월요일'), sub: tr('주말이 있었나요?'), speed: 1, scale: 1 },
-  { name: tr('화요일'), sub: tr('갑자기 회식이 잡힘'), speed: 1.12, scale: 1.1, types: ['drink', 'drink', 'drink'] },
-  { name: tr('수요일'), sub: tr('대표님이 심심하신 날'), speed: 1.24, scale: 1.2, who: { 대표: 4 } },
-  { name: tr('목요일'), sub: tr('감사팀이 온 날'), speed: 1.36, scale: 1.3, types: ['scary', 'scary', 'scary'] },
-  { name: tr('금요일'), sub: tr('다들 월요일에 줄 일을 지금 줌'), speed: 1.48, scale: 1.4, types: ['big', 'big'] },
+  { name: tr('월요일'), sub: tr('주말이 있었나요?'), speed: 1, scale: 1.1, extra: 0 },
+  { name: tr('화요일'), sub: tr('갑자기 회식이 잡힘'), speed: 1.12, scale: 1.28, extra: 0.14, types: ['drink', 'drink', 'drink'] },
+  { name: tr('수요일'), sub: tr('대표님이 심심하신 날'), speed: 1.24, scale: 1.45, extra: 0.18, who: { 대표: 4 } },
+  { name: tr('목요일'), sub: tr('감사팀이 온 날'), speed: 1.36, scale: 1.62, extra: 0.22, types: ['scary', 'scary', 'scary'] },
+  { name: tr('금요일'), sub: tr('다들 월요일에 줄 일을 지금 줌'), speed: 1.48, scale: 1.78, extra: 0.28, types: ['big', 'big'] },
 ];
 
 export const RULES = {
@@ -24,19 +27,22 @@ export const RULES = {
   start: 20,                 // 출근할 때 이미 차 있는 피로·눈치 (%)
   plan: ['ask', 'ask', 'ask', 'ask', 'slack', 'ask', 'ask', 'ask', 'ask', 'slack', 'ask', 'ask', 'ask', 'ask'],
   rushFrom: 10,                    // 이 박자부터 "빨리빨리": 미니 업무가 확 빨라짐
-  rest: { work: 3, eye: 1.5 },     // 한 박자 지날 때마다 저절로 가라앉는 양
+  rest: { work: 2.4, eye: 1.5 },     // 한 박자 지날 때마다 저절로 가라앉는 양
   // 일감 하나: 해내면 win (2연속부터 streak 만큼, 3연속부터 두 배 덜 힘듦), 망치면 lose
-  win: { work: 8 }, streak: 1.5, lose: { work: 17, eye: 6 },
-  relief: 5, soothe: 7,            // 수락하면 눈치가 풀림 = relief + soothe × 눈치/100
+  win: { work: 9 }, streak: 1.5, lose: { work: 18, eye: 6 },
+  relief: 4, soothe: 5,            // 수락하면 눈치가 풀림 = relief + soothe × 눈치/100
   rounds: { half: [1, 1, 2], big: [2, 2, 3], scary: [1, 1, 2], drink: [1, 1, 1], trap: [0, 0, 0], bonus: [0, 0, 0] },   // 단계별 일감 수
   refuse: { half: [11, 14, 17], big: [8, 11, 14], scary: [21, 25, 29], drink: [15, 15, 17] },                           // 거절하면 오르는 눈치 (× 그 사람 배율)
+  refuseMore: 0.05,                // 오늘 거절한 수만큼 다음 거절이 비싸짐 (한 번에 +5%)
+  extra: { from: 2, soothe: 6 },   // 이 박자부터 "하나만 더"가 붙을 수 있음. 해내면 풀리는 눈치
+  againScale: 1.06,                // 이미 퇴근해 본 요일은 게이지도 조금 더
   weight: { 대표: 1.35, 팀장: 1.15, 대리: 1, 인턴: 0.75 },
-  dodge: { from: 17, ok: 0.5, fail: 1.15 },                       // 눈치가 이만큼 넘게 오를 거절이면 시선 피하기. 피하면 × ok, 눈이 마주치면 × fail
+  dodge: { from: 17, ok: 0.6, fail: 1.15 },                       // 눈치가 이만큼 넘게 오를 거절이면 시선 피하기. 피하면 × ok, 눈이 마주치면 × fail
   gift: { bonus: { yes: { work: -18 }, no: { eye: 3 } }, trap: { yes: { work: -14, eye: 8 }, no: { work: 8, eye: -5 } } },
   giftMax: 2,                      // 공짜 카드(bonus·trap)는 하루에 이만큼까지만
-  deal: { fail: 9, rel: 0.08 },    // 협상 실패 때 눈치, 사이가 1 좋아질 때마다 확률 +
+  deal: { fail: 9, rel: 0.08, tired: 0.12 },   // tired = 오늘 통한 협상 하나마다 다음 확률이 깎임. 협상 실패 때 눈치, 사이가 1 좋아질 때마다 확률 +
   ignore: { eye: 11, more: 0.5 },  // 못 고르고 시간이 지남. 이어질수록 더
-  slack: { rate: 6.5, caught: 15 },// 루팡: 1초에 빠지는 피로, 들켰을 때 눈치
+  slack: { rate: 5.5, caught: 15 },// 루팡: 1초에 빠지는 피로, 들켰을 때 눈치
   run: { hit: 8 },                 // 복도에서 붙잡힐 때마다 눈치
   limit: [7.5, 5],                 // 고르는 시간 (초): 아침 → 저녁. 요일 speed 로 나눔 (금요일에도 4초는 남게)
   limitMin: 4, pressLimit: 0.6,    // 다시 물을 때 = 지금 시간 × pressLimit
@@ -67,7 +73,11 @@ function pickTitle(s, ending, rate) {
   if (tries >= 4 && s.wins / tries < 0.45) return 'butter';
   if (ending === 'marked' && rate >= 60) return 'quitter';
   if (rate >= 75) return 'firewall';
+  if (ending === 'success' && s.peak >= 90) return 'brink';
   if (ending === 'success' && tries >= 10 && !s.fails) return 'hands';
+  if (s.messed >= 4) return 'unshaken';
+  if (s.extras >= 2) return 'encore';
+  if (s.deals >= 4) return 'haggler';
   if (of('scary').filter(l => l.choice === 'no').length >= 3) return 'deadline';
   if (allYes(of('drink'), 2)) return 'drinker';
   if (rate <= 15 && ending === 'burnout') return 'autoyes';
@@ -91,12 +101,17 @@ function pickComments(log, ending, rate) {
   }).sort((a, b) => b.likes - a.likes);      // 좋아요 많은 순 (맨 위 = BEST)
 }
 
+// 최근에 본 부탁: 요일이 바뀌어도 같은 부탁이 또 나오지 않게 이 기기에 남김
+const SEEN = 'hs_seen', SEEN_MAX = 60;
+function loadSeen() { try { const l = JSON.parse(localStorage.getItem(SEEN)); return Array.isArray(l) ? l.slice(-SEEN_MAX) : []; } catch { return []; } }
+const saveSeen = l => { try { localStorage.setItem(SEEN, JSON.stringify(l)); } catch { /* 저장 못 해도 진행 */ } };
+
 // again = 이 요일을 이미 퇴근해 본 사람인가 (처음부터 한 단계 어렵게)
 export function createGame(day = 0, again = false) {
-  const D = DAYS[day], n = RULES.plan.length;
-  const s = { day, beat: 0, hour: RULES.startHour, work: RULES.start, eye: RULES.start, wins: 0, fails: 0, streak: 0, refused: 0, idle: 0, gifts: 0,
+  const D = again ? { ...DAYS[day], scale: DAYS[day].scale * RULES.againScale } : DAYS[day], n = RULES.plan.length;
+  const s = { day, beat: 0, hour: RULES.startHour, work: RULES.start, eye: RULES.start, wins: 0, fails: 0, streak: 0, refused: 0, deals: 0, extras: 0, messed: 0, peak: 0, idle: 0, gifts: 0,
     slack: 0, caught: 0, hits: 0, out: false, topics: {}, rel: { 대표: 0, 팀장: 0, 대리: 0, 인턴: 0 }, log: [], fail: null };
-  const recent = [], lastWho = [];      // 최근 카드 id / 최근 말 건 사람 (한 사람이 세 번 연달아 오지 않게)
+  const recent = loadSeen(), lastWho = [];      // 최근 카드 id (어제 본 것도 기억) / 최근 말 건 사람 (한 사람이 세 번 연달아 오지 않게)
   let asks = 0;
 
   const progress = () => s.beat / n;
@@ -108,6 +123,7 @@ export function createGame(day = 0, again = false) {
   function move({ work = 0, eye = 0 }) {
     const up = v => v > 0 ? v * D.scale : v;
     s.work = Math.max(0, s.work + up(work)); s.eye = Math.max(0, s.eye + up(eye));
+    s.peak = Math.max(s.peak, s.work, s.eye);
     if (!s.fail) s.fail = s.eye >= 100 ? 'marked' : s.work >= 100 ? 'burnout' : null;   // 100에 닿으면 바로 확정
   }
   const note = (card, choice) => {
@@ -128,9 +144,12 @@ export function createGame(day = 0, again = false) {
     get now() { return RULES.plan[s.beat] || 'run'; },                   // 이번 박자에 할 일
     get rush() { return s.beat >= RULES.rushFrom; },
     get speed() { return D.speed * (1 + 0.14 * progress() + (this.rush ? 0.12 : 0)); },   // 미니 업무 빠르기
-    // 미니 업무 난이도 0~4. 가장 쉬운 0은 첫 출근의 부탁 세 개까지만.
-    // 잘하는 사람에겐 더 빨리 어려워짐: 3연속 통과마다 +1 (망치면 원래대로), 퇴근해 본 요일을 다시 하면 +1. 첫 월요일은 3까지
-    get level() { return Math.min(day || again ? 4 : 3, Math.floor((this.speed - 1) / 0.16) + (day || again || s.beat > 2 ? 1 : 0) + (again ? 1 : 0) + Math.floor(s.streak / 3)); },
+    // 미니 업무 난이도 0~6. 가장 쉬운 0은 첫 출근의 부탁 세 개까지만. 요일마다 +1, 하루가 지나면서 +2, 퇴근해 본 요일이면 +1
+    // 잘하는 사람에겐 더 빨리 어려워짐: 3연속 통과마다 +1 (망치면 원래대로). 첫 월요일은 3까지
+    get level() {
+      const base = day || again || s.beat > 2 ? 1 : 0;
+      return Math.min(day || again ? 6 : 3, base + Math.max(0, day - 1) + Math.floor(2 * progress()) + (again ? 1 : 0) + Math.floor(s.streak / 3));
+    },
     get pace() { return Math.max(this.speed, 1 + this.level * 0.16); },   // 미니 업무에 넘기는 빠르기 = 요일 빠르기와 단계 중 빠른 쪽
     get limit() { const [a, b] = RULES.limit; return Math.max(RULES.limitMin, (a + (b - a) * progress()) / D.speed + (day === 0 && asks <= 2 ? 2.5 : 0)); },
     get pressLimit() { return this.limit * RULES.pressLimit; },
@@ -170,8 +189,9 @@ export function createGame(day = 0, again = false) {
       let pool = DATA.cards.filter(c => tw(c) && levels[lv(c)] && says(c) && when(c));
       if (!pool.length) pool = DATA.cards.filter(c => tw(c) && says(c) && when(c));
       if (!pool.length) pool = DATA.cards.filter(c => says(c) && !c.from && !c.topic && !RULES.gift[c.type]);
-      const fresh = pool.filter(c => !recent.includes(c.id));
-      if (fresh.length) pool = fresh;
+      // 안 본 것 먼저. 다 봤으면 본 지 오래된 절반에서
+      const at = c => recent.lastIndexOf(c.id), fresh = pool.filter(c => at(c) < 0);
+      pool = fresh.length ? fresh : pool.sort((a, b) => at(a) - at(b)).slice(0, Math.ceil(pool.length / 2));
       // 카드 장수와 상관없이 types·levels 비율대로: 카드 무게 = 비율 / 그 칸의 장수
       const key = c => c.type + lv(c), count = {}; pool.forEach(c => { count[key(c)] = (count[key(c)] || 0) + 1; });
       const wt = c => (tw(c) || 1) * (levels[lv(c)] || 1) / count[key(c)];
@@ -179,7 +199,7 @@ export function createGame(day = 0, again = false) {
       const card = (forceId && DATA.cards.find(c => c.id === forceId)) || pool.find(c => (r -= wt(c)) < 0) || pool.at(-1);
       if (card.topic) s.topics[card.topic] = s.beat;
       if (RULES.gift[card.type]) s.gifts++;
-      recent.push(card.id); if (recent.length > 24) recent.shift();
+      recent.push(card.id); if (recent.length > SEEN_MAX) recent.shift(); saveSeen(recent);
       const type = DATA.types[card.type] || DATA.types.half;
       const calls = DATA.calls[who] || [tr('저기요~')];
       const deal = card.deal === undefined ? (type.deal || null) : card.deal;
@@ -192,12 +212,12 @@ export function createGame(day = 0, again = false) {
     },
 
     // 고르기 전에 보여 주는 값: 눈치가 얼마나 오르나(1~3) · 일감 수 · 협상이 통할 정도. 정답 표시가 아니라 값만
-    refuseEye(card) { return card.gift ? 0 : (RULES.refuse[card.type] || RULES.refuse.half)[card.level - 1] * weight(card.who); },
+    refuseEye(card) { return card.gift ? 0 : (RULES.refuse[card.type] || RULES.refuse.half)[card.level - 1] * weight(card.who) * (1 + RULES.refuseMore * (card.nth ?? s.refused)); },
     hint(card) {
       const e = this.refuseEye(card), p = this.dealChance(card);
       return { mood: this.mood(card.who), eye: card.gift ? 0 : e < 13 ? 1 : e < 22 ? 2 : 3, rounds: card.rounds, deal: p >= 0.6 ? 2 : p >= 0.35 ? 1 : 0 };
     },
-    dealChance(card) { return clamp((card.person?.deal ?? 0.5) + RULES.deal.rel * s.rel[card.who], 0.08, 0.95); },
+    dealChance(card) { return clamp((card.person?.deal ?? 0.5) + RULES.deal.rel * s.rel[card.who] - RULES.deal.tired * s.deals, 0.08, 0.95); },
 
     // 수락 → 할 일감 수
     accept(card) {
@@ -207,16 +227,20 @@ export function createGame(day = 0, again = false) {
       rel(card.who, card.dealt ? 0.5 : 1);
       return card.dealt ? Math.max(1, Math.floor(card.rounds / 2)) : card.rounds;
     },
-    // 일감 하나의 결과
-    round(card, win) {
+    // 일감 하나의 결과. mess = 방해가 붙은 업무였나
+    round(card, win, mess) {
+      if (win && mess) s.messed++;
       if (win) { s.wins++; s.streak++; } else { s.fails++; s.streak = 0; rel(card.who, -0.5); }
       move(win ? { work: RULES.win.work - RULES.streak * Math.min(2, s.streak - 1) } : { work: RULES.lose.work, eye: RULES.lose.eye * weight(card.who) });
     },
+    // 일을 다 끝냈는데 "아 참, 하나만 더"가 붙나 (방금 전부 해냈을 때만, 하루 세 번까지)
+    extra(card) { const ok = !card.gift && !card.dealt && s.beat >= RULES.extra.from && s.extras < 3 && Math.random() < D.extra; if (ok) s.extras++; return ok; },
+    extraDone(win) { if (win) s.eye = Math.max(0, s.eye - RULES.extra.soothe); },
     // 거절 → { dodge: 시선 피하기를 해야 하나, power: 표정 세기 }
     refuse(card) {
       s.idle = 0; note(card, 'no'); 
       if (card.gift) { move(RULES.gift[card.type].no); return { dodge: false, power: 0.3, eye: 3 }; }
-      s.refused++; rel(card.who, -1);
+      card.nth = s.refused; s.refused++; rel(card.who, -1);
       const eye = this.refuseEye(card), dodge = eye >= RULES.dodge.from;
       if (!dodge) move({ eye });
       else move({ eye: eye * RULES.dodge.ok });                          // 나머지는 시선 피하기 결과에 따라
@@ -227,7 +251,7 @@ export function createGame(day = 0, again = false) {
     deal(card) {
       const ok = Math.random() < this.dealChance(card), L = DATA.deal, lines = k => L[k][card.who] || L[k].팀장;
       s.idle = 0;
-      if (ok) return { ok, line: pickOne(lines('ok')), card: { ...card, dealt: true } };
+      if (ok) { s.deals++; return { ok, line: pickOne(lines('ok')), card: { ...card, dealt: true } }; }
       move({ eye: RULES.deal.fail * weight(card.who) }); note(card, 'dealFail');
       return { ok, line: pickOne(lines('angry')), press: { ...card, task: card.text, text: pickOne(lines('press')), deal: null, pressed: true, no: L.buttons.no, yes: L.buttons.yes } };
     },
