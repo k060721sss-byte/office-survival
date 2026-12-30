@@ -24,22 +24,32 @@
  "calls": {
   "대표": [
    "You. A moment.",
-   "Hey, you. Got a minute?"
+   "Hey, you. Got a minute?",
+   "Hm. You.",
+   "Are you free now?"
   ],
   "팀장": [
    "Hey, got a sec~",
    "Busy?",
    "Quick chat?",
-   "Oh, you. One sec."
+   "Oh, you. One sec.",
+   "Hey, look here.",
+   "Just one minute.",
+   "Working? Perfect."
   ],
   "대리": [
    "Heyyy~",
    "Are you busy?",
-   "One sec~"
+   "One sec~",
+   "I am in trouble~",
+   "So~ do not get mad~",
+   "Ta-da~"
   ],
   "인턴": [
    "Um… hi…",
-   "Is now… an okay time…?"
+   "Is now… an okay time…?",
+   "Um… if you are busy… but still…",
+   "It is me… again…"
   ]
  },
  "reacts": {
@@ -47,20 +57,26 @@
    "yes": [
     "Hm.",
     "Hm. I'll remember your name.",
-    "Good. The next one's yours too."
+    "Good. The next one's yours too.",
+    "I like your spirit.",
+    "I trust you. No mistakes."
    ],
    "yesBig": [
-    "…I'll be keeping an eye on you."
+    "…I'll be keeping an eye on you.",
+    "Heh. I could give you more."
    ],
    "no": [
-    "……"
+    "……",
+    "…Hah."
    ],
    "noMild": [
-    "…I see."
+    "…I see.",
+    "Never mind, then."
    ],
    "noHard": [
     "……What was your name again?",
-    "People like you are the problem."
+    "People like you are the problem.",
+    "Heh. Funny one. Let me see your name tag."
    ],
    "noSmile": [
     "Heh heh. Yes. I understand you perfectly."
@@ -77,26 +93,35 @@
    "yes": [
     "Knew it~",
     "Of course you would~",
-    "Okay, I'm counting on you, yeah?"
+    "Okay, I'm counting on you, yeah?",
+    "That is the spirit.",
+    "Great. Mind if I head out?",
+    "You will go far. Later."
    ],
    "yesBig": [
     "You're the only one I can trust~!!",
-    "I'll make sure you're taken care of this time~"
+    "I'll make sure you're taken care of this time~",
+    "You took it? I mean, thanks."
    ],
    "no": [
     "Hah…",
     "…Fine. Okay.",
-    "Wow. Okay."
+    "Wow. Okay.",
+    "Fine. That happens. It happens.",
+    "…Where is my pen."
    ],
    "noMild": [
     "You can't do me this one favor?",
     "…Well, if you're busy, you're busy.",
-    "Oh… sure. Yeah. That's fair."
+    "Oh… sure. Yeah. That's fair.",
+    "Aw, playing hard to get."
    ],
    "noHard": [
     "Oh~ is this a Gen Z thing? Learned something today.",
     "Ugh… do I really have to say this?",
-    "Sure~ keep working like that and see how far it gets you~"
+    "Sure~ keep working like that and see how far it gets you~",
+    "Hold on. Say that again?",
+    "I asked permission to breathe back then."
    ],
    "noSmile": [
     "Mm-hm~ got it~ I'll remember that~"
@@ -113,22 +138,28 @@
   "대리": {
    "yes": [
     "You're the best!",
-    "Honestly, without you I'd have quit"
+    "Honestly, without you I'd have quit",
+    "I almost cried just now~",
+    "I owe you coffee! Someday!"
    ],
    "yesBig": [
-    "Wait, seriously?! I owe you big!!"
+    "Wait, seriously?! I owe you big!!",
+    "All of it? Really, all?"
    ],
    "no": [
     "Tsk…",
-    "Oh okay~ I'll remember this~ forever~"
+    "Oh okay~ I'll remember this~ forever~",
+    "It is okay~ it is not okay~"
    ],
    "noMild": [
     "Ah~ well, can't be helped~",
-    "Yep… I'll ask someone else."
+    "Yep… I'll ask someone else.",
+    "Tch, should have asked twice~"
    ],
    "noHard": [
     "Wow… you're doing this to me? Really?",
-    "Fine, I'll just do it all myself…"
+    "Fine, I'll just do it all myself…",
+    "Can I put this in the group chat?"
    ],
    "noSmile": [
     "Ohh~ yep yep~ totally fine~"
@@ -143,21 +174,27 @@
   },
   "인턴": {
    "yes": [
-    "Thank you so much!!"
+    "Thank you so much!!",
+    "You are so cool…!",
+    "I want to be like you!"
    ],
    "yesBig": [
-    "I'll follow you to the ends of the earth!!"
+    "I'll follow you to the ends of the earth!!",
+    "This goes in my diary!!"
    ],
    "no": [
     "Oh… okay…",
-    "Then I'll try on my own… if it goes wrong I won't blame you…"
+    "Then I'll try on my own… if it goes wrong I won't blame you…",
+    "Oh… I misread the room…"
    ],
    "noMild": [
-    "Oh, okay… that's fine…"
+    "Oh, okay… that's fine…",
+    "Then I will… manage somehow…"
    ],
    "noHard": [
     "What do I do now… it really can't be done…?",
-    "I'm sorry… I must have asked wrong…"
+    "I'm sorry… I must have asked wrong…",
+    "I will be in the restroom… for a while…"
    ],
    "noSmile": [
     "Oh yes! It's fine! Hehe…"
@@ -305,7 +342,21 @@
    "did you see his 'no' face? he's been practicing lol",
    "🍿 for however tomorrow goes for him lol",
    "the group chat is exploding about him lol and he's the only one who doesn't know",
-   "honestly, I don't love him… oh not because of that, from before lol"
+   "honestly, I don't love him… oh not because of that, from before lol",
+   "I saw subtitles when they said that",
+   "I turned off my screen to listen",
+   "I cannot open my snacks because of you",
+   "Did you hear every keyboard stop?",
+   "New scene of the day",
+   "Is that courage a monthly plan?",
+   "Even the window closed itself",
+   "The water cooler stopped mid-pour",
+   "Can I put that in the minutes?",
+   "I saw the plant look away",
+   "It got colder near your desk",
+   "I saw nothing (saw it all)",
+   "First time in company history",
+   "Lunch on me. Respect"
   ],
   "대표": [
    "You said no to the CEO?? legend, honestly",
@@ -1217,6 +1268,594 @@
    "no": "A presentation with no materials is a magic show",
    "yes": "Sure, I'll make the materials first today",
    "deal": "Is a one-pager okay?"
+  },
+  {
+   "id": "h01",
+   "type": "half",
+   "text": "Could you clean up my inbox? 4,812 emails.",
+   "대리": "Help me clean my inbox? I am scared to open it.",
+   "no": "I don't even read mine",
+   "yes": "Sure, spam goes first"
+  },
+  {
+   "id": "h02",
+   "type": "half",
+   "text": "Call admin for me? That person makes me uneasy.",
+   "인턴": "Um… I can't… do phone calls…",
+   "no": "I have phone anxiety too",
+   "yes": "Sure, what's the extension?"
+  },
+  {
+   "id": "h03",
+   "type": "half",
+   "text": "Book a room. A time that works for everyone.",
+   "대표": "Find a day all the executives can make.",
+   "대리": "Can you find a day that works for all of us?",
+   "no": "The only day that works is a holiday",
+   "yes": "Sure, opening the calendar"
+  },
+  {
+   "id": "h04",
+   "type": "half",
+   "text": "It wants a new password and rejects everything.",
+   "대리": "Pick a password for me? Rejected nine times.",
+   "인턴": "Um… the password rules are… alien…",
+   "no": "Someone else should not know your password",
+   "yes": "Sure, starting with a symbol"
+  },
+  {
+   "id": "h05",
+   "type": "half",
+   "대표": "Sharpen these pencils. I write by hand.",
+   "대리": "Sharpen my pencils? I went analog.",
+   "no": "I will buy you a mechanical one",
+   "yes": "Sure, how many?"
+  },
+  {
+   "id": "h06",
+   "type": "half",
+   "text": "Fix the AC. Everyone is complaining.",
+   "대리": "I'm cold. No, hot. Just fix the AC~",
+   "인턴": "I was handed the AC remote and I am scared…",
+   "no": "I do not command the wind",
+   "yes": "Sure, 24 it is"
+  },
+  {
+   "id": "h07",
+   "type": "half",
+   "text": "No internet. Did a cable fall out?",
+   "대리": "Check my cable? Only mine is down.",
+   "인턴": "I unplugged everything while cleaning…",
+   "no": "I live a wireless life",
+   "yes": "Sure, going under the desk"
+  },
+  {
+   "id": "h08",
+   "type": "half",
+   "text": "Take a team photo. It goes on the website.",
+   "대표": "Let us take a photo. Natural. All smiling.",
+   "no": "We have never all smiled at once",
+   "yes": "Sure, one, two, three!"
+  },
+  {
+   "id": "h09",
+   "type": "half",
+   "text": "Sort these business cards. Something is off.",
+   "대리": "Help sort these business cards? No idea who is who.",
+   "no": "You are supposed to forget them",
+   "yes": "Sure, grouping by company"
+  },
+  {
+   "id": "h10",
+   "type": "half",
+   "text": "Do something about that mosquito.",
+   "대리": "Kill that mosquito. It only bites me.",
+   "인턴": "There is a mosquito in here…!",
+   "no": "It has a family to feed",
+   "yes": "Shh. It just landed"
+  },
+  {
+   "id": "h11",
+   "type": "half",
+   "text": "The CEO posted. Quick, like it.",
+   "대표": "Like my post. Nobody has.",
+   "no": "I liked it in my heart",
+   "yes": "Yes, and I will comment too"
+  },
+  {
+   "id": "h12",
+   "topic": "lunch",
+   "from": 11,
+   "to": 14,
+   "type": "half",
+   "text": "Take the company card. Hit the limit exactly.",
+   "대리": "Buy lunch with what is left on the card? Exactly.",
+   "no": "I chose my major to avoid math",
+   "yes": "Sure, not a coin left over"
+  },
+  {
+   "id": "h13",
+   "type": "half",
+   "level": 2,
+   "text": "Sign this for me. Make it look like mine.",
+   "대리": "Draw my signature? My arm hurts…",
+   "no": "That sounds like a crime",
+   "yes": "Okay… how many strokes?"
+  },
+  {
+   "id": "h14",
+   "type": "half",
+   "level": 2,
+   "text": "Do the slides. When I say \"next.\"",
+   "대표": "Hold the laser pointer while I speak.",
+   "no": "Then I am the one presenting",
+   "yes": "Yes, eyes wide open"
+  },
+  {
+   "id": "h15",
+   "type": "half",
+   "level": 2,
+   "대리": "What is the mood? How many are mad?",
+   "인턴": "How many people are mad in the group chat…?",
+   "no": "I am one of them",
+   "yes": "Let me see… one, two…"
+  },
+  {
+   "id": "h16",
+   "type": "half",
+   "level": 2,
+   "text": "Get approvals. Wrong order and you start over.",
+   "대리": "You know the approval order? I cried last time.",
+   "no": "I do not believe in ranks",
+   "yes": "Sure, from the bottom up"
+  },
+  {
+   "id": "h17",
+   "type": "half",
+   "level": 2,
+   "text": "Do the seating. I forget which one is the head seat.",
+   "대표": "You do know which seat is mine?",
+   "no": "A chair is a chair",
+   "yes": "Sure, farthest from the door"
+  },
+  {
+   "id": "h18",
+   "type": "half",
+   "level": 2,
+   "대리": "Swipe my badge for me? I am almost late.",
+   "인턴": "My badge will not scan… I am outside…",
+   "no": "Doors open for those who try",
+   "yes": "Okay, hand it over"
+  },
+  {
+   "id": "h19",
+   "type": "half",
+   "level": 2,
+   "text": "Just follow the order. What did I say again?",
+   "대표": "Do it in the order I say. I will not repeat it.",
+   "no": "May I record this?",
+   "yes": "Got it. (Did not)"
+  },
+  {
+   "id": "h20",
+   "from": 14,
+   "type": "half",
+   "level": 3,
+   "text": "You look free. Catch these papers.",
+   "대리": "Hands free? Take these, quick!",
+   "no": "I only have two hands",
+   "yes": "Fine, just do not throw them"
+  },
+  {
+   "id": "h21",
+   "from": 15,
+   "type": "half",
+   "level": 3,
+   "text": "Delete what I just sent. Before anyone sees.",
+   "대리": "I texted the wrong chat! Delete it!",
+   "인턴": "I hit reply all…! ALL…!",
+   "no": "247 people have read it",
+   "yes": "On it, destroying evidence"
+  },
+  {
+   "id": "h22",
+   "from": 14,
+   "type": "half",
+   "level": 3,
+   "text": "It is all good. Let us start over.",
+   "대표": "I cannot see the logo on this.",
+   "no": "If it is good, let us keep it",
+   "yes": "Okay… from the top…"
+  },
+  {
+   "id": "h23",
+   "type": "half",
+   "level": 2,
+   "대리": "The CEO is coming! Make your screen look busy!",
+   "인턴": "How do I look like I am working…?",
+   "no": "I am actually working",
+   "yes": "First, open a spreadsheet"
+  },
+  {
+   "id": "h24",
+   "to": 11.5,
+   "type": "half",
+   "text": "Running late. Clock in for me.",
+   "대리": "I am on the subway! Clock me in!",
+   "no": "That machine has a camera",
+   "yes": "Okay, nine sharp"
+  },
+  {
+   "id": "h25",
+   "from": 15,
+   "type": "half",
+   "level": 3,
+   "text": "Reply in the client chat. They are furious.",
+   "대리": "The client wants anyone but me…",
+   "no": "I could make it worse",
+   "yes": "Okay. Deep breath"
+  },
+  {
+   "id": "g01",
+   "type": "big",
+   "text": "Sort the files. Everything in storage.",
+   "대표": "Organize the archive. Starting from 1998.",
+   "no": "That is archaeology",
+   "yes": "Okay… I will bring a shovel"
+  },
+  {
+   "id": "g02",
+   "type": "big",
+   "text": "Five guests. Handle coffee and seats.",
+   "대표": "See to the guests. Keep the coffee hot.",
+   "no": "Was I hired as a barista?",
+   "yes": "Sure, five cups"
+  },
+  {
+   "id": "g03",
+   "type": "big",
+   "text": "Train the new hire. Just a day.",
+   "대리": "Train the intern for me? I am bad with words~",
+   "no": "I am still learning too",
+   "yes": "Sure, starting with breathing"
+  },
+  {
+   "id": "g04",
+   "type": "big",
+   "level": 2,
+   "text": "Prep the event. It is tomorrow. 300 people.",
+   "대표": "You run the event tomorrow. Small. 300 people.",
+   "no": "300 is not small",
+   "yes": "Okay… 300 chairs…",
+   "deal": "I will do the chairs"
+  },
+  {
+   "id": "g05",
+   "type": "big",
+   "level": 2,
+   "text": "Take my afternoon meetings. Three in a row.",
+   "대리": "Sit in on my meetings? Just three.",
+   "no": "I only come in one unit",
+   "yes": "Okay… bringing water",
+   "deal": "I will take one"
+  },
+  {
+   "id": "g06",
+   "type": "big",
+   "level": 2,
+   "text": "Make a promo video. In that trendy style.",
+   "대표": "Let us film a company video. Starring me.",
+   "no": "I fear cameras",
+   "yes": "Okay… ready, action",
+   "deal": "One photo instead"
+  },
+  {
+   "id": "g07",
+   "type": "big",
+   "level": 2,
+   "대리": "Disaster. I spilled coffee on my laptop!",
+   "인턴": "I locked the storeroom… the key is inside…",
+   "no": "Stay calm and find someone else",
+   "yes": "First, touch nothing",
+   "deal": "I will tell you how"
+  },
+  {
+   "id": "g08",
+   "from": 13,
+   "type": "big",
+   "level": 3,
+   "text": "Mr. Kim quit. You take over his work.",
+   "대표": "You fill the empty seat. We are not hiring.",
+   "no": "That work is why he quit",
+   "yes": "Okay… is there a handover?",
+   "deal": "Only the urgent stuff"
+  },
+  {
+   "id": "g09",
+   "from": 13,
+   "type": "big",
+   "level": 3,
+   "text": "I heard you are writing his memoir?",
+   "대표": "I shall write my memoir. Take notes.",
+   "no": "The hero is too powerful",
+   "yes": "Okay… chapter one, birth…",
+   "deal": "I will write one page"
+  },
+  {
+   "id": "g10",
+   "from": 14,
+   "type": "big",
+   "level": 3,
+   "text": "Audit tomorrow. Fix all of last year today.",
+   "대리": "All the receipts are gone. What do WE do?",
+   "no": "Leave me out of \"we\"",
+   "yes": "Okay… going back to last year",
+   "deal": "Just this month"
+  },
+  {
+   "id": "g11",
+   "from": 14,
+   "type": "big",
+   "level": 3,
+   "text": "My home internet is down. Drop by. It is in Busan.",
+   "대리": "I am getting married next week! Help me prep?",
+   "no": "We are not that close",
+   "yes": "Okay… what is the address…",
+   "deal": "I can help by phone"
+  },
+  {
+   "id": "a01",
+   "type": "scary",
+   "text": "You are on CEO duty. No mistakes.",
+   "대표": "Cue me when it is my turn. Do not miss it.",
+   "no": "I am not made for the stage",
+   "yes": "Yes, my eyes are on you"
+  },
+  {
+   "id": "a02",
+   "type": "scary",
+   "text": "The CEO forgot his password. Go, quick.",
+   "대표": "My computer does not recognize me.",
+   "no": "That is an IT matter",
+   "yes": "Yes, right away"
+  },
+  {
+   "id": "a03",
+   "type": "scary",
+   "text": "You present today. Slides in five minutes.",
+   "대리": "Present for me… my voice just…",
+   "no": "Mine just went too",
+   "yes": "Okay… just some water"
+  },
+  {
+   "id": "a04",
+   "type": "scary",
+   "level": 2,
+   "text": "You know, that thing. Did you do the thing?",
+   "대표": "What happened with that thing?",
+   "no": "May I ask what \"the thing\" is?",
+   "yes": "Yes, almost done (no idea)"
+  },
+  {
+   "id": "a05",
+   "type": "scary",
+   "level": 2,
+   "text": "The new hire is faster than you. Step it up?",
+   "대표": "Why are young people so slow?",
+   "no": "I am slow but accurate",
+   "yes": "Yes, double speed"
+  },
+  {
+   "id": "a06",
+   "type": "scary",
+   "level": 2,
+   "대리": "He is angry… and he is asking for you.",
+   "인턴": "He wants you… and his face is…",
+   "no": "Tell him I am out",
+   "yes": "Okay… let me go see that face"
+  },
+  {
+   "id": "a07",
+   "type": "scary",
+   "level": 2,
+   "text": "Move the CEO car. It is imported. No scratches.",
+   "대표": "Park my car. One scratch, one month of pay.",
+   "no": "I got my license yesterday",
+   "yes": "Okay… holding my breath"
+  },
+  {
+   "id": "a08",
+   "type": "scary",
+   "level": 2,
+   "text": "You speak English, right? Says so on your resume.",
+   "대표": "Foreign guests tonight. You translate.",
+   "no": "My resume is fiction",
+   "yes": "Yes… I can…",
+   "deal": "I will use a translator"
+  },
+  {
+   "id": "a09",
+   "from": 14,
+   "type": "scary",
+   "level": 3,
+   "text": "Move your desk. By the restroom. It is roomy.",
+   "대표": "Your desk moves to the hallway tomorrow.",
+   "no": "There is no power there",
+   "yes": "Okay… packing up",
+   "deal": "I will move the monitor"
+  },
+  {
+   "id": "a10",
+   "from": 14,
+   "type": "scary",
+   "level": 3,
+   "text": "Write your own review. Honestly.",
+   "대표": "Write down what score you deserve.",
+   "no": "Can I give myself full marks?",
+   "yes": "Okay… humbly…",
+   "deal": "I will write my name"
+  },
+  {
+   "id": "a11",
+   "from": 14,
+   "type": "scary",
+   "level": 3,
+   "text": "You are in the talent show. I decided.",
+   "대표": "Sing something for the whole company.",
+   "no": "I have no talents",
+   "yes": "Okay… hand me the mic",
+   "deal": "I will just clap"
+  },
+  {
+   "id": "a12",
+   "from": 15,
+   "type": "scary",
+   "level": 3,
+   "text": "I made all salaries public by accident. Now what?",
+   "대리": "I just posted my selfie on the company account!!",
+   "no": "I saw nothing",
+   "yes": "Kill the Wi-Fi first!!",
+   "deal": "I will pretend I never saw"
+  },
+  {
+   "id": "e01",
+   "type": "trap",
+   "text": "You can skip that. Do not worry about it.",
+   "대리": "I already did that one. Relax~",
+   "no": "No, let me check it!",
+   "yes": "Thank you! (suspicious)"
+  },
+  {
+   "id": "e02",
+   "type": "trap",
+   "대표": "Do take a break now and then.",
+   "인턴": "I will watch things while you have coffee!",
+   "no": "I do not know how to rest!",
+   "yes": "Yes! Resting immediately!"
+  },
+  {
+   "id": "e03",
+   "type": "trap",
+   "level": 2,
+   "text": "Meeting is canceled. You have a free hour?",
+   "대리": "Meeting is off! What are you doing with the time?",
+   "no": "Then I will catch up on work!",
+   "yes": "I will simply sit here"
+  },
+  {
+   "id": "e04",
+   "from": 14,
+   "type": "trap",
+   "level": 3,
+   "text": "Any complaints? Speak freely. Off the record.",
+   "대표": "Tough lately? Tell me everything. Speak freely.",
+   "no": "None! I am happy!",
+   "yes": "Well, since you asked…"
+  },
+  {
+   "id": "e05",
+   "from": 12,
+   "type": "trap",
+   "level": 2,
+   "text": "Nice outfit. Going somewhere after this?",
+   "대리": "What is up today? That is an interview outfit~",
+   "no": "No! I always dress like this!",
+   "yes": "Yes, somewhere nice at six"
+  },
+  {
+   "id": "c01",
+   "from": 13,
+   "type": "bonus",
+   "text": "Ice cream round. Pick before it melts.",
+   "대리": "Ice cream was buy one get one. Want it?",
+   "인턴": "Have an ice cream! The most expensive one!",
+   "no": "My teeth are sensitive",
+   "yes": "Chocolate!!"
+  },
+  {
+   "id": "c02",
+   "type": "bonus",
+   "대표": "A box of tangerines came in. Take some.",
+   "대리": "I peeled you a tangerine~",
+   "인턴": "My mom sent these tangerines!",
+   "no": "They turn my fingers orange",
+   "yes": "I will take three!"
+  },
+  {
+   "id": "c03",
+   "type": "bonus",
+   "text": "New chair came in. Try it? Good for the back.",
+   "대표": "I bought a massage chair. Try five minutes.",
+   "no": "I prefer standing",
+   "yes": "Ohhh… thank you…"
+  },
+  {
+   "id": "c04",
+   "from": 13,
+   "type": "bonus",
+   "level": 2,
+   "대리": "He is out of the office. Let us breathe for five.",
+   "인턴": "He left the building…! Now…!",
+   "no": "I have things to do",
+   "yes": "Ahh… the air is different"
+  },
+  {
+   "id": "c05",
+   "from": 10,
+   "type": "bonus",
+   "level": 2,
+   "text": "Got walnut cakes from the rest stop.",
+   "대표": "Back from abroad. One chocolate each.",
+   "no": "I quit sugar (just now)",
+   "yes": "May I have two?"
+  },
+  {
+   "id": "k01",
+   "topic": "dinner",
+   "from": 14,
+   "type": "drink",
+   "text": "Fried chicken and beer? You can have the leg.",
+   "대리": "One beer tonight? Really just one?",
+   "no": "My cat is waiting (I have none)",
+   "yes": "For the leg, I am in!!",
+   "deal": "I will take mine to go"
+  },
+  {
+   "id": "k02",
+   "topic": "dinner",
+   "from": 14,
+   "type": "drink",
+   "level": 2,
+   "text": "Hiking? Rice wine after. Saturday, 5 AM.",
+   "대표": "I am cooking tonight. Come to my house.",
+   "no": "My knees are off on Saturdays",
+   "yes": "Okay… I own boots…",
+   "deal": "I will join afterward"
+  },
+  {
+   "id": "k03",
+   "topic": "dinner",
+   "from": 15,
+   "type": "drink",
+   "level": 2,
+   "text": "Karaoke is booked. I picked your song.",
+   "인턴": "My first team dinner! Come with me!",
+   "no": "People call the police when I sing",
+   "yes": "Okay! I call the tambourine!",
+   "deal": "One song only"
+  },
+  {
+   "id": "k04",
+   "topic": "dinner",
+   "from": 15.5,
+   "type": "drink",
+   "level": 3,
+   "text": "Dinner is optional. You know what I mean?",
+   "대표": "Everyone is free tonight. I freed you.",
+   "대리": "Do not make me go to dinner alone. Please.",
+   "no": "You said optional, so I opt out",
+   "yes": "Okay… I freely choose to go",
+   "deal": "Just the meal, then I go"
   }
  ]
 }

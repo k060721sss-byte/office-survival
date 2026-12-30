@@ -10,6 +10,7 @@ import { createMicro, pickJobs, GAMES } from './micro/index.js';
 import { createRun } from './run.js';
 import { createMeta, TITLES } from './meta.js';
 import { AFTER } from './after.js';
+import { MORE, SCOLD as SCOLD_MORE, SUBS, SLACK, say as inLang } from './lines.js';
 import { buildHall } from './scene/hall.js';
 import { LANG, tr, trf, applyStaticLang } from './lang.js';
 import { createHud, createAsk } from './ui.js';
@@ -67,6 +68,7 @@ const VISIT = {
 };
 
 function resize() {
+  document.documentElement.style.setProperty('--vh', `${innerHeight / 100}px`);
   renderer.setSize(innerWidth, innerHeight, false);
   cam.aspect = innerWidth / innerHeight;
   cam.updateProjectionMatrix();
@@ -189,7 +191,7 @@ async function askBeat() {
 }
 /* 수락: 씩 웃고 돌아가면 → 일감 수만큼 미니 업무 → 망쳤으면 그 모니터 앞에서 바로 한 소리 */
 // 망친 업무에 대한 한마디. 새 부탁으로 들리는 말(다시 해 와 등)은 쓰지 않음
-const SCOLD = { 대표: DATA.reacts.대표.noHard, 팀장: DATA.reacts.팀장.noHard.slice(1), 대리: DATA.reacts.대리.noHard, 인턴: DATA.reacts.인턴.noHard.slice(1) };
+const SCOLD = Object.fromEntries(Object.keys(SCOLD_MORE).map(who => [who, [...DATA.reacts[who].noHard.slice(...(who === '팀장' || who === '인턴' ? [1, 3] : [0, 2])), ...SCOLD_MORE[who].map(inLang)]]));
 async function accept(line) {
   const c = card, was = game.mood(c.who), n = game.accept(c); sound.play('yes');
   const ally = was < 1 && game.mood(c.who) > 0;
@@ -210,7 +212,18 @@ async function accept(line) {
     if (game.ending) return;
   }
   if (marks.includes(false)) await micro.scold({ who: c.who, name: DATA.people[c.who].name, line: pick(SCOLD[c.who]), rows });
+  else if (game.extra(c)) await oneMore(c, jobs);
   look.release();
+}
+// "아 참, 하나만 더": 다 끝냈더니 하나가 더 붙음. 해내면 눈치가 풀림
+async function oneMore(c, done) {
+  const line = inLang(pick(MORE[c.who])), name = DATA.people[c.who].name;
+  await micro.scold({ who: c.who, name, line, rows: [], title: tr('아 참, 하나만 더') });
+  const [job] = pickJobs(c, 1, { played: micro.log, skip: done.map(j => j.id) });
+  const r = await micro.play(job.id, { v: job.v, level: game.level, speed: game.pace, who: c.who, label: job.label, total: 1, streak: game.s.streak });
+  game.round(c, r.win); if (game.ending) return;
+  game.extraDone(r.win);
+  if (!r.win) await micro.scold({ who: c.who, name, line: pick(SCOLD[c.who]), rows: [{ label: job.label, win: false, why: r.why }] });
 }
 /* 거절: 표정이 썩고 모두가 쳐다봄 → 세게 거절했으면 시선 피하기 → 한마디 */
 async function refuse() {
@@ -235,7 +248,7 @@ async function refuse() {
 
 /* 박자 하나: 월급 루팡 타임 */
 async function slackBeat() {
-  await splash(tr('월급 루팡 타임'), tr('아무도 안 볼 때 쉬면 피로가 풀려요'), 1.4);
+  await splash(tr('월급 루팡 타임'), game.s.slack ? inLang(pick(SLACK)) : inLang(SLACK[0]), 1.4);
   look.drift({ yaw: 0, pitch: 0, fov: 30, roll: 0, lean: 0 }, 0.3);
   const r = await micro.play('slack', { level: game.level, speed: game.pace, label: tr('업무 중 (아마도)'), onSlack: dt => game.slack(dt) });
   look.release();
@@ -244,7 +257,7 @@ async function slackBeat() {
 
 /* 하루 */
 async function workday() {
-  sound.fx('ding'); await splash(DAYS[day].name, DAYS[day].sub, 1.7);
+  sound.fx('ding'); await splash(DAYS[day].name, meta.clear[day] ? inLang(pick(SUBS[day])) : DAYS[day].sub, 1.7);
   while (game.now !== 'run') {
     await (game.now === 'slack' ? slackBeat() : askBeat());
     if (game.ending) return finish();
@@ -329,7 +342,7 @@ async function playDrill(id) {
   const lv = drillLv(id); sound.unlock(); $('drillScreen').hidden = true; $('title').hidden = true; document.activeElement?.blur();
   const r = await micro.play(id, { level: lv, speed: 1 + lv * 0.16, who: pick(['대표', '팀장', '팀장', '대리']), label: tr('업무 연습'), total: 1 });
   if (mode !== 'title') return;
-  drill[id] = r.win ? Math.min(4, lv + 1) : lv; $('title').hidden = false; paintWeek(); openDrill(id);
+  drill[id] = r.win ? Math.min(6, lv + 1) : lv; $('title').hidden = false; paintWeek(); openDrill(id);
 }
 const closeDrill = () => { $('drillScreen').hidden = true; for (const id in drill) delete drill[id]; };
 $('bDrill').addEventListener('click', () => openDrill()); $('drillClose').addEventListener('click', closeDrill);

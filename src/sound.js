@@ -22,6 +22,9 @@ export const HEART = { from: 0.5, bpm: [66, 150], vol: [0.5, 1.4] };
 
 // 대사 음성 파일 이름: public/voice/<언어>/<사람>/<해시>.mp3 (tools/make_voice.py 와 같은 계산)
 const VOICE_ID = { 대표: 'boss', 팀장: 'mgr', 대리: 'asst', 인턴: 'intern' };
+const HAVE = new Set(typeof __VOICES__ === 'undefined' ? [] : __VOICES__);   // 음성이 있는 대사 (vite.config.js)
+// 음성이 없는 대사는 웅얼웅얼: f = 목소리 높이, vow = 입 모양(공명), pace = 한 글자 길이(초), end = 말끝이 오르내림
+const MUMBLE = { 대표: { f: 92, vow: [420, 620], pace: 0.12, end: 0.82 }, 팀장: { f: 132, vow: [560, 900], pace: 0.095, end: 0.92 }, 대리: { f: 225, vow: [700, 1250], pace: 0.078, end: 1.22 }, 인턴: { f: 262, vow: [620, 1050], pace: 0.09, end: 1.12 } };
 function hashLine(who, text) {   // FNV-1a 32비트
   let h = 0x811c9dc5;
   for (const ch of `${who}|${text}`) {
@@ -123,6 +126,24 @@ export function createSound(button) {
     s.src.loopStart = 0.1; s.src.loopEnd = s.src.buffer.duration - 0.1;
     s.src.start(s.at, 0.1);
     room = s;
+  }
+
+  // 음성 파일이 없는 대사: 글자 수만큼 웅얼거림. 쉼표·점에서 쉬고, 끝은 그 사람 말버릇대로 오르내림
+  function mumble(who, text) {
+    const M = MUMBLE[who], out = ctx.createGain(), osc = ctx.createOscillator(), env = ctx.createGain(), a = ctx.createBiquadFilter(), b = ctx.createBiquadFilter();
+    const say = [...text.replace(/[~!?"'()]/g, '')].filter((_, i) => LANG !== 'en' || i % 3 === 0).slice(0, 26), end = say.length;
+    osc.type = 'sawtooth'; for (const [f, q] of [[a, 5], [b, 7]]) { f.type = 'bandpass'; f.Q.value = q; osc.connect(f); f.connect(env); }
+    env.gain.value = 0; out.gain.value = 0.5 * SOUND.voice; env.connect(out).connect(master);
+    let t = ctx.currentTime + 0.03, seed = say.reduce((n, c) => n * 31 + c.charCodeAt(0) >>> 0, 7); const rnd = () => (seed = seed * 1103515245 + 12345 >>> 0) / 4294967296;
+    say.forEach((c, i) => {
+      if (c === ' ') { t += M.pace * 0.45; return; } if (',.…·'.includes(c)) { t += M.pace * 1.5; return; }
+      const f = M.f * (0.92 + rnd() * 0.2) * (i > end - 3 ? M.end : 1), v = 0.75 + rnd() * 0.65, d = M.pace * (0.85 + rnd() * 0.3);
+      osc.frequency.setTargetAtTime(f, t, 0.012); a.frequency.setTargetAtTime(M.vow[0] * v, t, 0.012); b.frequency.setTargetAtTime(M.vow[1] * (0.7 + rnd() * 0.8), t, 0.015);
+      env.gain.setTargetAtTime(0.9, t, 0.01); env.gain.setTargetAtTime(0.06, t + d * 0.6, 0.014); t += d;
+    });
+    env.gain.setTargetAtTime(0, t, 0.02); osc.start(); osc.stop(t + 0.15);
+    osc.onended = () => { out.disconnect(); if (voiceNow === osc) { voiceNow = null; duck(); } };
+    voiceNow = osc; duck();
   }
 
   // 합성 한 음 / 한 번의 바람 소리. tune() 이 만든 것은 따로 모아 한꺼번에 끊음
@@ -354,7 +375,8 @@ export function createSound(button) {
     async speak(who, text) {
       this.shush();
       if (!ctx || muted || !text || !VOICE_ID[who]) return;
-      const url = `${import.meta.env.BASE_URL}voice/${LANG}/${VOICE_ID[who]}/${hashLine(who, text)}.mp3`;
+      const key = `${LANG}/${VOICE_ID[who]}/${hashLine(who, text)}`, url = `${import.meta.env.BASE_URL}voice/${key}.mp3`;
+      if (!HAVE.has(key)) return mumble(who, text);
       const ticket = voiceTicket = {};
       if (!(url in voiceBuf)) {
         voiceBuf[url] = null;

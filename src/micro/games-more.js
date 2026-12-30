@@ -50,7 +50,7 @@ export const MORE = {
 
   /* 찢어진 영수증: 조각을 끌어다 제자리에 */
   receipt: { name: '영수증 맞추기', how: 'drag', cmd: () => tr('영수증 맞춰!'), rule: () => tr('흩어진 조각을 끌어다 빈자리에 맞춰요'), time: 5.6, make(c) {
-    const n = 4, W = 42, H = 66, far = Math.max(39, Math.min(48, c.hw - 23)), dy = 1, zig = Array.from({ length: n + 1 }, (_, k) => Array.from({ length: 9 }, (_, i) => k % n === 0 ? k / n * 100 : k / n * 100 + (i % 2 ? 1 : -1) * c.rand(0.8, 2.4)));
+    const n = 4, W = 38, H = 60, far = Math.max(39, Math.min(48, c.hw - 23)), dy = 1, zig = Array.from({ length: n + 1 }, (_, k) => Array.from({ length: 9 }, (_, i) => k % n === 0 ? k / n * 100 : k / n * 100 + (i % 2 ? 1 : -1) * c.rand(0.8, 2.4)));
     const clip = i => `polygon(${[...zig[i].map((y, x) => `${x * 12.5}% ${y.toFixed(1)}%`), ...zig[i + 1].map((y, x) => `${x * 12.5}% ${y.toFixed(1)}%`).reverse()].join(',')})`;
     c.put(c.el('slot'), 0, dy, W, H); let left = n - 1, drag = null, z = 2;
     const bits = Array.from({ length: n }, (_, i) => { const e = c.el(`bit ${i ? '' : 'home'}`, `<div style="clip-path:${clip(i)}">${ART.receipt(EN)}</div>`, i || null), mid = ((i + 0.5) / n - 0.5) * H, side = i % 2 ? 1 : -1;
@@ -167,12 +167,12 @@ export const MORE = {
 
   /* 사다리 타기: 당첨으로 이어지는 번호 고르기 */
   ladder: { name: '사다리 타기', how: 'tap', cmd: c => trf('{p} 나오는 번호는?', { p: tr(PRIZE[c.v || 'lunch'][0]) }), rule: () => tr('선을 따라 내려가다 가로줄을 만나면 옆으로 건너요'), time: 7.4, make(c) {
-    const n = c.lv > 0 ? 4 : 3, rungs = [4, 5, 5, 6, 6][c.lv], gap = Math.min(36, (c.hw * 2 - 24) / (n - 1)), T = -c.hh + 19, B = c.hh - 17, X = i => (i - (n - 1) / 2) * gap, P = PRIZE[c.v || 'lunch'].map(tr); let prev = -1;
+    const n = c.lv > 0 ? 4 : 3, rungs = [4, 5, 5, 6, 6][c.lv], gap = Math.min(36, (c.hw * 2 - 34) / (n - 1)), T = -c.hh + 19, B = c.hh - 17, X = i => (i - (n - 1) / 2) * gap, P = PRIZE[c.v || 'lunch'].map(tr); let prev = -1;
     const steps = Array.from({ length: rungs }, (_, i) => { let a; do a = Math.random() * (n - 1) | 0; while (a === prev && Math.random() < 0.8); prev = a; return { a, y: T + (B - T) * (i + 0.8) / (rungs + 0.6) }; });
     const walk = i => { const pts = [[X(i), T]]; for (const s of steps) if (s.a === i || s.a === i - 1) { pts.push([X(i), s.y]); i = s.a === i ? i + 1 : i - 1; pts.push([X(i), s.y]); } pts.push([X(i), B]); return { end: i, pts }; };
     const goal = Math.random() * n | 0, good = Array.from({ length: n }, (_, i) => i).find(i => walk(i).end === goal), line = pts => pts.map(p => p.join(',')).join(' ');
     const web = c.el('lad', `<svg viewBox="${-c.hw} ${-c.hh} ${c.hw * 2} ${c.hh * 2}"><g stroke="#1d1d1f" stroke-width="1.8" stroke-linecap="round" fill="none">${Array.from({ length: n }, (_, i) => `<path d="M${X(i)} ${T}V${B}"/>`).join('')}${steps.map(s => `<path d="M${X(s.a)} ${s.y}H${X(s.a + 1)}"/>`).join('')}</g><polyline fill="none" stroke-width="3.4" stroke-linejoin="round" stroke-linecap="round" pathLength="1"/></svg>`); c.put(web, 0, 0, c.hw * 2, c.hh * 2);
-    const tops = Array.from({ length: n }, (_, i) => { const e = c.el('num', i + 1, i); c.put(e, X(i), T - 5, 20, 15); return e; }); let miss = 0; const ends = Array.from({ length: n }, (_, i) => i === goal ? P[0] : P[1 + miss++ % 2]); ends.forEach((name, i) => { const e = c.el(`prize ${i === goal ? 'win' : ''}`, name); c.put(e, X(i), B + 6, Math.min(32, gap - 2), 12); });
+    const tops = Array.from({ length: n }, (_, i) => { const e = c.el('num', i + 1, i); c.put(e, X(i), T - 5, 20, 15); return e; }); let miss = 0; const ends = Array.from({ length: n }, (_, i) => i === goal ? P[0] : P[1 + miss++ % 2]); ends.forEach((name, i) => { const e = c.el(`prize ${i === goal ? 'win' : ''}`, name); c.put(e, X(i), B + 6, Math.min(31, gap - 1), 12); });
     const trace = (i, color) => { const p = web.querySelector('polyline'); p.setAttribute('points', line(walk(i).pts)); p.setAttribute('stroke', color); p.classList.add('go'); };
     return { hand: [X(0), T - 3, X(n - 1), T - 3], late: tr('고르다가 점심시간이 갔다'), tap(k, e) { const win = +k === good; e.classList.add(win ? 'right' : 'wrong'); trace(+k, win ? '#2F5BD3' : '#d9402b'); win ? c.win() : c.lose(trf('{p} 당첨…', { p: ends[walk(+k).end] })); } };
   } },
