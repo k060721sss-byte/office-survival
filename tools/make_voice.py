@@ -1,13 +1,17 @@
 """캐릭터 대사 음성 생성 (Gemini TTS, 글로 설계한 목소리). 결과는 public/voice/<언어>/<사람>/<해시>.mp3
   사용: GEMINI_API_KEY=키 python3 tools/make_voice.py [--sample 폴더] [--lang ko|en]
   - Gemini TTS 는 모델마다 하루 요청 제한(Tier 1: 100회)이 있다. 다 쓰면 다음 모델(MODELS)로 이어 뽑고, 모두 다 쓰면 멈춘다. 다음 날 다시 돌리면 남은 것부터.
-  - 요청 수를 아끼려고 같은 사람의 대사 BATCH(15)줄을 한 번에 읽게 한 뒤 쉬는 곳에서 자른다 (speak_many).
-    자른 조각은 다시 받아쓰기해서 원문과 맞는지 보고, 안 맞는 줄만 한 줄씩 새로 만든다.
+  - 요청 수를 아끼려고 같은 사람의 대사 BATCH(12)줄을 한 번에 읽게 한 뒤 쉬는 곳에서 자른다 (speak_many).
+    자른 조각은 내 컴퓨터에서 받아쓰기(hear)해 원문과 맞는 것만 쓰고, 안 맞는 줄은 다시 묶어 ROUNDS(4)번까지 새로 읽힌다. 마지막까지 남은 줄은 한 줄씩.
+  - 받아쓰기 준비: pip install sherpa-onnx numpy, 그리고 ASR_DIR=아래 묶음을 푼 폴더
+    https://github.com/k2-fsa/sherpa-onnx/releases/download/asr-models/sherpa-onnx-sense-voice-zh-en-ja-ko-yue-2024-07-17.tar.bz2
+    (Gemini에 조각 여러 개를 한 번에 받아쓰게 하면 답이 한 칸씩 밀려 엉뚱한 대사가 붙는다. 쓰지 말 것)
+  - --check [파일 목록] : 이미 만든 파일을 받아써서 원문과 다른 것만 보여 준다. RAW=폴더 : 자르기 전 소리를 남긴다.
   - 목소리는 만든 AI Studio 프로젝트의 키로만 쓸 수 있다. 다른 프로젝트 키면 404 "voice was not found".
   - 키는 환경변수로만 받는다 (저장소에 넣지 말 것). 이미 만든 파일은 건너뜀. 읽을 대사 목록은 lines() 참고.
   - 파일 이름의 해시는 src/voice.js 의 hashLine 과 같은 계산 (사람 키 + 대사)
 """
-import base64, difflib, json, os, re, subprocess, sys, tempfile, time, urllib.error, urllib.request, pathlib
+import base64, difflib, json, os, re, subprocess, sys, tempfile, time, urllib.error, urllib.request, pathlib, threading
 from concurrent.futures import ThreadPoolExecutor
 
 ROOT = pathlib.Path(__file__).resolve().parent.parent
@@ -85,11 +89,11 @@ def gemini(path, body):
             if wait is None: raise RuntimeError(f'Gemini 연결 실패: {e}')
         time.sleep(wait)
 
-def synth_gemini(cfg, text):
+def any_model(cfg, text):
     for model in MODELS:
         if model in spent: continue
-        try: return finish(cfg, ask(model, cfg, text))
-        except DayLimit: spent.add(model)
+        try: return ask(model, cfg, text)
+        except DayLimit as e: spent.add(model); print('하루 몫 끝:', model, str(e)[:160], flush=True)
     raise DayLimit('모든 모델이 오늘 몫을 다 씀')
 
 def ask(model, cfg, text):
@@ -107,26 +111,40 @@ def finish(cfg, d):
         return b.read_bytes()
 
 # ---- 여러 줄을 한 번에 읽히고 자르기 ----
-BATCH = int(os.environ.get('BATCH', 15))
-letters = lambda t: re.sub(r'[\W_]', '', t).lower()
-alike = lambda a, b: difflib.SequenceMatcher(None, letters(a), letters(b), autojunk=False).ratio()
+BATCH, ROUNDS = int(os.environ.get('BATCH', 12)), int(os.environ.get('ROUNDS', 4))
+letters = lambda t: re.sub(r'[\W_]', '', t.replace('1+1', '원플러스원')).lower()
+match = lambda a, b: difflib.SequenceMatcher(None, letters(a), letters(b), autojunk=False)
+alike = lambda a, b: match(a, b).ratio()
+LAUGH = re.compile(r'(허|하|흠|음|ha|heh|hah|hm|\W)+', re.I)   # 웃음·헛기침만 있는 줄은 받아쓰기가 안 되므로 한 줄씩 따로 만들고 길이만 본다
+
+def good(lang, text, heard, sec):
+    """빠진 말도 군말도 없는가: 어긋난 덩어리가 짧고(받아쓰기 실수 정도), 길이가 말할 만한 정도"""
+    n = len(letters(text)); per = 0.21 if lang == 'ko' else 0.1; slack = 2 if lang == 'ko' else 4
+    if LAUGH.fullmatch(text): return 0.25 < sec < 3 and len(letters(heard)) < 9
+    gap = max([max(b - a, d - c) for op, a, b, c, d in match(text, heard).get_opcodes() if op != 'equal'] or [0])
+    return alike(text, heard) >= 0.72 and gap <= min(slack, max(1, n // 3)) and sec < 1.3 + n * per
 
 def speak_many(lang, who, texts):
     """줄마다 mp3, 받아쓰기가 원문과 안 맞는 줄은 None"""
-    cfg = GEMINI[(lang, who)]
-    for model in MODELS:
-        if model in spent: continue
-        try: d = ask(model, cfg, '\n\n<long pause>\n\n'.join(texts)); break
-        except DayLimit: spent.add(model)
-    else: raise DayLimit('모든 모델이 오늘 몫을 다 씀')
+    cfg = GEMINI[(lang, who)]; d = any_model(cfg, ' <long pause> <long pause> '.join(texts))
     with tempfile.TemporaryDirectory() as tmp:
-        wav = pathlib.Path(tmp, 'a.wav'); wav.write_bytes(b''.join(base64.b64decode(x['data']) for s in d['steps'] for x in (s.get('content') or []) if x.get('data')))
-        def cut(a, b, fx): return subprocess.run(['ffmpeg', '-v', 'error', '-ss', f'{max(0, a):.3f}', '-to', f'{b:.3f}', '-i', wav, '-af', fx, '-ar', '24000', '-b:a', '64k', '-f', 'mp3', '-'], check=True, capture_output=True).stdout
-        bits = pieces(wav); said = hear([cut(a - 0.06, b + 0.09, 'anull') for a, b in bits], lang); out = []
-        for t, (p, q) in zip(texts, align(texts, said)):
-            h = ' '.join(said[p:q])
-            if q > p and alike(t, h) >= 0.88: out.append(cut(bits[p][0] - 0.06, bits[q - 1][1] + 0.09, f"atempo={cfg['tempo']},loudnorm=I=-16:TP=-1.5,afade=t=in:d=0.02"))
-            else: print('다시', lang, who, t, '| 들린 말:', h, flush=True); out.append(None)
+        wav = pathlib.Path(os.environ.get('RAW') or tmp, f'{lang}-{ID[who]}-{hash_line(who, texts[0])}-{time.time():.0f}.wav')
+        wav.write_bytes(b''.join(base64.b64decode(x['data']) for s in d['steps'] for x in (s.get('content') or []) if x.get('data')))
+        return cut_up(wav, lang, who, texts)
+
+def cut_up(wav, lang, who, texts):
+    tempo = GEMINI[(lang, who)]['tempo']; bits = pieces(wav); out = []
+    clip = lambda a, b, fx: subprocess.run(['ffmpeg', '-v', 'error', '-ss', f'{max(0, a - 0.06):.3f}', '-to', f'{b + 0.09:.3f}', '-i', wav, *fx, '-'], check=True, capture_output=True).stdout
+    said = [hear(clip(a, b, PCM), lang) for a, b in bits]
+    for t, (p, q) in zip(texts, align(texts, said)):
+        while q > p and not letters(said[p]): p += 1        # 앞뒤 헛기침은 떼어 냄
+        while q > p and not letters(said[q - 1]): q -= 1
+        h = ''
+        if q > p:
+            a, b = bits[p][0], bits[q - 1][1]; h = hear(clip(a, b, PCM), lang)
+            if good(lang, t, h, (b - a) / tempo):
+                out.append(clip(a, b, ['-af', f'atempo={tempo},loudnorm=I=-16:TP=-1.5,afade=t=in:d=0.02', '-ar', '24000', '-b:a', '64k', '-f', 'mp3'])); continue
+        print('다시', lang, who, t, '| 들린 말:', h, flush=True); out.append(None)
     return out
 
 def pieces(wav):
@@ -148,16 +166,25 @@ def align(texts, said):
     for i in range(n, 0, -1): p = prev[i][q]; out.append((p, q)); q = p
     return out[::-1]
 
-def hear(clips, lang):
-    """조각마다 받아쓰기 (음성 만들기와 하루 몫이 따로)"""
-    parts = [{'text': f'{len(clips)} short {"Korean" if lang == "ko" else "English"} audio clips follow, in order. Transcribe each one verbatim, exactly what is heard, including cut-off words. Return a JSON array of {len(clips)} strings.'}]
-    for i, c in enumerate(clips): parts += [{'text': f'Clip {i + 1}:'}, {'inline_data': {'mime_type': 'audio/mp3', 'data': base64.b64encode(c).decode()}}]
-    r = gemini('models/gemini-3.5-flash:generateContent', {'contents': [{'parts': parts}], 'generationConfig': {'responseMimeType': 'application/json', 'temperature': 0}})
-    heard = json.loads(''.join(p.get('text', '') for p in r['candidates'][0]['content']['parts']))
-    return heard if len(heard) == len(clips) else [''] * len(clips)
+PCM = ['-ar', '16000', '-ac', '1', '-f', 'f32le']
+ears, ear_lock = {}, threading.Lock()
+
+def hear(pcm, lang):
+    """받아쓰기 (16kHz f32le). 인터넷도 하루 몫도 안 쓴다"""
+    import numpy as np, sherpa_onnx
+    with ear_lock:
+        if lang not in ears:
+            d = os.environ['ASR_DIR']; ears[lang] = sherpa_onnx.OfflineRecognizer.from_sense_voice(model=d + '/model.int8.onnx', tokens=d + '/tokens.txt', num_threads=2, language=lang)
+    rest = np.zeros(4800, np.float32); s = ears[lang].create_stream()
+    s.accept_waveform(16000, np.concatenate([rest, np.frombuffer(pcm, np.float32), rest])); ears[lang].decode_stream(s)
+    return s.result.text.strip()
+
+def listen(mp3, lang):
+    pcm = subprocess.run(['ffmpeg', '-v', 'error', '-i', '-', *PCM, '-'], input=mp3, check=True, capture_output=True).stdout
+    return hear(pcm, lang), len(pcm) / 64000
 
 def synth(lang, who, text):
-    return synth_gemini(GEMINI[(lang, who)], text)
+    cfg = GEMINI[(lang, who)]; return finish(cfg, any_model(cfg, text))
 
 if __name__ == '__main__':
     a = sys.argv[1:]
@@ -172,23 +199,39 @@ if __name__ == '__main__':
                     (out / f'{lang}-{ID[who]}-{i+1}.mp3').write_bytes(synth(lang, who, t)); print(lang, who, t)
         sys.exit()
     todo = [(lang, who, t, ROOT / 'public' / 'voice' / lang / ID[who] / (hash_line(who, t) + '.mp3')) for lang in langs for who, t in lines(lang)]
+    if '--check' in a:
+        only = pathlib.Path(a[a.index('--check') + 1]).read_text().split() if len(a) > a.index('--check') + 1 else None
+        have = [x for x in todo if x[3].exists() and (only is None or str(x[3].relative_to(ROOT)) in only)]; bad = 0
+        for lang, who, t, f in have:
+            h, sec = listen(f.read_bytes(), lang)
+            if not good(lang, t, h, sec): bad += 1; print(f.relative_to(ROOT), f'{alike(t, h):.2f} {sec:.1f}초 | {t} | {h}', flush=True)
+        print('확인한 파일', len(have), '· 이상한 것', bad); sys.exit()
     todo = [x for x in todo if not x[3].exists()][:int(os.environ.get('MAX', 9999))]
-    done = {'ok': 0, 'fail': 0, 'later': 0}
-    def save(x, data): x[3].parent.mkdir(parents=True, exist_ok=True); x[3].write_bytes(data); done['ok'] += 1
+    def save(x, data): x[3].parent.mkdir(parents=True, exist_ok=True); x[3].write_bytes(data)
     def one(x):
-        try: save(x, synth(*x[:3]))
-        except DayLimit: done['later'] += 1
-        except Exception as e: done['fail'] += 1; print('실패', x[0], x[1], x[2], str(e)[:300], flush=True)
+        try:
+            for i in range(2):
+                mp3 = synth(*x[:3]); h, sec = listen(mp3, x[0])
+                if good(x[0], x[2], h, sec): return save(x, mp3)
+                print('다시(한 줄)', *x[:3], '| 들린 말:', h, flush=True)
+        except DayLimit: pass
+        except Exception as e: print('실패', *x[:3], str(e)[:300], flush=True)
     def many(group):
         lang, who = group[0][:2]
-        if len(group) > 1:
-            try: clips = speak_many(lang, who, [x[2] for x in group])
-            except DayLimit: done['later'] += len(group); return
-            except Exception as e: print('묶음 실패', lang, who, str(e)[:300], flush=True); clips = [None] * len(group)
-        else: clips = [None]
-        for x, data in zip(group, clips): save(x, data) if data else one(x)
-    groups = []
-    for key in GEMINI:
-        mine = [x for x in todo if x[:2] == key]; groups += [mine[i:i + BATCH] for i in range(0, len(mine), BATCH)]
-    with ThreadPoolExecutor(int(os.environ.get('JOBS', 4))) as pool: list(pool.map(many, groups))
-    print('만든 파일', done['ok'], '· 실패', done['fail'], '· 하루 몫이 끝나 남은 것', done['later'])
+        try:
+            for x, data in zip(group, speak_many(lang, who, [x[2] for x in group])):
+                if data: save(x, data)
+        except DayLimit: pass
+        except Exception as e: print('묶음 실패', lang, who, str(e)[:300], flush=True)
+    left = lambda: [x for x in todo if not x[3].exists()]
+    for n in range(ROUNDS):
+        groups = []
+        for key in GEMINI:
+            mine = [x for x in left() if x[:2] == key and not LAUGH.fullmatch(x[2])]
+            if n % 2: mine = mine[1::2] + mine[::2]                   # 묶음 구성을 바꿔 다시
+            size = -(-len(mine) // -(-len(mine) // BATCH)) if mine else 1; groups += [mine[i:i + size] for i in range(0, len(mine), size)]
+        print(f'{n + 1}번째: 남은 줄 {len(left())} · 묶음 {len(groups)}', flush=True)
+        with ThreadPoolExecutor(int(os.environ.get('JOBS', 4))) as pool: list(pool.map(many, groups))
+    if '--no-single' not in a:
+        with ThreadPoolExecutor(int(os.environ.get('JOBS', 4))) as pool: list(pool.map(one, left()))
+    print('만든 파일', len(todo) - len(left()), '· 남은 것', len(left()))
