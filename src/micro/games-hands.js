@@ -82,7 +82,7 @@ export const HANDS = {
   /* 단체 사진: 모두 웃을 때 찰칵 */
   photo: { name: '단체 사진', how: 'timing', cmd: () => tr('다 웃을 때 찍어!'), rule: () => tr('네 명이 모두 웃는 순간에 눌러요'), time: 7.2, fixed: true, make(c) {
     const good = 0.8 - c.lv * 0.085, side = c.hh < 55, size = side ? 34 : 46, box = c.el('viewfinder', '<i></i>'), P = WHO.map((w, i) => { const e = c.el('mug2', `${face(c, w, 'angry')}${face(c, w, 'yes')}`); c.put(e, side ? (i - 1.5) * 28 : (i % 2 - 0.5) * 48, side ? 4 : ((i >> 1) - 0.5) * 48, size, size); return { e, ok: false }; }); c.put(box, 0, side ? 4 : 0, Math.min(118, c.hw * 2 - 4), side ? 56 : 104);
-    let all = false, left = c.rand(0.9, 1.5), step = 0, slip = 0, late = 0; const set = l => P.forEach((p, i) => { p.ok = l[i]; p.e.classList.toggle('smile', p.ok); }), some = () => { let l; do l = P.map(() => Math.random() < 0.68); while (l.every(Boolean)); set(l); }; some();
+    let all = false, left = c.rand(2.2, 3.4), step = 0, slip = 0, late = 0; const set = l => P.forEach((p, i) => { p.ok = l[i]; p.e.classList.toggle('smile', p.ok); }), some = () => { let l; do l = P.map(() => Math.random() < 0.68); while (l.every(Boolean)); set(l); }; some();
     return { hand: [0, 4], late: tr('사진 속 다들 화가 났다'), pose(on) { on ? set(P.map(() => true)) : some(); }, aim: () => (all && late > 0.24 ? [0, 0] : null),
       update(dt) { late += dt; left -= dt; if (all) { if (left <= 0) { all = false; left = c.rand(0.8, 1.5); some(); step = 0.3; } } else if (left <= 0) { all = true; late = 0; left = good; set(P.map(() => true)); } else if ((step -= dt) <= 0) { step = c.rand(0.24, 0.42); some(); } },
       down() { box.classList.remove('snap'); void box.offsetWidth; box.classList.add('snap'); c.sound.fx('tok'); if (all) return c.win(); if (slip++) c.lose(tr('한 명이 눈을 감았다')); else c.cut(0.2); } };
@@ -99,7 +99,7 @@ export const HANDS = {
 
   /* 모기 잡기 */
   fly: { name: '모기 잡기', how: 'tap', cmd: () => tr('모기 잡아!'), rule: () => tr('날아다니는 모기를 콕 눌러 잡아요'), time: 6.2, make(c) {
-    const need = [2, 3, 3, 4, 4][c.lv], sp = 46 + c.lv * 11, e = c.el('bug', ART.bug), cnt = c.el('count', `0/${need}`); c.put(cnt, -c.hw + 14, -c.hh + 8, 24, 10); let n = 0, x = 0, y = 0, tx = 20, ty = -10, rest = 0, dead = 0;
+    const need = [3, 4, 4, 5, 5][c.lv], sp = 46 + c.lv * 11, e = c.el('bug', ART.bug), cnt = c.el('count', `0/${need}`); c.put(cnt, -c.hw + 14, -c.hh + 8, 24, 10); let n = 0, x = 0, y = 0, tx = 20, ty = -10, rest = 0, dead = 0;
     const go = () => { tx = c.rand(-c.hw + 14, c.hw - 14); ty = c.rand(-c.hh + 14, c.hh - 12); }, draw = () => c.put(e, x, y, 21, 18, `rotate(${(Math.atan2(ty - y, tx - x) * 20).toFixed(0)}deg) scaleX(${tx > x ? 1 : -1})`); draw();
     return { hand: [0, 2], late: tr('모기는 배가 부르다'), aim: () => (dead > 0 ? null : [x, y]),
       update(dt, t) { if (dead > 0) { if ((dead -= dt) > 0) return; e.classList.remove('flat'); x = c.pick([-1, 1]) * (c.hw - 12); y = c.rand(-20, 20); go(); } if (rest > 0) { rest -= dt; return; } const d = Math.hypot(tx - x, ty - y); if (d < 3) { rest = c.rand(0.12, 0.42) * (1 - c.lv * 0.1); go(); return; } const k = Math.min(1, sp * dt / d); x += (tx - x) * k; y += (ty - y) * k + Math.sin(t * 24) * 0.5; draw(); },
@@ -117,7 +117,7 @@ export const HANDS = {
   } },
 
   /* 사원증 긁기: 너무 빨라도 느려도 안 됨 */
-  badge: { name: '사원증 긁기', how: 'drag', cmd: () => tr('사원증 긁어!'), rule: () => tr('왼쪽에서 오른쪽 끝까지, 불빛과 같은 속도로 밀어요'), time: 8, make(c) {
+  badge: { name: '사원증 긁기', how: 'drag', cmd: () => tr('사원증 긁어!'), rule: () => tr('왼쪽에서 오른쪽 끝까지, 불빛과 같은 속도로 밀어요'), time: 6, make(c) {
     const X = Math.min(42, c.hw - 18), Y = 14, mid = 92 + c.lv * 8, w = [0.42, 0.36, 0.3, 0.26, 0.22][c.lv], lo = mid * (1 - w), hi = mid * (1 + w), slot = c.el('reader', '<i></i>'), lamp = c.el('lamp2'), scr = c.el('lcd msg', tr('카드를 긁어 주세요')), card = c.el('idcard', `${face(c, '인턴', 'yes')}<b>${tr('사원증')}</b>`); let x = -X, on = false, t0 = 0, t = 0, dx = 0;
     c.put(slot, 0, Y + 9, c.hw * 2 - 6, 15); c.put(scr, 0, -c.hh + 14, Math.min(104, c.hw * 2 - 8), 16); const draw = () => c.put(card, x, Y - 6, 30, 38); draw();
     const say = (s, cls) => { scr.textContent = s; scr.className = `lcd msg ${cls}`; };

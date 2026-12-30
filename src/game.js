@@ -73,7 +73,11 @@ function pickTitle(s, ending, rate) {
   if (tries >= 4 && s.wins / tries < 0.45) return 'butter';
   if (ending === 'marked' && rate >= 60) return 'quitter';
   if (rate >= 75) return 'firewall';
+  if (ending === 'success' && s.peak >= 90) return 'brink';
   if (ending === 'success' && tries >= 10 && !s.fails) return 'hands';
+  if (s.messed >= 4) return 'unshaken';
+  if (s.extras >= 2) return 'encore';
+  if (s.deals >= 4) return 'haggler';
   if (of('scary').filter(l => l.choice === 'no').length >= 3) return 'deadline';
   if (allYes(of('drink'), 2)) return 'drinker';
   if (rate <= 15 && ending === 'burnout') return 'autoyes';
@@ -105,7 +109,7 @@ const saveSeen = l => { try { localStorage.setItem(SEEN, JSON.stringify(l)); } c
 // again = 이 요일을 이미 퇴근해 본 사람인가 (처음부터 한 단계 어렵게)
 export function createGame(day = 0, again = false) {
   const D = again ? { ...DAYS[day], scale: DAYS[day].scale * RULES.againScale } : DAYS[day], n = RULES.plan.length;
-  const s = { day, beat: 0, hour: RULES.startHour, work: RULES.start, eye: RULES.start, wins: 0, fails: 0, streak: 0, refused: 0, deals: 0, extras: 0, idle: 0, gifts: 0,
+  const s = { day, beat: 0, hour: RULES.startHour, work: RULES.start, eye: RULES.start, wins: 0, fails: 0, streak: 0, refused: 0, deals: 0, extras: 0, messed: 0, peak: 0, idle: 0, gifts: 0,
     slack: 0, caught: 0, hits: 0, out: false, topics: {}, rel: { 대표: 0, 팀장: 0, 대리: 0, 인턴: 0 }, log: [], fail: null };
   const recent = loadSeen(), lastWho = [];      // 최근 카드 id (어제 본 것도 기억) / 최근 말 건 사람 (한 사람이 세 번 연달아 오지 않게)
   let asks = 0;
@@ -119,6 +123,7 @@ export function createGame(day = 0, again = false) {
   function move({ work = 0, eye = 0 }) {
     const up = v => v > 0 ? v * D.scale : v;
     s.work = Math.max(0, s.work + up(work)); s.eye = Math.max(0, s.eye + up(eye));
+    s.peak = Math.max(s.peak, s.work, s.eye);
     if (!s.fail) s.fail = s.eye >= 100 ? 'marked' : s.work >= 100 ? 'burnout' : null;   // 100에 닿으면 바로 확정
   }
   const note = (card, choice) => {
@@ -222,8 +227,9 @@ export function createGame(day = 0, again = false) {
       rel(card.who, card.dealt ? 0.5 : 1);
       return card.dealt ? Math.max(1, Math.floor(card.rounds / 2)) : card.rounds;
     },
-    // 일감 하나의 결과
-    round(card, win) {
+    // 일감 하나의 결과. mess = 방해가 붙은 업무였나
+    round(card, win, mess) {
+      if (win && mess) s.messed++;
       if (win) { s.wins++; s.streak++; } else { s.fails++; s.streak = 0; rel(card.who, -0.5); }
       move(win ? { work: RULES.win.work - RULES.streak * Math.min(2, s.streak - 1) } : { work: RULES.lose.work, eye: RULES.lose.eye * weight(card.who) });
     },

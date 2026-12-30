@@ -133,7 +133,7 @@ export function createSound(button) {
     const M = MUMBLE[who], out = ctx.createGain(), osc = ctx.createOscillator(), env = ctx.createGain(), a = ctx.createBiquadFilter(), b = ctx.createBiquadFilter();
     const say = [...text.replace(/[~!?"'()]/g, '')].filter((_, i) => LANG !== 'en' || i % 3 === 0).slice(0, 26), end = say.length;
     osc.type = 'sawtooth'; for (const [f, q] of [[a, 5], [b, 7]]) { f.type = 'bandpass'; f.Q.value = q; osc.connect(f); f.connect(env); }
-    env.gain.value = 0; out.gain.value = 0.5 * SOUND.voice; env.connect(out).connect(master);
+    env.gain.value = 0; out.gain.value = 0.85 * SOUND.voice; env.connect(out).connect(master);
     let t = ctx.currentTime + 0.03, seed = say.reduce((n, c) => n * 31 + c.charCodeAt(0) >>> 0, 7); const rnd = () => (seed = seed * 1103515245 + 12345 >>> 0) / 4294967296;
     say.forEach((c, i) => {
       if (c === ' ') { t += M.pace * 0.45; return; } if (',.…·'.includes(c)) { t += M.pace * 1.5; return; }

@@ -19,7 +19,8 @@ const READY = [2.4, 1.25, 0.9];         // 안내를 보여 주는 시간 (초):
 const SKIP = [1, 0.5, 0.35];            // 이만큼 지나면 눌러서 안내를 넘길 수 있음 (앞 게임의 연타가 이어져 바로 넘어가지 않게)
 const STAMP = { win: 0.7, lose: 1.25 }; // 도장을 보여 주는 시간. 반려는 이유를 읽을 수 있게 더 길게
 const NOTE = { min: 1.7, max: 5, skip: 0.6 };   // 망친 뒤 한마디를 보여 주는 시간 (초): 적어도 / 아무리 길어도 / 눌러서 넘길 수 있는 때. 말이 안 끝났으면 기다림
-const PINCH = 0.045;                    // 한 단계 오를 때마다 제한시간이 줄어드는 정도
+const PINCH = 0.04;                    // 한 단계 오를 때마다 제한시간이 줄어드는 정도
+const LEAST = 2.6;                      // 아무리 빨라져도 이만큼은 줌 (초). 읽고 손이 가는 데 드는 시간
 const KEY = 'hs_micro';                 // 이 기기 기록 { 게임 id: { n 해 본 수, ok 통과한 수 } }
 
 export function createMicro({ sound, faces }) {
@@ -47,7 +48,7 @@ export function createMicro({ sound, faces }) {
     const W = stage.clientWidth, H = stage.clientHeight, u = Math.min(W / 120, H / 80);
     stage.style.setProperty('--u', `${u}px`); peek.style.setProperty('--u', `${u}px`);
     const L = Math.max(0, (opt.level || 0) - (n ? 0 : 1)), over = Math.max(0, L - 4);     // 처음 하는 업무는 한 단계 봐줌. 5단계부터는 시간이 더 줄어듦
-    const limit = def.time / (def.fixed ? 1 : 1 + ((opt.speed || 1) - 1) * 0.45 + L * PINCH + over * 0.08);
+    const limit = def.fixed ? def.time : Math.max(Math.min(LEAST, def.time), def.time / (1 + ((opt.speed || 1) - 1) * 0.45 + L * PINCH + over * 0.06));
     const c = {
       limit,
       stage, peek, faces, sound, u, hw: W / u / 2, hh: H / u / 2, lv: Math.min(4, L), v: opt.v, speed: opt.speed || 1, who: opt.who,
@@ -100,16 +101,17 @@ export function createMicro({ sound, faces }) {
   function close() { const done = cur; cur = null; done?.mess?.end(); root.hidden = true; stage.replaceChildren(); peek.replaceChildren(); sound.tune(null); return done; }
 
   // 망친 뒤 한마디. rows = [{ label, win, why }]
-  function openNote({ who, name, line, rows, title }) {
+  function openNote({ who, name, line, rows, title, more }) {
     root.hidden = false; root.className = 'micro g-scold'; cursor.hidden = true; seal.className = 'seal'; dots.hidden = true;
     task.classList.remove('messy'); task.textContent = title || tr('업무 결과'); cmd.className = 'cmd'; why.textContent = word.textContent = how.textContent = rule.textContent = ''; rule.classList.remove('fail');
     const add = (parent, tag, cls, text = '') => { const n = document.createElement(tag); n.className = cls; n.textContent = text; parent.append(n); return n; };
     stage.replaceChildren(); const say = add(stage, 'div', 'scold-say'); add(say, 'b', '', name); add(say, 'span', '', line);
+    if (more) add(stage, 'b', 'scold-more', `${tr('일감')} +1`);
     const list = add(stage, 'ul', 'scold-list');
     for (const r of rows) { const li = add(list, 'li', r.win ? 'ok' : 'no'); add(li, 'i', '', tr(r.win ? '통과' : '반려')); add(li, 'span', '', r.label); if (r.why) add(li, 'small', '', r.why); }
-    peek.innerHTML = `<img src="${faces[who].angry}" alt="">`; peek.className = 'peek'; void peek.offsetWidth; peek.className = 'peek look';
+    peek.innerHTML = `<img src="${faces[who][more ? 'yes' : 'angry']}" alt="">`; peek.className = 'peek'; void peek.offsetWidth; peek.className = 'peek look';
     fuse.style.transform = 'scaleX(0)'; fuse.parentElement.classList.remove('hot');
-    sound.fx('step'); sound.mood('no', 0.7, 1.4); sound.speak(who, line);
+    sound.fx('step'); if (more) sound.fx('thud'); else sound.mood('no', 0.7, 1.4); sound.speak(who, line);
   }
   function closeNote() { const n = note; note = null; root.hidden = true; stage.replaceChildren(); peek.replaceChildren(); return n; }
 
@@ -154,10 +156,10 @@ export function createMicro({ sound, faces }) {
     log,                                   // 해 본 기록 (연습 화면)
     // 게임 하나. 돌려주는 값 { win, value, why 망친 이유 }
     play(id, opt = {}) { return new Promise(ok => { open(id, opt); cur.resolve = ok; }); },
-    scold(opt) { return new Promise(ok => { openNote(opt); note = { t: 0, resolve: ok }; }); },
+    scold(opt) { return new Promise(ok => { openNote(opt); note = { t: 0, resolve: ok, max: opt.more ? 2.4 : NOTE.max }; }); },
     cancel() { if (cur) close(); if (note) closeNote(); },
     update(dt) {
-      if (note && ((note.t += dt) >= NOTE.max || (note.t >= NOTE.min && !sound.talking))) closeNote().resolve();
+      if (note && ((note.t += dt) >= note.max || (note.t >= NOTE.min && !sound.talking))) closeNote().resolve();
       if (!cur) return;
       const s = cur, { c } = s; s.t += dt;
       if (keys.size) { const v = (s.game.keyFast ? 130 : 75) * dt; moveTo({ x: c.p.x + (keys.has('ArrowRight') - keys.has('ArrowLeft')) * v, y: c.p.y + (keys.has('ArrowDown') - keys.has('ArrowUp')) * v }); }

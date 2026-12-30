@@ -120,7 +120,7 @@
     "Oh~ is this a Gen Z thing? Learned something today.",
     "Ugh… do I really have to say this?",
     "Sure~ keep working like that and see how far it gets you~",
-    "Hold on. Say that again?",
+    "Wow… I will be hearing that in my sleep.",
     "I asked permission to breathe back then."
    ],
    "noSmile": [
@@ -498,6 +498,22 @@
    "escape": {
     "name": "Clock-Out Legend",
     "line": "6 PM sharp, never looked back. Screenshot-worthy."
+   },
+   "haggler": {
+    "name": "Master Haggler",
+    "line": "Everything can be half off."
+   },
+   "encore": {
+    "name": "The Encore",
+    "line": "Just one more. It was three."
+   },
+   "brink": {
+    "name": "Out by a Hair",
+    "line": "The gauge was full. So was the heart."
+   },
+   "unshaken": {
+    "name": "Undistractable",
+    "line": "Not the pings, not the coffee, not the leg shaking."
    }
   },
   "comments": {

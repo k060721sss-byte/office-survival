@@ -64,7 +64,7 @@ export const THINK = {
 
   /* 내선 번호 누르기 */
   phone: { name: '내선 전화', how: 'tap', cmd: () => tr('번호 눌러!'), rule: c => tr(c.lv > 1 ? '번호가 금방 사라져요. 외워서 눌러요' : '위에 뜬 번호를 그대로 눌러요'), time: 6.2, make(c) {
-    const n = [4, 5, 5, 6, 7][c.lv], num = Array.from({ length: n }, () => Math.random() * 10 | 0), h = Math.min(16, (c.hh * 2 - 22) / 4), w = Math.min(30, c.hw * 2 / 3 - 4);
+    const n = [5, 5, 6, 6, 7][c.lv], num = Array.from({ length: n }, () => Math.random() * 10 | 0), h = Math.min(16, (c.hh * 2 - 22) / 4), w = Math.min(30, c.hw * 2 / 3 - 4);
     const lcd = c.el('lcd', num.map(d => `<b>${d}</b>`).join('')), hide = 1.7 - c.lv * 0.1; c.put(lcd, 0, -c.hh + 10, w * 3 + 4, 14); let i = 0;
     const keys = [1, 2, 3, 4, 5, 6, 7, 8, 9, null, 0, null].map((d, k) => { if (d === null) return null; const e = c.el('key', d, d); c.put(e, (k % 3 - 1) * (w + 1.5), -c.hh + 19 + h * ((k / 3 | 0) + 0.5) + 1, w, h - 2); return e; }).filter(Boolean);
     const key = d => keys.find(e => e.dataset.k === String(d));
@@ -87,7 +87,7 @@ export const THINK = {
 
   /* 상석 찾기: 문에서 가장 먼 자리 */
   seat: { name: '상석 찾기', how: 'tap', cmd: () => tr('대표님 자리는?'), rule: () => tr('문에서 가장 먼 자리가 상석이에요'), time: 6.4, make(c) {
-    const rounds = [2, 3, 3, 4, 4][c.lv], X = Math.min(46, c.hw - 21), Y = Math.min(27, c.hh - 13); let left = rounds, best = 0, last = -1;
+    const rounds = [3, 4, 4, 4, 4][c.lv], X = Math.min(46, c.hw - 21), Y = Math.min(27, c.hh - 13); let left = rounds, best = 0, last = -1;
     c.put(c.el('desk2', ''), 0, 0, X * 2 - 20, Y * 2 - 18);
     const spots = [[-X + 2, 0], [X - 2, 0], [-X / 2.4, -Y + 2], [X / 2.4, -Y + 2], [-X / 2.4, Y - 2], [X / 2.4, Y - 2]], seats = spots.map(([x, y], i) => { const e = c.el('chair', '', i); c.put(e, x, y, 17, 15); return e; });
     const door = c.el('door2', tr('문')), D = c.hw - 6, DOORS = [[-D, -c.hh + 11], [D, -c.hh + 11], [-D, c.hh - 11], [D, c.hh - 11], [-D, 0], [D, 0]];
@@ -132,7 +132,7 @@ export const THINK = {
   } },
 
   /* 회의 날짜 잡기: 모두 비는 요일 */
-  meet: { name: '회의 날짜 잡기', how: 'tap', cmd: () => tr('다 되는 요일은?'), rule: () => tr('빨간 칸이 하나도 없는 요일을 눌러요'), time: 6.2, make(c) {
+  meet: { name: '회의 날짜 잡기', how: 'tap', cmd: () => tr('다 되는 요일은?'), rule: () => tr('빨간 칸이 하나도 없는 요일을 눌러요'), time: 5.6, make(c) {
     const rows = [4, 5, 5, 6, 6][c.lv], cols = 5, good = Math.random() * cols | 0, X0 = -c.hw + 25, w = (c.hw * 2 - 28) / cols, h = Math.min(13, (c.hh * 2 - 20) / rows), top = -rows * h / 2 + 2;
     const people = [...WHO.map(k => names[k]), tr('정 주임'), tr('한 과장')].slice(0, rows), D = (EN ? ['Mon', 'Tue', 'Wed', 'Thu', 'Fri'] : ['월', '화', '수', '목', '금']);
     const busy = Array.from({ length: cols }, (_, x) => { const n = x === good ? 0 : c.lv > 2 ? 1 : 1 + (Math.random() * 2 | 0), s = c.shuffle(Array.from({ length: rows }, (_, i) => i)).slice(0, n); return s; });

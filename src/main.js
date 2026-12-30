@@ -208,7 +208,7 @@ async function accept(line) {
   const marks = [], rows = [], jobs = pickJobs(c, n, { first: day === 0 && game.s.beat < 3, played: micro.log });
   for (const job of jobs) {
     const r = await micro.play(job.id, { v: job.v, level: Math.max(0, game.level - (c.dealt ? 1 : 0)), speed: game.pace * (c.dealt ? 0.88 : 1), who: c.who, label: job.label, marks, total: n, streak: game.s.streak });
-    game.round(c, r.win); marks.push(r.win); rows.push({ label: job.label, win: r.win, why: r.why });
+    game.round(c, r.win, r.mess); marks.push(r.win); rows.push({ label: job.label, win: r.win, why: r.why });
     if (game.ending) return;
   }
   if (marks.includes(false)) await micro.scold({ who: c.who, name: DATA.people[c.who].name, line: pick(SCOLD[c.who]), rows });
@@ -218,10 +218,10 @@ async function accept(line) {
 // "아 참, 하나만 더": 다 끝냈더니 하나가 더 붙음. 해내면 눈치가 풀림
 async function oneMore(c, done) {
   const line = inLang(pick(MORE[c.who])), name = DATA.people[c.who].name;
-  await micro.scold({ who: c.who, name, line, rows: [], title: tr('아 참, 하나만 더') });
+  await micro.scold({ who: c.who, name, line, rows: [], title: tr('아 참, 하나만 더'), more: true });
   const [job] = pickJobs(c, 1, { played: micro.log, skip: done.map(j => j.id) });
   const r = await micro.play(job.id, { v: job.v, level: game.level, speed: game.pace, who: c.who, label: job.label, total: 1, streak: game.s.streak });
-  game.round(c, r.win); if (game.ending) return;
+  game.round(c, r.win, r.mess); if (game.ending) return;
   game.extraDone(r.win);
   if (!r.win) await micro.scold({ who: c.who, name, line: pick(SCOLD[c.who]), rows: [{ label: job.label, win: false, why: r.why }] });
 }
