@@ -560,6 +560,7 @@ html[lang="en"] .micro .seal { font-size: 42px; } html[lang="en"] .micro .seal.n
 .call.running { bottom: calc(env(safe-area-inset-bottom, 0px) + 26px); }
 /* 펼친 폴드처럼 폭이 넓은 폰: 상태 창이 더 커서 그 아래로 */
 @media (min-width: 561px) and (max-width: 860px) and (min-height: 481px) { .tip, .runbar { top: calc(env(safe-area-inset-top, 0px) + 122px); } .call.running ~ .tip { top: calc(env(safe-area-inset-top, 0px) + 156px); } }
+@media (min-width: 561px) and (max-width: 860px) and (min-height: 481px) and (max-height: 560px) { .tip { top: calc(env(safe-area-inset-top, 0px) + 16px); left: 62%; max-width: 54vw; } }   /* 가로로 펼친 폴드: 위아래가 짧아 상태 창 옆으로 */
 body.title .tip, body.title .runbar { display: none; }
 
 /* 업무 연습 */
